@@ -490,7 +490,7 @@ func _mesh(model: String) -> Mesh:
 			if authored != null and authored.resource_name == "Leaves_Pine":
 				pine.shader = SNOWY_PINE_LEAVES
 				pine.set_shader_parameter("leaf_texture", PINE_LEAF_TEXTURE)
-				pine.set_shader_parameter("snow_cover", _settings.get("pine_snow", 0.75))
+				pine.set_shader_parameter("snow_cover", _settings.get("pine_snow", 0.8))
 				_pine_leaf_materials.append(pine)
 			else:
 				pine.shader = SNOWY_BARK

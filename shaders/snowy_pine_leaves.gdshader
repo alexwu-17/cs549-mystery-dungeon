@@ -9,7 +9,7 @@ uniform vec3 snow_color : source_color = vec3(0.95, 0.96, 0.98);
 uniform vec3 shade : source_color = vec3(1.0);
 uniform float snow_amount = 1.0;
 // Share of the needle cards carrying snow, in clumps (0 none, 1 all).
-uniform float snow_cover = 0.75;
+uniform float snow_cover = 0.8;
 varying vec3 world_position;
 
 float hash(vec3 p) {

@@ -127,7 +127,7 @@ var terrain_fill_cells: Dictionary = {}
 @export_subgroup("Winter trees")
 ## Share of the pines' needle sprigs covered by snow (0 green, 1 all facing up).
 ## Applies live, like the frozen-pond settings.
-@export_range(0.0, 1.0, 0.05) var winter_pine_snow_cover: float = 0.75:
+@export_range(0.0, 1.0, 0.05) var winter_pine_snow_cover: float = 0.8:
 	set(value):
 		winter_pine_snow_cover = value
 		if not is_instance_valid(out_of_bounds_scenery): return
