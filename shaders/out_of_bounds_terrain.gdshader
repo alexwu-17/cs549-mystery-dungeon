@@ -22,7 +22,7 @@ uniform float meadow_low = 0.22;
 uniform vec3 grass_color : source_color = vec3(0.34, 0.44, 0.21);
 uniform vec3 grass_dry : source_color = vec3(0.47, 0.47, 0.28);
 uniform float snow_amount = 0.0;
-uniform vec3 snow_color : source_color = vec3(0.9, 0.92, 0.96);
+uniform vec3 snow_color : source_color = vec3(0.95, 0.96, 0.98);
 uniform vec3 rock_warm : source_color = vec3(0.50, 0.47, 0.43);
 uniform vec3 rock_cool : source_color = vec3(0.46, 0.47, 0.48);
 uniform vec3 rock_dark : source_color = vec3(0.24, 0.23, 0.22);
@@ -145,10 +145,14 @@ void fragment() {
 	float grass = grass_amount * meadow * flat_ground * instance_tint.a;
 	grass *= 1.0 - 0.7 * smoothstep(0.6, 0.9, height);
 	color = mix(color, mix(grass_dry, grass_color, macro_fine.y) * mix(0.85, 1.1, height), grass);
-	float snow = snow_amount * smoothstep(0.62, 0.9, detailed.y) * smoothstep(0.15, 0.55, macro_fine.x + 0.25 * macro.y);
-	color = mix(color, snow_color, snow);
-	ALBEDO = color * fog_shade * instance_tint.rgb;
-	ROUGHNESS = mix(0.82, 0.97, height);
+	// Powdery snow: covers all but steep faces (feathered by the macro noise),
+	// smooths away the rock relief beneath it and keeps most of its own
+	// whiteness instead of taking the full border fog shade.
+	float snow = snow_amount * smoothstep(0.42, 0.72, world_normal.y + (macro_fine.x - 0.5) * 0.25 + (macro.y - 0.5) * 0.15);
+	color = mix(color, snow_color * mix(0.94, 1.0, macro_fine.y), snow);
+	detailed = normalize(mix(detailed, world_normal, snow * 0.85));
+	ALBEDO = color * mix(fog_shade, vec3(1.0), snow * 0.6) * instance_tint.rgb;
+	ROUGHNESS = mix(mix(0.82, 0.97, height), 0.8, snow);
 	SPECULAR = 0.25;
 	NORMAL = normalize((VIEW_MATRIX * vec4(detailed, 0.0)).xyz);
 }

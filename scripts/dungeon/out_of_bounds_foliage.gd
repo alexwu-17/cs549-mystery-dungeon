@@ -28,7 +28,7 @@ const SETS := {
 		# Winter trees are only the team's bare dead trees (DeadTree_1-5).
 		"trees": [],
 		"dead_trees": ["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5"],
-		"bushes": ["Bush_Snow_1", "Bush_Snow_2"],
+		"bushes": [],
 		"plants": [],
 		"flowers": [],
 		"stumps": ["TreeStump_Snow"],
@@ -51,7 +51,8 @@ const DEAD_TREE_SCALE := 0.19
 ## (Bark_DeadTree.png) that is not in the project.
 const DEAD_BARK := Color(0.36, 0.31, 0.27)
 ## The models' own snow is lavender; use the ground's snow colour instead.
-const SNOW := Color(0.9, 0.92, 0.96)
+const SNOW := Color(0.95, 0.96, 0.98)
+const SNOWY_BARK := preload("res://shaders/snowy_bark.gdshader")
 ## Petal colors (sRGB) replacing the Flowers model's cyan for each variant.
 const PETALS := {"white": Color(0.93, 0.92, 0.86), "yellow": Color(0.96, 0.8, 0.28), "pink": Color(0.9, 0.52, 0.7), "violet": Color(0.6, 0.48, 0.86)}
 ## Grass tuft variants: [blades, base radius, height, blade width, dry-tip ratio].
@@ -92,6 +93,8 @@ var _buckets: Dictionary = {}
 ## whenever the terrain's fog shade changes (apply_shade).
 var _materials: Array = []
 var _grass_materials: Array = []
+## Snowy bark ShaderMaterials of the dead trees (also re-shaded).
+var _bark_materials: Array = []
 
 
 static func season_named(value: String) -> Season:
@@ -383,7 +386,7 @@ func apply_shade(shade: Color) -> void:
 	for entry: Array in _materials:
 		var base: Color = entry[1]
 		entry[0].albedo_color = Color(base.r * shade.r, base.g * shade.g, base.b * shade.b, entry[0].albedo_color.a)
-	for material: ShaderMaterial in _grass_materials:
+	for material: ShaderMaterial in _grass_materials + _bark_materials:
 		material.set_shader_parameter("shade", Color(shade.r, shade.g, shade.b))
 
 
@@ -426,7 +429,15 @@ func _mesh(model: String) -> Mesh:
 		# Blender writes Kd in linear; Godot reads it as sRGB.
 		var base: Color = (authored.albedo_color if authored is StandardMaterial3D else Color.GRAY).linear_to_srgb()
 		if authored != null and authored.resource_name == "Snow": base = SNOW
-		if file.begins_with("DeadTree"): base = DEAD_BARK
+		if file.begins_with("DeadTree"):
+			# Bark with snow on the upward-facing branches (snowy_bark shader).
+			var bark := ShaderMaterial.new()
+			bark.shader = SNOWY_BARK
+			bark.set_shader_parameter("bark", DEAD_BARK)
+			bark.set_shader_parameter("snow_amount", clampf(_settings.snow / 0.85, 0.0, 1.0))
+			mesh.surface_set_material(i, bark)
+			_bark_materials.append(bark)
+			continue
 		if petal != "" and authored != null and authored.resource_name == "Cyan": base = PETALS[petal]
 		m.albedo_color = base
 		m.vertex_color_use_as_albedo = true
