@@ -7,6 +7,11 @@ extends Node
 @export var preset_d: DungeonLightingPreset = preload("res://config/lighting/spring_hd2d.tres")
 @export_enum("A - Baseline", "B - Natural sunlight", "C - Atmospheric", "D - Spring HD-2D") var selected_preset: int = 0
 @export var debug_switch_enabled: bool = true
+## Cooler stand-in for preset D on winter floors (Main sets `winter` per floor).
+@export var winter_preset: DungeonLightingPreset = preload("res://config/lighting/winter_hd2d.tres")
+## True on winter floors: preset D shows winter_preset instead (F4 cycling and
+## the other presets are unchanged).
+var winter: bool = false
 var sun: DirectionalLight3D
 var world: WorldEnvironment
 var baseline_light: Dictionary = {}
@@ -33,7 +38,7 @@ func apply_preset(index: int) -> void:
 	# Never mutate the PackedScene's shared Environment, nor another Main scene.
 	world.environment = baseline_environment.duplicate(true)
 	world.camera_attributes = baseline_camera_attributes
-	var preset: DungeonLightingPreset = presets()[index]
+	var preset: DungeonLightingPreset = active_preset()
 	if not preset.restore_scene_baseline:
 		sun.rotation_degrees = preset.sun_rotation_degrees
 		sun.light_color = preset.sun_color
@@ -52,6 +57,21 @@ func apply_preset(index: int) -> void:
 		environment.ssao_detail = preset.ssao_detail
 		_apply_post_processing(environment, preset)
 	preset_changed.emit(index,preset.display_name)
+
+
+## The preset actually shown: winter_preset replaces D on winter floors.
+func active_preset() -> DungeonLightingPreset:
+	if winter and selected_preset == 3 and winter_preset != null: return winter_preset
+	return presets()[selected_preset]
+
+
+## Switches between preset D and its winter stand-in, re-applying only when
+## that changes what is shown.
+func set_winter(value: bool) -> void:
+	if value == winter: return
+	var before := active_preset()
+	winter = value
+	if active_preset() != before: apply_preset(selected_preset)
 
 
 func presets() -> Array[DungeonLightingPreset]:

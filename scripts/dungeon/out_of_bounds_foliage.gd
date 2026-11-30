@@ -437,6 +437,7 @@ func _mesh(model: String) -> Mesh:
 			bark.set_shader_parameter("snow_amount", clampf(_settings.snow / 0.85, 0.0, 1.0))
 			mesh.surface_set_material(i, bark)
 			_bark_materials.append(bark)
+			_add_snow_lumps(mesh, source.surface_get_arrays(i), hash(file))
 			continue
 		if petal != "" and authored != null and authored.resource_name == "Cyan": base = PETALS[petal]
 		m.albedo_color = base
@@ -596,6 +597,61 @@ func _dress_stream(scenery: OutOfBoundsScenery, set: Dictionary, stream: Array, 
 			var q := points[i] + side * (_rand(h, 8) - 0.5) * widths[i] * 0.6
 			var size := (0.6 + 0.6 * _rand(h, 9)) * HEIGHTS.pebbles / maxf(mesh.get_aabb().size.y, 0.01)
 			_add("pebbles", pebble, Transform3D(Basis(Vector3.UP, _rand(h, 10) * TAU).scaled(Vector3.ONE * size), Vector3(q.x, points[i].y - 0.03, q.z)), Color.WHITE)
+
+
+## Lumps of snow resting on the dead trees' branches, so the snow reads from a
+## distance: squashed low-poly spheres on upward-facing branch faces (model
+## space), spread apart, added to the tree mesh as a white surface.
+const SNOW_LUMPS := 24
+const SNOW_LUMP_RADIUS := 0.28
+func _add_snow_lumps(mesh: ArrayMesh, arrays: Array, seed_value: int) -> void:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if indices.is_empty():
+		for k in range(vertices.size()): indices.append(k)
+	var top := -INF
+	for v in vertices: top = maxf(top, v.y)
+	var candidates: Array = []
+	for t in range(0, indices.size() - 2, 3):
+		var n := (normals[indices[t]] + normals[indices[t + 1]] + normals[indices[t + 2]]).normalized()
+		var c := (vertices[indices[t]] + vertices[indices[t + 1]] + vertices[indices[t + 2]]) / 3.0
+		# Upward-facing faces above the lower trunk.
+		if n.y > 0.65 and c.y > top * 0.25: candidates.append(c)
+	var picked: Array = []
+	var tries := 0
+	while picked.size() < SNOW_LUMPS and tries < SNOW_LUMPS * 30 and not candidates.is_empty():
+		var c: Vector3 = candidates[int(_rand(seed_value + tries, 1) * candidates.size()) % candidates.size()]
+		tries += 1
+		var clear := true
+		for p: Vector3 in picked:
+			if p.distance_to(c) < 1.6: clear = false
+		if clear: picked.append(c)
+	if picked.is_empty(): return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sphere := SphereMesh.new()
+	sphere.radial_segments = 7
+	sphere.rings = 4
+	var sphere_arrays := sphere.get_mesh_arrays()
+	for k in range(picked.size()):
+		var c: Vector3 = picked[k]
+		var r := SNOW_LUMP_RADIUS * (0.7 + 0.7 * _rand(seed_value + k, 2))
+		# Wide and flat like a pillow of snow, sitting on the branch.
+		var basis := Basis(Vector3.UP, _rand(seed_value + k, 3) * TAU).scaled(Vector3(r * 2.0, r * 0.55, r * 1.1) / 0.5)
+		var t := Transform3D(basis, c + Vector3(0.0, r * 0.2, 0.0))
+		var sv: PackedVector3Array = sphere_arrays[Mesh.ARRAY_VERTEX]
+		var sn: PackedVector3Array = sphere_arrays[Mesh.ARRAY_NORMAL]
+		var si: PackedInt32Array = sphere_arrays[Mesh.ARRAY_INDEX]
+		for idx in si:
+			st.set_normal((basis.inverse().transposed() * sn[idx]).normalized())
+			st.add_vertex(t * sv[idx])
+	var m := StandardMaterial3D.new()
+	m.albedo_color = SNOW
+	m.roughness = 0.8
+	st.set_material(m)
+	st.commit(mesh)
+	_materials.append([m, SNOW])
 
 
 static func _rand(seed_value: int, salt: int) -> float:
