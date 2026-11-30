@@ -4,6 +4,10 @@ shader_type spatial;
 // `shade` follows the terrain's fog shade (OutOfBoundsFoliage.apply_shade).
 
 uniform vec3 bark : source_color = vec3(0.36, 0.31, 0.27);
+// Optional bark texture and normal map (pines); `bark` then tints the texture.
+uniform bool textured = false;
+uniform sampler2D bark_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 snow_color : source_color = vec3(0.95, 0.96, 0.98);
 uniform vec3 shade : source_color = vec3(1.0);
 uniform float snow_amount = 1.0;
@@ -31,7 +35,12 @@ void fragment() {
 	float noise = value_noise(world_position * 9.0) * 0.6 + value_noise(world_position * 23.0) * 0.4;
 	// Snow settles from about 30 degrees off vertical; the noise feathers the edge.
 	float snow = snow_amount * smoothstep(0.15, 0.55, world_normal.y + (noise - 0.5) * 0.45);
-	ALBEDO = mix(bark, snow_color * mix(0.93, 1.0, noise), snow) * shade;
+	vec3 base = textured ? texture(bark_texture, UV).rgb * bark : bark;
+	if (textured) {
+		NORMAL_MAP = texture(bark_normal, UV).rgb;
+		NORMAL_MAP_DEPTH = 1.0 - snow;
+	}
+	ALBEDO = mix(base, snow_color * mix(0.93, 1.0, noise), snow) * shade;
 	ROUGHNESS = mix(0.92, 0.8, snow);
 	SPECULAR = mix(0.3, 0.2, snow);
 }

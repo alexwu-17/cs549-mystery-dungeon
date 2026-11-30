@@ -55,7 +55,9 @@ const DEAD_TREE_SCALE := 0.19
 const DEAD_BARK := Color(0.36, 0.31, 0.27)
 ## Pines (about 7-10 model units tall): world units per model unit.
 const PINE_SCALE := 0.26
-const PINE_BARK := Color(0.34, 0.27, 0.21)
+const PINE_LEAF_TEXTURE := preload("res://assets/environment/foliage/textures/Leaf_Pine_C.png")
+const PINE_BARK_TEXTURE := preload("res://assets/environment/foliage/textures/Bark_NormalTree.png")
+const PINE_BARK_NORMAL := preload("res://assets/environment/foliage/textures/Bark_NormalTree_Normal.png")
 const SNOWY_PINE_LEAVES := preload("res://shaders/snowy_pine_leaves.gdshader")
 ## The models' own snow is lavender; use the ground's snow colour instead.
 const SNOW := Color(0.95, 0.96, 0.98)
@@ -479,9 +481,13 @@ func _mesh(model: String) -> Mesh:
 			var pine := ShaderMaterial.new()
 			if authored != null and authored.resource_name == "Leaves_Pine":
 				pine.shader = SNOWY_PINE_LEAVES
+				pine.set_shader_parameter("leaf_texture", PINE_LEAF_TEXTURE)
 			else:
 				pine.shader = SNOWY_BARK
-				pine.set_shader_parameter("bark", PINE_BARK)
+				pine.set_shader_parameter("textured", true)
+				pine.set_shader_parameter("bark", Color.WHITE)
+				pine.set_shader_parameter("bark_texture", PINE_BARK_TEXTURE)
+				pine.set_shader_parameter("bark_normal", PINE_BARK_NORMAL)
 			pine.set_shader_parameter("snow_amount", clampf(_settings.snow / 0.85, 0.0, 1.0))
 			mesh.surface_set_material(i, pine)
 			_bark_materials.append(pine)

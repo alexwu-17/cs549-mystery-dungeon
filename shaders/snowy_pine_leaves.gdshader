@@ -1,15 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled;
-// Winter pine needles on the models' leaf cards. The pack's leaf texture is not
-// in the project, so each card (UV v along the sprig, u across it) draws a
-// procedural sprig: a stem with angled needles inside a tapered outline, cut
-// out by alpha. Snow rests on upward-facing cards, as on the dead trees.
+// Winter pine needles on the models' leaf cards: the pack's sprig texture
+// (Leaf_Pine_C.png, cut out by its alpha) with clumps of snow resting on
+// upward-facing sprigs, as on the dead trees.
 
-uniform vec3 needle_color : source_color = vec3(0.17, 0.3, 0.2);
+uniform sampler2D leaf_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 snow_color : source_color = vec3(0.95, 0.96, 0.98);
 uniform vec3 shade : source_color = vec3(1.0);
 uniform float snow_amount = 1.0;
-uniform float needle_count = 24.0;
 // Share of the needle cards carrying snow, in clumps (0 none, 1 all).
 uniform float snow_cover = 0.4;
 varying vec3 world_position;
@@ -32,15 +30,8 @@ void vertex() {
 }
 
 void fragment() {
-	float across = abs(UV.x - 0.5);
-	float along = UV.y;
-	// Sprig outline: widest near the base, tapering to the tip.
-	float half_width = 0.33 * smoothstep(0.0, 0.08, along) * (1.0 - 0.55 * along);
-	// Needles slant toward the tip; thin gaps between them.
-	float needle = fract(along * needle_count + across * 5.0);
-	float needles = step(0.45, needle) * step(across, half_width);
-	float stem = step(across, 0.025);
-	ALPHA = max(needles, stem);
+	vec4 leaf = texture(leaf_texture, UV);
+	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 world_normal = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float noise = value_noise(world_position * 7.0);
@@ -48,8 +39,8 @@ void fragment() {
 	float clumps = value_noise(world_position * 2.2 + 3.1);
 	float cover_edge = 1.0 - snow_cover;
 	float snow = snow_amount * smoothstep(0.55, 0.85, world_normal.y) * smoothstep(cover_edge - 0.08, cover_edge + 0.08, clumps * 0.8 + noise * 0.2);
-	// Needle tips are lighter, the stem darker.
-	vec3 green = needle_color * mix(0.8, 1.15, across / max(half_width, 0.001));
+	// Slight per-area shade variation so the cards do not read as one flat green.
+	vec3 green = leaf.rgb * mix(0.85, 1.12, noise);
 	ALBEDO = mix(green, snow_color * mix(0.92, 1.0, noise), snow) * shade;
 	ROUGHNESS = 0.9;
 }
