@@ -25,8 +25,8 @@ const SETS := {
 		"dead_trees": [],
 	},
 	Season.WINTER: {
-		"trees": ["CommonTree_Snow_1", "CommonTree_Snow_2", "CommonTree_Snow_4", "CommonTree_Snow_5", "PineTree_Snow_1", "PineTree_Snow_2", "PineTree_Snow_3", "PineTree_Snow_5", "BirchTree_Snow_1", "BirchTree_Snow_5"],
-		# The team's bare dead trees (DeadTree_1-5), scattered singly in the snow.
+		# Winter trees are only the team's bare dead trees (DeadTree_1-5).
+		"trees": [],
 		"dead_trees": ["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5"],
 		"bushes": ["Bush_Snow_1", "Bush_Snow_2"],
 		"plants": [],
@@ -132,10 +132,11 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		if d < 2.5 or roll >= chance * meadow(x, z) or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
 		if roll >= chance * smoothstep(0.35, 0.8, ground_grass(scenery, x, z)): return
 		_place(scenery, set.trees, "trees", x, z, h, d))
-	# Dead trees: loners in the open, away from the groves, the dungeon edge and water.
-	_scatter(scenery, 1.4, seed_value * 31 + 10, func(x: float, z: float, h: int, d: float) -> void:
+	# Dead trees: loose stands where the meadow pattern is strong, loners in the
+	# open, away from the dungeon edge and water.
+	_scatter(scenery, 1.1, seed_value * 31 + 10, func(x: float, z: float, h: int, d: float) -> void:
 		var roll := _rand(h, 3)
-		var chance := (0.04 + 0.1 * (1.0 - meadow(x, z))) * tree_density
+		var chance := (0.045 + 0.065 * meadow(x, z)) * tree_density
 		if d < 2.5 or roll >= chance or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
 		if _steep(scenery, x, z) > 0.35: return
 		_place(scenery, set.dead_trees, "dead_trees", x, z, h, d))
