@@ -372,6 +372,10 @@ func _build_water(scenery: OutOfBoundsScenery) -> void:
 		ice.mesh = st.commit()
 		var ice_material := ShaderMaterial.new()
 		ice_material.shader = POND_ICE
+		# Frozen-pond settings from DungeonRenderer (Inspector, "Frozen ponds").
+		var ice_settings: Dictionary = _settings.get("ice", {})
+		for parameter: String in ice_settings:
+			ice_material.set_shader_parameter(parameter, ice_settings[parameter])
 		ice.material_override = ice_material
 		ice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_bark_materials.append(ice_material)

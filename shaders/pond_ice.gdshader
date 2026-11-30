@@ -7,6 +7,14 @@ render_mode cull_disabled;
 uniform vec3 ice_color : source_color = vec3(0.36, 0.51, 0.61);
 uniform vec3 frost_color : source_color = vec3(0.88, 0.93, 0.97);
 uniform vec3 crack_color : source_color = vec3(0.96, 0.98, 1.0);
+// Set from DungeonRenderer's "Frozen ponds" Inspector settings.
+uniform float crack_scale = 1.4;        // higher: smaller ice plates, more cracks
+uniform float crack_width = 0.02;       // line thickness
+uniform float crack_amount = 0.45;      // 0 no cracks .. 1 every plate edge
+uniform float crack_patch_scale = 0.9;  // lower: larger cracked/uncracked areas
+uniform float crack_strength = 0.75;    // how strongly cracks show their color
+uniform float frost_amount = 0.33;      // 0 clear ice .. 1 frost everywhere
+uniform float frost_strength = 0.7;     // how white the frost gets
 uniform vec3 shade : source_color = vec3(1.0);
 varying vec3 world_position;
 
@@ -49,12 +57,14 @@ void vertex() {
 
 void fragment() {
 	vec2 p = world_position.xz;
-	float frost = 0.7 * smoothstep(0.5, 0.85, value_noise(p * 1.7) * 0.65 + value_noise(p * 5.3) * 0.35);
+	float frost_center = 1.0 - frost_amount;
+	float frost = frost_strength * smoothstep(frost_center - 0.175, frost_center + 0.175, value_noise(p * 1.7) * 0.65 + value_noise(p * 5.3) * 0.35);
 	// Thin cracks on larger cells, shown only where a noise mask allows, so
 	// they break off instead of tiling the whole surface.
-	float crack = (1.0 - smoothstep(0.0, 0.02, crack_distance(p * 1.4))) * smoothstep(0.4, 0.7, value_noise(p * 0.9 + 7.3));
+	float crack_center = 1.0 - crack_amount;
+	float crack = (1.0 - smoothstep(0.0, crack_width, crack_distance(p * crack_scale))) * smoothstep(crack_center - 0.15, crack_center + 0.15, value_noise(p * crack_patch_scale + 7.3));
 	vec3 color = mix(ice_color, frost_color, frost);
-	color = mix(color, crack_color, crack * 0.75);
+	color = mix(color, crack_color, crack * crack_strength);
 	ALBEDO = color * shade;
 	ROUGHNESS = mix(0.12, 0.6, max(frost, crack));
 	SPECULAR = 0.6;
