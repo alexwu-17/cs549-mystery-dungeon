@@ -6,4 +6,5 @@
 test_start_floor = 2
 
 [node name="DungeonRenderer" parent="." index="4"]
-winter_pine_snow_cover = 0.8
+winter_snowfall_speed = 2.0
+winter_snowfall_opacity = 0.8
