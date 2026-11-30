@@ -7,9 +7,9 @@ shader_type canvas_item;
 // Sizes are in "1080p pixels", so every resolution shows the same snow.
 
 uniform float density = 1.0;     // multiplies how many cells hold a flake
-uniform float speed = 1.0;       // multiplies fall speed
+uniform float speed = 2.0;       // multiplies fall speed
 uniform float size = 1.0;        // multiplies flake radius
-uniform float opacity = 0.9;
+uniform float opacity = 0.8;
 uniform vec4 flake_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.78, 0.84, 0.93, 1.0);
 uniform float shadow_strength = 0.28;

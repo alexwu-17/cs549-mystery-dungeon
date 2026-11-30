@@ -145,7 +145,7 @@ var terrain_fill_cells: Dictionary = {}
 		winter_snowfall_density = value
 		_update_snowfall()
 ## Multiplies how fast the flakes fall.
-@export_range(0.1, 3.0, 0.05) var winter_snowfall_speed: float = 1.0:
+@export_range(0.1, 3.0, 0.05) var winter_snowfall_speed: float = 2.0:
 	set(value):
 		winter_snowfall_speed = value
 		_update_snowfall()
@@ -155,7 +155,7 @@ var terrain_fill_cells: Dictionary = {}
 		winter_snowfall_size = value
 		_update_snowfall()
 ## Flake opacity.
-@export_range(0.0, 1.0, 0.05) var winter_snowfall_opacity: float = 0.9:
+@export_range(0.0, 1.0, 0.05) var winter_snowfall_opacity: float = 0.8:
 	set(value):
 		winter_snowfall_opacity = value
 		_update_snowfall()
