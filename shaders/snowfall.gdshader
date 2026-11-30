@@ -5,6 +5,8 @@ shader_type canvas_item;
 // flake that stays inside its cell, so no flake is ever cut off. Flakes have a
 // pale blue-grey edge and a faint shadow so they still read over white snow.
 // Sizes are in "1080p pixels", so every resolution shows the same snow.
+// The flakes are anchored to the world: as the camera follows the player, the
+// snow scrolls with the scene instead of staying fixed to the screen.
 
 uniform float density = 1.0;     // multiplies how many cells hold a flake
 uniform float speed = 2.0;       // multiplies fall speed
@@ -13,6 +15,9 @@ uniform float opacity = 0.8;
 uniform vec4 flake_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.78, 0.84, 0.93, 1.0);
 uniform float shadow_strength = 0.28;
+// How far the scene has scrolled on screen (1080p pixels), from Snowfall: the
+// snow scrolls with the world, near layers a little more than far ones.
+uniform vec2 scroll = vec2(0.0);
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -37,9 +42,9 @@ vec2 flakes(vec2 pixel, float cell, float fall, float share, float r_min, float 
 }
 
 vec2 snow(vec2 pixel) {
-	vec2 a = flakes(pixel, 80.0, 28.0, 0.06, 3.2, 5.0, 11.0) * vec2(0.75, 1.0);
-	vec2 b = flakes(pixel, 112.0, 44.0, 0.1, 4.6, 7.4, 23.0) * vec2(0.9, 1.0);
-	vec2 c = flakes(pixel, 160.0, 64.0, 0.14, 6.6, 11.0, 37.0);
+	vec2 a = flakes(pixel - scroll * 0.85, 80.0, 28.0, 0.06, 3.2, 5.0, 11.0) * vec2(0.75, 1.0);
+	vec2 b = flakes(pixel - scroll, 112.0, 44.0, 0.1, 4.6, 7.4, 23.0) * vec2(0.9, 1.0);
+	vec2 c = flakes(pixel - scroll * 1.2, 160.0, 64.0, 0.14, 6.6, 11.0, 37.0);
 	vec2 best = a.x > b.x ? a : b;
 	return best.x > c.x ? best : c;
 }
