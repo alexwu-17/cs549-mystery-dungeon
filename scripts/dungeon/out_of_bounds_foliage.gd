@@ -55,7 +55,7 @@ const SNOW := Color(0.95, 0.96, 0.98)
 const SNOWY_BARK := preload("res://shaders/snowy_bark.gdshader")
 const POND_ICE := preload("res://shaders/pond_ice.gdshader")
 ## Up to this many frozen ponds on winter floors.
-const FROZEN_PONDS := 4
+const FROZEN_PONDS := 10
 ## Petal colors (sRGB) replacing the Flowers model's cyan for each variant.
 const PETALS := {"white": Color(0.93, 0.92, 0.86), "yellow": Color(0.96, 0.8, 0.28), "pink": Color(0.9, 0.52, 0.7), "violet": Color(0.6, 0.48, 0.86)}
 ## Grass tuft variants: [blades, base radius, height, blade width, dry-tip ratio].
@@ -98,6 +98,7 @@ var _materials: Array = []
 var _grass_materials: Array = []
 ## Snowy bark ShaderMaterials of the dead trees (also re-shaded).
 var _bark_materials: Array = []
+var _ice_material: ShaderMaterial
 
 
 static func season_named(value: String) -> Season:
@@ -130,7 +131,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		_make_ponds(scenery, seed_value)
 		_make_streams(scenery, seed_value)
 	elif season == Season.WINTER:
-		_make_ponds(scenery, seed_value, FROZEN_PONDS)
+		_make_ponds(scenery, seed_value, FROZEN_PONDS, 0.8)
 	# Trees: groves where the painted meadow is strongest.
 	_scatter(scenery, 1.0, seed_value * 3 + 1, func(x: float, z: float, h: int, d: float) -> void:
 		var roll := _rand(h, 3)
@@ -296,7 +297,7 @@ func _flower_patch(scenery: OutOfBoundsScenery, flowers: Array, x: float, z: flo
 ## Ponds in natural hollows of the lowland. The water level sits just
 ## under the lowest point of a ring around the hollow, so the shore follows the
 ## terrain and the water never shows a floating edge.
-func _make_ponds(scenery: OutOfBoundsScenery, seed_value: int, limit: int = 7) -> void:
+func _make_ponds(scenery: OutOfBoundsScenery, seed_value: int, limit: int = 7, gap: float = 1.5) -> void:
 	var candidates: Array = []
 	var region := scenery.region
 	for row in range(int(region.size.y / 0.8)):
@@ -318,7 +319,7 @@ func _make_ponds(scenery: OutOfBoundsScenery, seed_value: int, limit: int = 7) -
 		if ponds.size() >= limit: break
 		var clear := true
 		for pond in ponds:
-			if (pond[0] as Vector2).distance_to(candidate[1]) < pond[1] + candidate[2] + 1.5: clear = false
+			if (pond[0] as Vector2).distance_to(candidate[1]) < pond[1] + candidate[2] + gap: clear = false
 		if clear: ponds.append([candidate[1], candidate[2], candidate[3]])
 	counts.ponds = ponds.size()
 
@@ -372,10 +373,8 @@ func _build_water(scenery: OutOfBoundsScenery) -> void:
 		ice.mesh = st.commit()
 		var ice_material := ShaderMaterial.new()
 		ice_material.shader = POND_ICE
-		# Frozen-pond settings from DungeonRenderer (Inspector, "Frozen ponds").
-		var ice_settings: Dictionary = _settings.get("ice", {})
-		for parameter: String in ice_settings:
-			ice_material.set_shader_parameter(parameter, ice_settings[parameter])
+		_ice_material = ice_material
+		apply_ice(_settings.get("ice", {}))
 		ice.material_override = ice_material
 		ice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_bark_materials.append(ice_material)
@@ -399,6 +398,15 @@ func _water_node(st: SurfaceTool, node_name: String, color: Color) -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_materials.append([m, Color(color.r, color.g, color.b)])
 	add_child(water)
+
+
+## Frozen-pond settings from DungeonRenderer ("Frozen ponds"), at build time
+## and again whenever one changes while the game runs.
+func apply_ice(settings: Dictionary) -> void:
+	_settings["ice"] = settings
+	if _ice_material == null: return
+	for parameter: String in settings:
+		_ice_material.set_shader_parameter(parameter, settings[parameter])
 
 
 ## Darkens foliage by the terrain's (lifted) fog shade so it sits in the same

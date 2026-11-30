@@ -53,6 +53,9 @@ const DEMO_GAMEPLAY_META := &"demo_gameplay_scene"
 ## Testing switch (T-junction.tscn): regenerate exploration floors until one has a
 ## bridge T-junction, then start the player on it. Uses the generator's own RNG.
 @export var test_start_on_bridge_junction: bool = false
+## Testing only: fresh runs start on this floor (e.g. 2 to view the winter
+## floor at once). Production default 1.
+@export var test_start_floor: int = 1
 @export_range(1, 100) var enemy_respawn_delay: int = 100
 var repopulation := EnemyRepopulation.new()
 ## First floor on which the starter learns its species' floor_unlock_move, once per run.
@@ -123,7 +126,7 @@ func start_new_run() -> void:
 	resolving_turn = false
 	player.gameplay_enabled = true
 	player.facing = Vector2i.DOWN
-	floor_number = 1
+	floor_number = maxi(1, test_start_floor)
 	learned_move_pending = null
 	player.reset_battle_state()
 	print("NEW RUN: PLAYER HP ", player.health.current, "/", player.health.maximum)

@@ -125,23 +125,23 @@ var terrain_fill_cells: Dictionary = {}
 ## Strength of the snow on winter ground and stone tops.
 @export_range(0.0, 1.0, 0.05) var out_of_bounds_snow_amount: float = 0.85
 @export_subgroup("Frozen ponds")
-## Size of the ice plates: higher gives smaller plates and more cracks.
-@export_range(0.3, 5.0, 0.05) var frozen_pond_crack_scale: float = 1.4
-## Thickness of the crack lines.
-@export_range(0.0, 0.1, 0.005) var frozen_pond_crack_width: float = 0.02
-## Share of plate edges shown as cracks (0 none, 1 all).
-@export_range(0.0, 1.0, 0.05) var frozen_pond_crack_amount: float = 0.45
-## Size of the areas where cracks appear or fade: lower gives larger areas.
-@export_range(0.1, 3.0, 0.05) var frozen_pond_crack_patch_scale: float = 0.9
-## How strongly the cracks show their color (0 invisible, 1 full).
-@export_range(0.0, 1.0, 0.05) var frozen_pond_crack_strength: float = 0.75
-@export var frozen_pond_crack_color: Color = Color(0.96, 0.98, 1.0)
+## These apply live: changing them in the running game's remote Inspector
+## updates the ice of the current floor at once.
 ## Base color of the clear ice.
-@export var frozen_pond_ice_color: Color = Color(0.36, 0.51, 0.61)
+@export var frozen_pond_ice_color: Color = Color(0.36, 0.51, 0.61):
+	set(value):
+		frozen_pond_ice_color = value
+		_update_frozen_pond_ice()
 ## Share of the ice covered by white frost patches (0 clear, 1 all).
-@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_amount: float = 0.33
+@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_amount: float = 0.33:
+	set(value):
+		frozen_pond_frost_amount = value
+		_update_frozen_pond_ice()
 ## How white the frost patches get.
-@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_strength: float = 0.7
+@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_strength: float = 0.7:
+	set(value):
+		frozen_pond_frost_strength = value
+		_update_frozen_pond_ice()
 @export_subgroup("")
 @export_group("")
 ## Floor being rendered (set by Main before render_dungeon); picks the season.
@@ -210,6 +210,18 @@ static func layout_cells(data: DungeonData, margin: int = 1) -> Dictionary:
 func kept_cells_for(data: DungeonData) -> Dictionary:
 	if data == dungeon_data and not terrain_kept.is_empty(): return terrain_kept
 	return layout_cells(data, out_of_bounds_layout_margin)
+
+
+## Frozen-pond ice settings, as the foliage and ice shader take them.
+func frozen_pond_settings() -> Dictionary:
+	return {"ice_color": frozen_pond_ice_color, "frost_amount": frozen_pond_frost_amount, "frost_strength": frozen_pond_frost_strength}
+
+
+## Pushes the frozen-pond settings to the current floor's ice (live edits).
+func _update_frozen_pond_ice() -> void:
+	if not is_instance_valid(out_of_bounds_scenery): return
+	for child in out_of_bounds_scenery.get_children():
+		if child is OutOfBoundsFoliage: child.apply_ice(frozen_pond_settings())
 
 
 ## Out-of-bounds season for floor_number (out_of_bounds_floor_seasons, repeating).
@@ -350,9 +362,7 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 					"trees": out_of_bounds_tree_density, "bushes": out_of_bounds_bush_density, "plants": out_of_bounds_plant_density,
 					"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
 					"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
-					"ice": {"crack_scale": frozen_pond_crack_scale, "crack_width": frozen_pond_crack_width, "crack_amount": frozen_pond_crack_amount,
-						"crack_patch_scale": frozen_pond_crack_patch_scale, "crack_strength": frozen_pond_crack_strength, "crack_color": frozen_pond_crack_color,
-						"ice_color": frozen_pond_ice_color, "frost_amount": frozen_pond_frost_amount, "frost_strength": frozen_pond_frost_strength}})
+					"ice": frozen_pond_settings()})
 				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
 			out_of_bounds_scenery.apply_shade(dim_material.albedo_color)
 			geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
