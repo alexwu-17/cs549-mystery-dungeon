@@ -58,6 +58,11 @@ var floor_number: int = 1
 var peaceful_turns: int = 0
 var recovery_started: bool = false
 var recovery_damage_serial: int = 0
+## Engine meta key the starter menu reads for the gameplay scene to start.
+const DEMO_GAMEPLAY_META := &"demo_gameplay_scene"
+## Testing switch: false skips the floor's regular enemies (Stunky). Spawn tiles
+## are still generated, so layouts and generation RNG stay identical.
+@export var regular_enemies_enabled: bool = true
 @export var enemy_respawn_enabled: bool = true
 ## Disable to restore the previous per-phase flow-map rebuild behavior.
 @export var enemy_flow_cache_enabled: bool = true
@@ -65,6 +70,12 @@ var enemy_flow_cache = preload("res://scripts/enemies/enemy_flow_cache.gd").new(
 ## Experimental local-update flow; disable to restore the previous exact strategy.
 @export var enemy_local_flow_enabled: bool = true
 var enemy_local_flow = preload("res://scripts/enemies/enemy_local_flow.gd").new()
+## Testing switch (T-junction.tscn): regenerate exploration floors until one has a
+## bridge T-junction, then start the player on it. Uses the generator's own RNG.
+@export var test_start_on_bridge_junction: bool = false
+## Testing only: fresh runs start on this floor (e.g. 2 to view the winter
+## floor at once). Production default 1.
+@export var test_start_floor: int = 1
 @export_range(1, 100) var enemy_respawn_delay: int = 100
 var repopulation := EnemyRepopulation.new()
 ## Null keeps legacy single-species fixtures. Separate RNG never alters topology/order.
@@ -88,6 +99,8 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		player.gameplay_enabled = false
 		hud.hide()
+		# Variants inheriting the Demo scene (e.g. no_stunky_spawn.tscn) run as the selected gameplay.
+		Engine.set_meta(DEMO_GAMEPLAY_META, scene_file_path)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/ui/demo_start.tscn")
 		return
 	dialogue.character_name_provider = _player_display_name
@@ -192,7 +205,7 @@ func start_new_run() -> void:
 	resolving_turn = false
 	player.gameplay_enabled = true
 	player.facing = Vector2i.DOWN
-	floor_number = 1
+	floor_number = maxi(1, test_start_floor)
 	learned_move_pending = null
 	player.reset_battle_state()
 	print("NEW RUN: PLAYER HP ", player.health.current, "/", player.health.maximum)
@@ -224,6 +237,16 @@ func update_presentation() -> void:
 		for index in range(points.size()):
 			points[index] += visibility_anchor - player.global_position
 		dungeon_renderer.update_occlusion(presentation_camera, player.grid_position, points, true)
+
+
+## First bridge T-junction (three elevated corridor neighbors) of a layout, or (-1, -1).
+func _bridge_junction(data: DungeonData) -> Vector2i:
+	var found := Vector2i(-1, -1)
+	for tile: Vector2i in data.tiles:
+		if tile == data.stairs_position or not EnvironmentGeometryPlan.bridge_platform_tile(data, tile): continue
+		if EnvironmentGeometryPlan.bridge_corner_sides(data, tile).size() != 3: continue
+		if found == Vector2i(-1, -1) or tile < found: found = tile
+	return found
 
 
 func load_test_floor() -> void:
@@ -266,13 +289,24 @@ func load_test_floor() -> void:
 		# Infinite/Demo, e.g. the optional legacy three-elevation configuration.
 		dungeon = TestDungeonFactory.create_test_dungeon() if generation_config == null else TestDungeonFactory.create_configured_dungeon(generation_config)
 		if dungeon == null: return
+		if test_start_on_bridge_junction:
+			for attempt in range(60):
+				if _bridge_junction(dungeon) != Vector2i(-1, -1): break
+				var retry := TestDungeonFactory.create_test_dungeon() if generation_config == null else TestDungeonFactory.create_configured_dungeon(generation_config)
+				if retry != null: dungeon = retry
+			var junction := _bridge_junction(dungeon)
+			if junction != Vector2i(-1, -1): dungeon.player_spawn = junction
+			else: push_warning("No bridge T-junction found in 60 layouts; using the normal start.")
 		print("ELEVATION FLOOR: ", TestDungeonFactory.last_statistics, " | room heights=", dungeon.room_elevations, " | ramps=", dungeon.ramp_segments)
 
+	dungeon_renderer.floor_number = floor_number
 	if not dungeon_renderer.render_dungeon(dungeon, use_elevation_test or benchmark != null or GameModeConfig.is_arena(game_mode, floor_number)):
 		# Keep the existing introduction/input lock authoritative if visual structure
 		# cannot be validated even after the structure-only fallback.
 		push_error("Floor presentation blocked by unresolved environmental geometry.")
 		return
+	var lighting := get_node_or_null("LightingPresets") as DungeonLighting
+	if lighting != null: lighting.set_winter(dungeon_renderer.out_of_bounds_scenery != null and dungeon_renderer.floor_season() == OutOfBoundsFoliage.Season.WINTER)
 	spawn_test_enemies()
 
 	player.setup(
@@ -344,10 +378,13 @@ func spawn_test_enemies() -> void:
 		enemy.free()
 	enemies.clear()
 
-	for spawn_position: Vector2i in dungeon.enemy_spawns:
-		var enemy := _spawn_regular_enemy(spawn_position, preload("res://scenes/enemies/bidoof.tscn") if tutorial_mode else null)
-		if tutorial_mode:
-			enemy.movement_bounds = dungeon.rooms[1]
+	# Regular enemies can be switched off for testing scenes (no_stunky_spawn.tscn);
+	# the tutorial always spawns its Bidoof.
+	if regular_enemies_enabled or tutorial_mode:
+		for spawn_position: Vector2i in dungeon.enemy_spawns:
+			var enemy := _spawn_regular_enemy(spawn_position, preload("res://scenes/enemies/bidoof.tscn") if tutorial_mode else null)
+			if tutorial_mode:
+				enemy.movement_bounds = dungeon.rooms[1]
 	if game_mode == GameModeConfig.Mode.DEMO and floor_number == GameModeConfig.DRAPION_FLOOR and not use_elevation_test:
 		boss = BOSS_SCENE.instantiate()
 		entities.add_child(boss)

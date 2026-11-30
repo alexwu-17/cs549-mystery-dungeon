@@ -330,7 +330,12 @@ func _restore_environment() -> void:
 func _lighting_changed(_index: int, _title: String) -> void:
 	_restore_environment()
 	_room_cache.clear()
-	if auto_place_demo and _room_id >= 0: _place_room(main.dungeon,_room_id)
+	# A preset can change while a new floor is being set up (winter floors switch
+	# lighting right after rendering), before _process has seen the new dungeon:
+	# _room_id would still be the previous floor's room. Catch up first.
+	if is_instance_valid(main) and main.get("dungeon") != null and main.dungeon.get_instance_id() != _floor_id:
+		_update_context()
+	elif auto_place_demo and _room_id >= 0 and _room_id < main.dungeon.rooms.size(): _place_room(main.dungeon,_room_id)
 	else: rebuild()
 	apply_mode(selected_mode)
 

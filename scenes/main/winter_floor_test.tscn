@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://r0jphjubmf0x"]
+
+[ext_resource type="PackedScene" uid="uid://dur701bbflusj" path="res://scenes/main/no_stunky_spawn.tscn" id="1"]
+
+[node name="WinterFloorTest" unique_id=2092788178 instance=ExtResource("1")]
+test_start_floor = 3
+
+[node name="DungeonRenderer" parent="." index="4"]
+winter_snowfall_speed = 2.0
+winter_snowfall_opacity = 0.8
