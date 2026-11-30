@@ -22,9 +22,12 @@ const SETS := {
 		"willows": ["Willow_1", "Willow_2", "Willow_3", "Willow_4", "Willow_5"],
 		"reeds": ["Grass", "Grass_2"],
 		"lilypads": ["Lilypad"],
+		"dead_trees": [],
 	},
 	Season.WINTER: {
-		"trees": ["CommonTree_Snow_1", "CommonTree_Snow_2", "CommonTree_Snow_4", "CommonTree_Snow_5", "PineTree_Snow_1", "PineTree_Snow_2", "PineTree_Snow_3", "PineTree_Snow_5", "BirchTree_Snow_1", "BirchTree_Snow_5", "CommonTree_Dead_Snow_1", "CommonTree_Dead_Snow_2", "BirchTree_Dead_Snow_1", "BirchTree_Dead_Snow_3"],
+		"trees": ["CommonTree_Snow_1", "CommonTree_Snow_2", "CommonTree_Snow_4", "CommonTree_Snow_5", "PineTree_Snow_1", "PineTree_Snow_2", "PineTree_Snow_3", "PineTree_Snow_5", "BirchTree_Snow_1", "BirchTree_Snow_5"],
+		# The team's bare dead trees (DeadTree_1-5), scattered singly in the snow.
+		"dead_trees": ["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5"],
 		"bushes": ["Bush_Snow_1", "Bush_Snow_2"],
 		"plants": [],
 		"flowers": [],
@@ -41,6 +44,12 @@ const SETS := {
 const SEASON_DENSITY := {Season.SUMMER_SPRING: {"trees": 1.0, "bushes": 0.75}, Season.WINTER: {"trees": 0.75, "bushes": 0.3}}
 ## Target heights in tiles per kind, before per-instance jitter (0.75-1.25).
 const HEIGHTS := {"trees": 2.0, "bushes": 0.55, "plants": 0.3, "flowers": 0.24, "stumps": 0.35, "logs": 0.3, "grass": 0.13, "rocks": 0.3, "willows": 2.2, "reeds": 0.32, "lilypads": 0.05, "pebbles": 0.07}
+## Dead trees keep their authored relative heights (about 9-16 model units):
+## world units per model unit, before a 0.8-1.15 jitter.
+const DEAD_TREE_SCALE := 0.19
+## Plain bark color (sRGB) for the dead trees; their MTL names a bark texture
+## (Bark_DeadTree.png) that is not in the project.
+const DEAD_BARK := Color(0.36, 0.31, 0.27)
 ## The models' own snow is lavender; use the ground's snow colour instead.
 const SNOW := Color(0.9, 0.92, 0.96)
 ## Petal colors (sRGB) replacing the Flowers model's cyan for each variant.
@@ -58,7 +67,7 @@ const GRASS_SCALE := 0.11
 const MACRO_SCALE := 0.045
 
 var season: Season = Season.NONE
-var counts := {"trees": 0, "bushes": 0, "plants": 0, "flowers": 0, "stumps": 0, "logs": 0, "grass": 0, "rocks": 0, "willows": 0, "reeds": 0, "lilypads": 0, "ponds": 0, "streams": 0, "pebbles": 0}
+var counts := {"trees": 0, "bushes": 0, "plants": 0, "flowers": 0, "stumps": 0, "logs": 0, "grass": 0, "rocks": 0, "willows": 0, "reeds": 0, "lilypads": 0, "ponds": 0, "streams": 0, "pebbles": 0, "dead_trees": 0}
 ## Streams: Array of [points PackedVector3Array (x, level, z), widths PackedFloat32Array].
 var streams: Array = []
 ## Cells (0.25 tiles) covered by stream water, and the wider bank margin trees avoid.
@@ -123,6 +132,13 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		if d < 2.5 or roll >= chance * meadow(x, z) or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
 		if roll >= chance * smoothstep(0.35, 0.8, ground_grass(scenery, x, z)): return
 		_place(scenery, set.trees, "trees", x, z, h, d))
+	# Dead trees: loners in the open, away from the groves, the dungeon edge and water.
+	_scatter(scenery, 1.4, seed_value * 31 + 10, func(x: float, z: float, h: int, d: float) -> void:
+		var roll := _rand(h, 3)
+		var chance := (0.04 + 0.1 * (1.0 - meadow(x, z))) * tree_density
+		if d < 2.5 or roll >= chance or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
+		if _steep(scenery, x, z) > 0.35: return
+		_place(scenery, set.dead_trees, "dead_trees", x, z, h, d))
 	# Bushes: along the meadow edges and scattered in the open.
 	_scatter(scenery, 0.75, seed_value * 5 + 2, func(x: float, z: float, h: int, d: float) -> void:
 		var roll := _rand(h, 3)
@@ -409,6 +425,7 @@ func _mesh(model: String) -> Mesh:
 		# Blender writes Kd in linear; Godot reads it as sRGB.
 		var base: Color = (authored.albedo_color if authored is StandardMaterial3D else Color.GRAY).linear_to_srgb()
 		if authored != null and authored.resource_name == "Snow": base = SNOW
+		if file.begins_with("DeadTree"): base = DEAD_BARK
 		if petal != "" and authored != null and authored.resource_name == "Cyan": base = PETALS[petal]
 		m.albedo_color = base
 		m.vertex_color_use_as_albedo = true
@@ -424,14 +441,15 @@ func _place(scenery: OutOfBoundsScenery, models: Array, kind: String, x: float, 
 	var model: String = models[posmod(h / 7, models.size())]
 	var mesh := _mesh(model)
 	var bounds := mesh.get_aabb()
-	var scale: float = HEIGHTS[kind] / maxf(bounds.size.y, 0.01) * (0.75 + 0.5 * _rand(h, 4))
+	var scale: float = HEIGHTS[kind] / maxf(bounds.size.y, 0.01) * (0.75 + 0.5 * _rand(h, 4)) if kind != "dead_trees" else DEAD_TREE_SCALE * (0.8 + 0.35 * _rand(h, 4))
 	var y := scenery.height_at(x, z)
 	# Near the rim nothing rises far above map level, so the player stays clear.
 	var top := y + bounds.end.y * scale
-	var limit := scenery.ground_level + (0.25 if kind == "trees" else 0.0)
+	var tall := kind == "trees" or kind == "dead_trees"
+	var limit := scenery.ground_level + (0.25 if tall else 0.0)
 	if d < 3.0 and top > limit:
 		scale *= (limit - y) / maxf(top - y, 0.01)
-		if scale <= 0.0 or (kind == "trees" and bounds.size.y * scale < 0.9): return
+		if scale <= 0.0 or (tall and bounds.size.y * scale < 0.9): return
 	var basis := Basis(Vector3.UP, _rand(h, 6) * TAU)
 	if kind == "grass" or kind == "logs" or kind == "rocks":
 		# Tufts lean partly with the slope (their lighting normal follows it);
