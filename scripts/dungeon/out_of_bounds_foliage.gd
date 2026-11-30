@@ -108,6 +108,7 @@ var _grass_materials: Array = []
 ## Snowy bark ShaderMaterials of the dead trees (also re-shaded).
 var _bark_materials: Array = []
 var _ice_material: ShaderMaterial
+var _pine_leaf_materials: Array = []
 
 
 static func season_named(value: String) -> Season:
@@ -418,6 +419,13 @@ func _water_node(st: SurfaceTool, node_name: String, color: Color) -> void:
 	add_child(water)
 
 
+## Snow cover of the pines' needles (DungeonRenderer "Winter trees"), live.
+func apply_pine_snow(cover: float) -> void:
+	_settings["pine_snow"] = cover
+	for material: ShaderMaterial in _pine_leaf_materials:
+		material.set_shader_parameter("snow_cover", cover)
+
+
 ## Frozen-pond settings from DungeonRenderer ("Frozen ponds"), at build time
 ## and again whenever one changes while the game runs.
 func apply_ice(settings: Dictionary) -> void:
@@ -482,6 +490,8 @@ func _mesh(model: String) -> Mesh:
 			if authored != null and authored.resource_name == "Leaves_Pine":
 				pine.shader = SNOWY_PINE_LEAVES
 				pine.set_shader_parameter("leaf_texture", PINE_LEAF_TEXTURE)
+				pine.set_shader_parameter("snow_cover", _settings.get("pine_snow", 0.75))
+				_pine_leaf_materials.append(pine)
 			else:
 				pine.shader = SNOWY_BARK
 				pine.set_shader_parameter("textured", true)

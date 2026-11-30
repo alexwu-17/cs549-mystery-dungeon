@@ -9,7 +9,7 @@ uniform vec3 snow_color : source_color = vec3(0.95, 0.96, 0.98);
 uniform vec3 shade : source_color = vec3(1.0);
 uniform float snow_amount = 1.0;
 // Share of the needle cards carrying snow, in clumps (0 none, 1 all).
-uniform float snow_cover = 0.4;
+uniform float snow_cover = 0.75;
 varying vec3 world_position;
 
 float hash(vec3 p) {
@@ -38,7 +38,7 @@ void fragment() {
 	// Clumps of snow on upward-facing sprigs; the rest of the tree stays green.
 	float clumps = value_noise(world_position * 2.2 + 3.1);
 	float cover_edge = 1.0 - snow_cover;
-	float snow = snow_amount * smoothstep(0.55, 0.85, world_normal.y) * smoothstep(cover_edge - 0.08, cover_edge + 0.08, clumps * 0.8 + noise * 0.2);
+	float snow = snow_amount * smoothstep(0.3, 0.7, world_normal.y) * smoothstep(cover_edge - 0.08, cover_edge + 0.08, clumps * 0.8 + noise * 0.2);
 	// Slight per-area shade variation so the cards do not read as one flat green.
 	vec3 green = leaf.rgb * mix(0.85, 1.12, noise);
 	ALBEDO = mix(green, snow_color * mix(0.92, 1.0, noise), snow) * shade;

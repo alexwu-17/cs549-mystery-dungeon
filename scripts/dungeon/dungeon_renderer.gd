@@ -124,6 +124,15 @@ var terrain_fill_cells: Dictionary = {}
 @export_range(0.0, 1.0, 0.05) var out_of_bounds_meadow_amount: float = 1.0
 ## Strength of the snow on winter ground and stone tops.
 @export_range(0.0, 1.0, 0.05) var out_of_bounds_snow_amount: float = 0.85
+@export_subgroup("Winter trees")
+## Share of the pines' needle sprigs covered by snow (0 green, 1 all facing up).
+## Applies live, like the frozen-pond settings.
+@export_range(0.0, 1.0, 0.05) var winter_pine_snow_cover: float = 0.75:
+	set(value):
+		winter_pine_snow_cover = value
+		if not is_instance_valid(out_of_bounds_scenery): return
+		for child in out_of_bounds_scenery.get_children():
+			if child is OutOfBoundsFoliage: child.apply_pine_snow(value)
 @export_subgroup("Frozen ponds")
 ## These apply live: changing them in the running game's remote Inspector
 ## updates the ice of the current floor at once.
@@ -362,7 +371,7 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 					"trees": out_of_bounds_tree_density, "bushes": out_of_bounds_bush_density, "plants": out_of_bounds_plant_density,
 					"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
 					"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
-					"ice": frozen_pond_settings()})
+					"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover})
 				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
 			out_of_bounds_scenery.apply_shade(dim_material.albedo_color)
 			geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
