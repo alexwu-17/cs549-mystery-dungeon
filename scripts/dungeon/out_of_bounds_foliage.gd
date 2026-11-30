@@ -47,11 +47,6 @@ const SETS := {
 const SEASON_DENSITY := {Season.SUMMER_SPRING: {"trees": 1.0, "bushes": 0.75}, Season.WINTER: {"trees": 0.75, "bushes": 0.3}}
 ## Target heights in tiles per kind, before per-instance jitter (0.75-1.25).
 const HEIGHTS := {"trees": 2.0, "bushes": 0.55, "plants": 0.3, "flowers": 0.24, "stumps": 0.35, "logs": 0.3, "grass": 0.13, "rocks": 0.3, "willows": 2.2, "reeds": 0.32, "lilypads": 0.05, "pebbles": 0.07}
-## Dead trees keep their authored relative heights (about 9-16 model units):
-## world units per model unit, before a 0.8-1.15 jitter.
-const DEAD_TREE_SCALE := 0.19
-## Pines (about 7-10 model units tall): world units per model unit.
-const PINE_SCALE := 0.26
 const DEAD_BARK_TEXTURE := preload("res://assets/environment/foliage/textures/Bark_DeadTree.png")
 ## Normal map derived from Bark_DeadTree.png's shading (no authored one was supplied).
 const DEAD_BARK_NORMAL := preload("res://assets/environment/foliage/textures/Bark_DeadTree_Normal.png")
@@ -529,7 +524,14 @@ func _place(scenery: OutOfBoundsScenery, models: Array, kind: String, x: float, 
 	var model: String = models[posmod(h / 7, models.size())]
 	var mesh := _mesh(model)
 	var bounds := mesh.get_aabb()
-	var scale: float = HEIGHTS[kind] / maxf(bounds.size.y, 0.01) * (0.75 + 0.5 * _rand(h, 4)) if kind != "dead_trees" and kind != "pines" else (DEAD_TREE_SCALE if kind == "dead_trees" else PINE_SCALE) * (0.8 + 0.35 * _rand(h, 4))
+	var winter_tree := kind == "dead_trees" or kind == "pines"
+	var scale: float = HEIGHTS.get(kind, 1.0) / maxf(bounds.size.y, 0.01) * (0.75 + 0.5 * _rand(h, 4))
+	var min_height: float = _settings.get("tree_min", 2.0)
+	if winter_tree:
+		# Winter trees are mature: a height spread evenly between the
+		# DungeonRenderer minimum and maximum (in tiles).
+		var max_height: float = maxf(_settings.get("tree_max", 3.5), min_height)
+		scale = lerpf(min_height, max_height, _rand(h, 4)) / maxf(bounds.size.y, 0.01)
 	var y := scenery.height_at(x, z)
 	# Near the rim nothing rises far above map level, so the player stays clear.
 	var top := y + bounds.end.y * scale
@@ -537,7 +539,8 @@ func _place(scenery: OutOfBoundsScenery, models: Array, kind: String, x: float, 
 	var limit := scenery.ground_level + (0.25 if tall else 0.0)
 	if d < 3.0 and top > limit:
 		scale *= (limit - y) / maxf(top - y, 0.01)
-		if scale <= 0.0 or (tall and bounds.size.y * scale < 0.9): return
+		# Rather than shrink a tree below its minimum near the rim, leave it out.
+		if scale <= 0.0 or (tall and bounds.size.y * scale < (min_height if winter_tree else 0.9)): return
 	var basis := Basis(Vector3.UP, _rand(h, 6) * TAU)
 	if kind == "grass" or kind == "logs" or kind == "rocks":
 		# Tufts lean partly with the slope (their lighting normal follows it);

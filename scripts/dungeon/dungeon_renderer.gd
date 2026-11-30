@@ -125,6 +125,12 @@ var terrain_fill_cells: Dictionary = {}
 ## Strength of the snow on winter ground and stone tops.
 @export_range(0.0, 1.0, 0.05) var out_of_bounds_snow_amount: float = 0.85
 @export_subgroup("Winter trees")
+## Height range of the winter trees (dead trees and pines), in tiles. Each tree
+## gets a height spread evenly in this range; near the dungeon edge, trees that
+## would have to be shrunk below the minimum are left out. Applies to newly
+## generated floors.
+@export_range(0.5, 8.0, 0.1) var winter_tree_min_height: float = 2.0
+@export_range(0.5, 8.0, 0.1) var winter_tree_max_height: float = 3.5
 ## Share of the pines' needle sprigs covered by snow (0 green, 1 all facing up).
 ## Applies live, like the frozen-pond settings.
 @export_range(0.0, 1.0, 0.05) var winter_pine_snow_cover: float = 0.8:
@@ -412,7 +418,8 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 					"trees": out_of_bounds_tree_density, "bushes": out_of_bounds_bush_density, "plants": out_of_bounds_plant_density,
 					"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
 					"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
-					"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover})
+					"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
+					"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height})
 				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
 			out_of_bounds_scenery.apply_shade(dim_material.albedo_color)
 			geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
