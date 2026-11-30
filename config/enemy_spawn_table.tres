@@ -7,4 +7,4 @@ script = ExtResource("1")
 early_last_floor = 2
 typed_first_floor = 3
 typed_last_floor = 0
-early_weights = PackedInt32Array(45, 45, 4, 2, 2, 2)
+early_weights = PackedInt32Array(30, 30, 4, 2, 2, 2, 30, 0)

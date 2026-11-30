@@ -1,7 +1,7 @@
 class_name Minotaur
 extends Node3D
 
-const StatEffect = preload("res://scripts/effects/stat_change_effect.gd")
+const XScissorEffect = preload("res://scripts/effects/x_scissor_effect.gd")
 enum State { HUNTING, CHARGING, COOLDOWN, DEAD }
 signal attack_requested(damage: int)
 signal defeated
@@ -17,6 +17,12 @@ var attack_rng := RandomNumberGenerator.new()
 var committed_move_slot: int = -1
 var battle_state: PokemonBattleState = PokemonBattleState.new()
 var active_attack_move: PokemonMoveData
+signal demonstration_wait_finished
+var demonstration_timer: Tween
+var demonstration_generation := 0
+var last_action_was_dance := false
+var slash_pending := false
+var slash_return_time := 0.25
 var health: EntityHealth:
 	get:
 		return battle_state.health
@@ -40,6 +46,8 @@ func _ready() -> void:
 
 func setup(center: Vector2i, data: DungeonData, renderer: DungeonRenderer) -> void:
 	character_visual.cancel()
+	if not character_visual.attack_progressed.is_connected(_on_attack_progressed):
+		character_visual.attack_progressed.connect(_on_attack_progressed)
 	character_visual.face(facing)
 	grid_position = center
 	dungeon_data = data
@@ -78,6 +86,29 @@ func attack_tiles() -> Array[Vector2i]:
 		if dungeon_data.is_walkable(tile): tiles.append(tile)
 	return tiles
 
+func x_scissor_tiles() -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	if absi(facing.x) + absi(facing.y) != 1: return tiles
+	var sideways := Vector2i(-facing.y, facing.x)
+	for depth in range(1, 4):
+		for offset in range(-1, 2):
+			var tile := grid_position + facing * depth + sideways * offset
+			if dungeon_data.is_walkable(tile): tiles.append(tile)
+	return tiles
+
+func _move_slot(id: StringName) -> int:
+	for slot in range(battle_state.moves.size()):
+		if battle_state.moves[slot].move_id == id and battle_state.can_use_move(slot): return slot
+	return -1
+
+func _begin_charge(slot: int) -> void:
+	committed_move_slot = slot
+	state = State.CHARGING
+	threatened_tiles = x_scissor_tiles() if battle_state.species != null else attack_tiles()
+	character_visual.charge()
+	show_charge()
+	presentation_event.emit(&"charging")
+
 func face_player(player_tile: Vector2i) -> void:
 	var delta := player_tile-grid_position
 	if absi(delta.x) > absi(delta.y):
@@ -89,11 +120,50 @@ func face_player(player_tile: Vector2i) -> void:
 
 	character_visual.face(facing)
 
+func cancel_demonstration() -> void:
+	demonstration_generation += 1
+	if demonstration_timer != null and demonstration_timer.is_valid():
+		demonstration_timer.kill()
+	demonstration_wait_finished.emit()
+	clear_charge()
+	slash_pending = false
+
+func demonstrate_x_scissor(player_tile: Vector2i) -> void:
+	var token := demonstration_generation
+	face_player(player_tile)
+	threatened_tiles = x_scissor_tiles()
+	character_visual.charge()
+	show_charge()
+	refresh_visibility()
+	demonstration_timer = create_tween()
+	demonstration_timer.tween_interval(1.0)
+	demonstration_timer.tween_callback(func(): demonstration_wait_finished.emit())
+	await demonstration_wait_finished
+	if token != demonstration_generation or not is_inside_tree(): return
+	clear_charge()
+	_start_x_scissor_visual()
+	await character_visual.complete_action()
+	if token != demonstration_generation or not is_inside_tree(): return
+	character_visual.recharge()
+
+func _start_x_scissor_visual() -> void:
+	character_visual.swing()
+	slash_pending = true
+	if character_visual.get("clips") != null:
+		var clips: Dictionary = character_visual.get("clips")
+		var clip_name: String = character_visual.get("clip")
+		if clips.has(clip_name):
+			var info: Dictionary = clips[clip_name]
+			slash_return_time = 0.0
+			for i in range(clampi(int(info.return_frame), 0, info.durations.size() - 1)):
+				slash_return_time += float(info.durations[i])
+
 func take_turn(player_tile: Vector2i) -> void:
 	if state == State.DEAD:
 		return
 	active_attack_move = null
 	if state == State.CHARGING:
+		last_action_was_dance = false
 		var hit := threatened_tiles.has(player_tile)
 		if committed_move_slot >= 0 and battle_state.spend_pp(committed_move_slot):
 			active_attack_move = battle_state.moves[committed_move_slot]
@@ -109,6 +179,7 @@ func take_turn(player_tile: Vector2i) -> void:
 			presentation_event.emit(&"charge_miss")
 		return
 	if state == State.COOLDOWN:
+		last_action_was_dance = false
 		state = State.HUNTING
 		character_visual.recharge()
 		face_player(player_tile)
@@ -116,20 +187,33 @@ func take_turn(player_tile: Vector2i) -> void:
 		print("MINOTAUR COOLDOWN")
 		return
 	face_player(player_tile)
-	if attack_tiles().has(player_tile):
-		# Legacy fixtures retain their deterministic charged attack and fallback damage.
-		if battle_state.species != null:
-			committed_move_slot = attack_policy.choose_slot(battle_state, attack_rng, _supports_move) if attack_policy != null else -1
-			if committed_move_slot < 0:
-				character_visual.swing()
+	if battle_state.species != null:
+		var x_slot := _move_slot(&"x_scissor")
+		var dance_slot := _move_slot(&"swords_dance")
+		if not last_action_was_dance and dance_slot >= 0 and attack_rng.randf() < 0.75:
+			battle_state.spend_pp(dance_slot)
+			active_attack_move = battle_state.moves[dance_slot]
+			_play_swords_dance()
+			presentation_event.emit(&"move_used")
+			PokemonStatusMoves.apply(self, dungeon_data, grid_position, [], active_attack_move)
+			last_action_was_dance = true
+			return
+		last_action_was_dance = false
+		if x_scissor_tiles().has(player_tile) and x_slot >= 0:
+			# Retain the existing attack policy for the offensive choice.
+			var selected := attack_policy.choose_slot(battle_state, attack_rng, _supports_move) if attack_policy != null else -1
+			if selected >= 0 and battle_state.spend_pp(selected):
+				active_attack_move = battle_state.moves[selected]
+				_start_x_scissor_visual()
+				presentation_event.emit(&"move_used")
 				attack_requested.emit(attack_damage)
-				return # Basic: no telegraph, charge or recharge state.
-		state = State.CHARGING
-		threatened_tiles = attack_tiles()
-		character_visual.charge()
-		show_charge()
-		presentation_event.emit(&"charging")
-		print("MINOTAUR CHARGING: ", threatened_tiles)
+				return
+		if attack_tiles().has(player_tile):
+			character_visual.swing()
+			attack_requested.emit(attack_damage)
+			return
+	elif attack_tiles().has(player_tile):
+		_begin_charge(-1)
 		return
 	var delta := player_tile - grid_position
 	var horizontal := Vector2i(signi(delta.x), 0)
@@ -149,11 +233,30 @@ func take_turn(player_tile: Vector2i) -> void:
 			print("MINOTAUR MOVE: ", grid_position)
 			return
 
+func _play_swords_dance() -> void:
+	character_visual.cancel()
+	character_visual.charge()
+	var duration := 1.0 / 3.0
+	if character_visual.has_method("play_clip"):
+		var clips: Dictionary = character_visual.get("clips")
+		var clip_name: String = character_visual.get("clip")
+		if clips.has(clip_name): duration = float(clips[clip_name].total)
+	character_visual.active = true
+	character_visual.animation = character_visual.create_tween()
+	character_visual.animation.set_speed_scale(character_visual.action_speed)
+	character_visual.animation.tween_interval(duration)
+	character_visual.animation.tween_callback(character_visual.recharge)
+	character_visual.animation.tween_callback(character_visual.finish)
+
 func _supports_move(move: PokemonMoveData) -> bool:
-	return move.category == PokemonMoveData.Category.PHYSICAL and move.targeting == PokemonMoveData.Targeting.FORWARD_LANE and move.range_tiles == 2
+	return move.category == PokemonMoveData.Category.PHYSICAL and move.targeting == PokemonMoveData.Targeting.FORWARD_LANE and move.range_tiles == 3
+
+func _on_attack_progressed(elapsed: float) -> void:
+	if slash_pending and elapsed >= slash_return_time:
+		slash_pending = false
+		XScissorEffect.play(self, dungeon_renderer, grid_position, facing, character_visual.action_speed)
 
 func show_charge() -> void:
-	StatEffect.play_stat_change(self, true)
 	for tile in threatened_tiles:
 		var marker := MeshInstance3D.new()
 		var box := BoxMesh.new()
@@ -189,8 +292,10 @@ func receive_damage(amount: int) -> void:
 	print("MINOTAUR HP: ", health.current, "/", health.maximum)
 
 func _on_death() -> void:
+	cancel_demonstration()
 	committed_move_slot = -1
 	active_attack_move = null
+	slash_pending = false
 	state = State.DEAD
 	character_visual.cancel()
 	clear_charge()
@@ -207,4 +312,9 @@ func complete_action() -> void:
 func reset_battle_state() -> void:
 	active_attack_move = null
 	committed_move_slot = -1
+	last_action_was_dance = false
+	slash_pending = false
 	battle_state.reset(species_data, maximum_hp, 5)
+
+func _exit_tree() -> void:
+	cancel_demonstration()

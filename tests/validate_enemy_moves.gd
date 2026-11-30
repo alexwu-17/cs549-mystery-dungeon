@@ -4,8 +4,6 @@ const Helper = preload("res://tests/round_test_helper.gd")
 const SPECIES = preload("res://config/species/stunky.tres")
 const POLICY = preload("res://config/enemy_melee_attack_policy.tres")
 const NAMES := ["chimchar", "piplup", "turtwig"]
-const MOVE_DAMAGE := [6, 5, 2]
-const BASIC_DAMAGE := [2, 1, 1]
 
 
 func _initialize() -> void:
@@ -104,6 +102,9 @@ func validate() -> void:
 		var main := make_main(NAMES[index], index == 0)
 		var enemy: Skeleton = main.enemies[0]
 		var other: Skeleton = main.enemies[1]
+		# Use the currently authored starter stats, which may change during balance tuning.
+		var move_damage := PokemonDamage.move_damage(enemy.battle_state, main.player.battle_state, enemy.battle_state.moves[0])
+		var basic_damage := PokemonDamage.basic_damage(enemy.battle_state, main.player.battle_state)
 		var attacks: Array[StringName] = []
 		enemy.attack_requested.connect(func(_damage: int):
 			attacks.append(enemy.active_attack_move.move_id if enemy.active_attack_move != null else &"basic"))
@@ -122,7 +123,7 @@ func validate() -> void:
 		var starts: Array[int] = []
 		main.enemy_action_started.connect(func(actor: Node3D): starts.append(actor.get_instance_id()))
 		advance_round(main)
-		assert(attacks == [&"scratch"] and main.player.health.current == hp - MOVE_DAMAGE[index])
+		assert(attacks == [&"scratch"] and main.player.health.current == hp - move_damage)
 		assert(starts.count(enemy.get_instance_id()) == 1)
 		assert(starts.count(other.get_instance_id()) == 1)
 		assert(enemy.battle_state.remaining_pp == [27] and other.battle_state.remaining_pp == [28])
@@ -132,7 +133,7 @@ func validate() -> void:
 		hp = main.player.health.current
 		advance_round(main)
 		assert(attacks.size() == 2 and attacks[-1] == &"basic")
-		assert(main.player.health.current == hp - BASIC_DAMAGE[index] and enemy.battle_state.remaining_pp == [27])
+		assert(main.player.health.current == hp - basic_damage and enemy.battle_state.remaining_pp == [27])
 		# Last PP is spent once; exhausted fallback neither rolls nor restores PP.
 		enemy.battle_state.remaining_pp[0] = 1
 		enemy.attack_rng.seed = seed_for_move(true)
@@ -144,15 +145,15 @@ func validate() -> void:
 			var count := attacks.size()
 			advance_round(main)
 			assert(attacks.size() == count + 1 and attacks[-1] == &"basic")
-			assert(main.player.health.current == hp - BASIC_DAMAGE[index])
+			assert(main.player.health.current == hp - basic_damage)
 			assert(enemy.battle_state.remaining_pp == [0] and enemy.attack_rng.state == before)
 		assert(other.battle_state.remaining_pp == [28])
 		assert(SPECIES.starting_moves[0].maximum_pp == 28)
 		# Effective stats, not species constants, feed both calculator branches.
 		var saved := enemy.battle_state.attack
 		enemy.battle_state.attack += 12
-		assert(PokemonDamage.move_damage(enemy.battle_state, main.player.battle_state, enemy.battle_state.moves[0]) > MOVE_DAMAGE[index])
-		assert(PokemonDamage.basic_damage(enemy.battle_state, main.player.battle_state) > BASIC_DAMAGE[index])
+		assert(PokemonDamage.move_damage(enemy.battle_state, main.player.battle_state, enemy.battle_state.moves[0]) > move_damage)
+		assert(PokemonDamage.basic_damage(enemy.battle_state, main.player.battle_state) > basic_damage)
 		enemy.battle_state.attack = saved
 		# Overlap and death cannot roll.
 		before = enemy.attack_rng.state

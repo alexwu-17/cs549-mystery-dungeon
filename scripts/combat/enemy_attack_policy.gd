@@ -4,6 +4,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var move_probability: float = 0.95
 ## Optional relative weights, redistributed among eligible moves. Empty keeps uniform choice.
 @export var move_weights: Dictionary = {}
+@export var allow_status_moves: bool = false
 
 
 func choose_and_spend(state: PokemonBattleState, rng: RandomNumberGenerator, can_execute: Callable = Callable()) -> PokemonMoveData:

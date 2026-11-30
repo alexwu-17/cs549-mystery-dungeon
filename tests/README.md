@@ -39,6 +39,7 @@ appearance, shadows, transparency, GPU readback or frame rates.
 | Stat stages, status move targeting/PP and stat arrows | `validate_status_moves`, `validate_stat_effect`, `validate_pokemon_moves`, `validate_battle_state`; normal-render inspection |
 | Move-specific clips and floating damage | `validate_pokemon_moves`, `validate_pokemon_sprites`, `validate_damage_numbers`; normal-render captures |
 | Enemy move selection, per-instance PP and attack-only randomness | `validate_enemy_moves`, `validate_pokemon_moves`, `validate_sequential_rounds` |
+| Dungeon Pikachu move odds, Growl and Electro Ball eligibility | `validate_pikachu_enemy`, `validate_enemy_spawn_rates` |
 | Temporary Spiritomb starter, screen Ominous Wind, Shadow Ball and cancellation | `validate_spiritomb_moves`, `validate_enemy_variety`, `validate_sequential_rounds`, `validate_effectiveness_dialogue` |
 | Four defeats -> Spiritomb reveal/audio/circular arena, HP/PP and cancellation | `validate_spiritomb_reveal`, `validate_final_encounter`, `validate_sequential_rounds`; manual transition/audio review |
 | Final arena center trigger, blackout/music timing, four-enemy formation and cancellation | `validate_final_encounter`, `validate_final_floor`, `validate_sequential_rounds` |
@@ -52,6 +53,11 @@ appearance, shadows, transparency, GPU readback or frame rates.
 | Pursuit comparison for one through five enemies | `compare_enemy_pathfinding.gd`; methodology and sample results in [pathfinding comparison](../docs/pathfinding_comparison.md) |
 | Paired pursuit timing on standardized maps | `benchmark_enemy_pathfinding.gd`; methodology and results in [pathfinding comparison](../docs/pathfinding_comparison.md) |
 | Paired pursuit timing on a seeded generated floor | `benchmark_generated_pathfinding.gd`; seed and results in [pathfinding comparison](../docs/pathfinding_comparison.md) |
+| Ten seeded generated floors, stationary and moving workloads | `benchmark_generated_pathfinding.gd -- --multi`; [report](../docs/pathfinding_ten_seed_report.md) |
+| Higher-enemy crossover comparison | `benchmark_pathfinding_crossover.gd`; [report](../docs/pathfinding_ten_seed_report.md) |
+| Experimental local flow refresh and five-enemy pursuit | `validate_local_enemy_flow`, `compare_local_pursuit.gd`; [trial report](../docs/local_flow_trial.md) |
+| Moving-player combat pursuit comparison | `compare_moving_combat_pursuit.gd`; [report](../docs/moving_combat_pursuit.md) |
+| Normal-render local-flow ten-floor exercise | `profile_local_flow_playtest.gd`; [report](../docs/local_flow_render_playtest.md) |
 | Held movement | `validate_held_movement` |
 | Attack rendering priority, rounded3x3 occlusion, fog and doorway diagonals | `validate_visibility_refresh`, `validate_presentation`, `validate_fog`, `validate_continuous_terrain`; normal-render corridor/doorway/attack captures (headless skips the visual light overlay) |
 | Type-effectiveness dialogue after player/enemy/boss move damage | `validate_effectiveness_dialogue` |

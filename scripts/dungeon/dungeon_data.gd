@@ -27,7 +27,12 @@ var connections: Array[Vector2i] = []
 var ramp_segments: Array[Dictionary] = []
 var ramp_tiles: Dictionary = {}
 var reserved_transitions: Dictionary = {}
-var legacy_ramp: bool = false
+var legacy_ramp: bool = false:
+	set(value):
+		if legacy_ramp != value:
+			legacy_ramp = value
+			topology_revision += 1
+var topology_revision: int = 0
 var generation_attempts: int = 0
 var routing_attempts: int = 0
 var used_fallback: bool = false
@@ -41,8 +46,17 @@ var stairs_position: Vector2i = Vector2i.ZERO
 
 
 func set_tile(position: Vector2i, tile_type: TileType, elevation: int = 0) -> void:
+	if not tiles.has(position) or tiles[position] != tile_type or get_elevation(position) != elevation:
+		topology_revision += 1
 	tiles[position] = tile_type
 	elevations[position] = elevation
+
+
+func remove_tile(position: Vector2i) -> void:
+	if tiles.has(position) or elevations.has(position):
+		topology_revision += 1
+		tiles.erase(position)
+		elevations.erase(position)
 
 
 func get_tile(position: Vector2i) -> TileType:
@@ -65,6 +79,7 @@ func is_walkable(position: Vector2i) -> bool:
 
 
 func add_ramp(lower_buffer: Vector2i, uphill: Vector2i, lower: int) -> void:
+	topology_revision += 1
 	var segment := {"lower_buffer": lower_buffer, "direction": uphill, "lower": lower}
 	var id := ramp_segments.size()
 	ramp_segments.append(segment)

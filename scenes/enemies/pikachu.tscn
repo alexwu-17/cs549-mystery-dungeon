@@ -1,0 +1,17 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/test_enemy.tscn" id="base"]
+[ext_resource type="Resource" path="res://config/species/pikachu.tres" id="species"]
+[ext_resource type="Resource" path="res://config/pokemon_pikachu.tres" id="visual"]
+[ext_resource type="Script" path="res://scripts/combat/pikachu_enemy_policy.gd" id="policy_script"]
+
+[sub_resource type="Resource" id="PikachuPolicy"]
+script = ExtResource("policy_script")
+
+[node name="Pikachu" instance=ExtResource("base")]
+species_data = ExtResource("species")
+attack_policy = SubResource("PikachuPolicy")
+
+[node name="VisualController" parent="." index="1"]
+profile = ExtResource("visual")
+fallback_profile = ExtResource("visual")

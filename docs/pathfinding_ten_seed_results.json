@@ -1,0 +1,1508 @@
+{
+  "engine": "Godot 4.7.2",
+  "date": "2026-11-24",
+  "maps": [
+    {
+      "enemies": [
+        "(28, 26)",
+        "(27, 28)",
+        "(34, 11)",
+        "(30, 4)",
+        "(32, 23)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(9, 7)",
+      "ramps": 3,
+      "rooms": 9,
+      "seed": 5492026,
+      "tiles": 425,
+      "topology_sha256": "a80a17bc5c34dfa71d2a1c29adbb81a9cc00934da7cfcb0f649faa7b4e6d617e"
+    },
+    {
+      "enemies": [
+        "(8, 26)",
+        "(3, 25)",
+        "(12, 15)",
+        "(14, 6)",
+        "(31, 10)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(33, 19)",
+      "ramps": 3,
+      "rooms": 9,
+      "seed": 5492027,
+      "tiles": 403,
+      "topology_sha256": "c8a9b4971a4e0c8adfd568b81a279d3c287eb54fe17aaf1a28c0b6cecf0e50ca"
+    },
+    {
+      "enemies": [
+        "(32, 18)",
+        "(26, 22)",
+        "(26, 12)",
+        "(10, 24)",
+        "(28, 4)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(26, 11)",
+      "ramps": 1,
+      "rooms": 6,
+      "seed": 5492028,
+      "tiles": 247,
+      "topology_sha256": "ae59564d690c3c52b577c63b64a6172842bcad37743d77318dec793a236fe9a7"
+    },
+    {
+      "enemies": [
+        "(29, 6)",
+        "(7, 23)",
+        "(35, 5)",
+        "(32, 18)",
+        "(20, 17)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(4, 10)",
+      "ramps": 1,
+      "rooms": 6,
+      "seed": 5492029,
+      "tiles": 272,
+      "topology_sha256": "04e2e094b6ca8024f5ead54516f675ad8f027727b43221d7406264c120bb8433"
+    },
+    {
+      "enemies": [
+        "(17, 28)",
+        "(12, 13)",
+        "(38, 6)",
+        "(2, 11)",
+        "(2, 5)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(4, 3)",
+      "ramps": 3,
+      "rooms": 7,
+      "seed": 5492030,
+      "tiles": 373,
+      "topology_sha256": "5a17dee0aed549be880cf657323ac8dd01fea9eb35d413dd94c0c1b39d9b7685"
+    },
+    {
+      "enemies": [
+        "(11, 21)",
+        "(21, 22)",
+        "(13, 23)",
+        "(16, 22)",
+        "(12, 25)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(33, 19)",
+      "ramps": 1,
+      "rooms": 6,
+      "seed": 5492031,
+      "tiles": 279,
+      "topology_sha256": "12a7e2b593cc28b67fbf3e952dab6e14b8e42d5ed69653742634474a9fe8eefc"
+    },
+    {
+      "enemies": [
+        "(37, 14)",
+        "(11, 2)",
+        "(25, 18)",
+        "(36, 11)",
+        "(33, 6)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(15, 25)",
+      "ramps": 2,
+      "rooms": 7,
+      "seed": 5492032,
+      "tiles": 314,
+      "topology_sha256": "9518fcb35671e740bd014f81d54cd9df27d8bc56594fe11cea5827d14f4ee2b1"
+    },
+    {
+      "enemies": [
+        "(19, 24)",
+        "(21, 24)",
+        "(6, 23)",
+        "(18, 8)",
+        "(33, 14)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(21, 25)",
+      "ramps": 4,
+      "rooms": 8,
+      "seed": 5492033,
+      "tiles": 370,
+      "topology_sha256": "619326dbf1b49a42e594c0a45d7c8cde66ef9d4f268d876cba4582c4bdd4c18c"
+    },
+    {
+      "enemies": [
+        "(5, 15)",
+        "(26, 21)",
+        "(17, 10)",
+        "(30, 4)",
+        "(29, 5)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(5, 7)",
+      "ramps": 3,
+      "rooms": 8,
+      "seed": 5492034,
+      "tiles": 368,
+      "topology_sha256": "b58f3feca04b419bfde4c4473cce5d9735b131577d13a4c498e4f3cccf360963"
+    },
+    {
+      "enemies": [
+        "(19, 21)",
+        "(1, 21)",
+        "(32, 25)",
+        "(16, 6)",
+        "(11, 13)"
+      ],
+      "fallback": false,
+      "map_bounds": "[P: (0, 0), S: (42, 32)]",
+      "order_seed": 82731,
+      "player": "(25, 5)",
+      "ramps": 2,
+      "rooms": 7,
+      "seed": 5492035,
+      "tiles": 348,
+      "topology_sha256": "9a0c9989b6bed70107ff5103ec3f8e6fc7c97cae655f486b85c0cecb9f677956"
+    }
+  ],
+  "cases": [
+    {
+      "bfs": {
+        "mean_ms": 3.28107291666667,
+        "median_ms": 3.793,
+        "p95_ms": 4.058
+      },
+      "cached": {
+        "mean_ms": 1.70921875,
+        "median_ms": 1.526,
+        "p95_ms": 2.939
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.7364375,
+        "median_ms": 2.85,
+        "p95_ms": 3.508
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492026
+    },
+    {
+      "bfs": {
+        "mean_ms": 4.07169791666667,
+        "median_ms": 4.577,
+        "p95_ms": 5.344
+      },
+      "cached": {
+        "mean_ms": 2.34810416666667,
+        "median_ms": 1.884,
+        "p95_ms": 4.07
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 3.38379166666667,
+        "median_ms": 3.209,
+        "p95_ms": 4.276
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492026
+    },
+    {
+      "bfs": {
+        "mean_ms": 4.86954166666667,
+        "median_ms": 5.422,
+        "p95_ms": 6.44
+      },
+      "cached": {
+        "mean_ms": 3.15958333333333,
+        "median_ms": 2.919,
+        "p95_ms": 4.957
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 4.47767708333333,
+        "median_ms": 4.297,
+        "p95_ms": 5.542
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492026
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.34829166666667,
+        "median_ms": 3.833,
+        "p95_ms": 4.381
+      },
+      "cached": {
+        "mean_ms": 2.81195833333333,
+        "median_ms": 2.867,
+        "p95_ms": 4.43
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.812375,
+        "median_ms": 2.867,
+        "p95_ms": 4.413
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492026
+    },
+    {
+      "bfs": {
+        "mean_ms": 4.3999375,
+        "median_ms": 5.083,
+        "p95_ms": 5.893
+      },
+      "cached": {
+        "mean_ms": 3.38505208333333,
+        "median_ms": 3.195,
+        "p95_ms": 4.91
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 3.37153125,
+        "median_ms": 3.188,
+        "p95_ms": 4.906
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492026
+    },
+    {
+      "bfs": {
+        "mean_ms": 5.36239583333334,
+        "median_ms": 6.131,
+        "p95_ms": 7.102
+      },
+      "cached": {
+        "mean_ms": 4.38597916666667,
+        "median_ms": 4.216,
+        "p95_ms": 5.862
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 4.38619791666667,
+        "median_ms": 4.222,
+        "p95_ms": 5.887
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492026
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.01377083333333,
+        "median_ms": 1.838,
+        "p95_ms": 2.826
+      },
+      "cached": {
+        "mean_ms": 1.57508333333333,
+        "median_ms": 1.444,
+        "p95_ms": 2.739
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.55797916666667,
+        "median_ms": 2.549,
+        "p95_ms": 3.296
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492027
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.73047916666667,
+        "median_ms": 2.568,
+        "p95_ms": 3.821
+      },
+      "cached": {
+        "mean_ms": 1.70011458333333,
+        "median_ms": 1.614,
+        "p95_ms": 2.75
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.67896875,
+        "median_ms": 2.602,
+        "p95_ms": 3.358
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492027
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.06395833333333,
+        "median_ms": 3.021,
+        "p95_ms": 4.314
+      },
+      "cached": {
+        "mean_ms": 2.23395833333333,
+        "median_ms": 1.995,
+        "p95_ms": 4.392
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.21226041666667,
+        "median_ms": 2.964,
+        "p95_ms": 4.425
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492027
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.0748125,
+        "median_ms": 1.946,
+        "p95_ms": 3.053
+      },
+      "cached": {
+        "mean_ms": 2.63776041666667,
+        "median_ms": 2.572,
+        "p95_ms": 3.442
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.65411458333333,
+        "median_ms": 2.576,
+        "p95_ms": 3.455
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492027
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.36555208333333,
+        "median_ms": 2.093,
+        "p95_ms": 3.831
+      },
+      "cached": {
+        "mean_ms": 2.24517708333333,
+        "median_ms": 2.154,
+        "p95_ms": 3.125
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.24164583333333,
+        "median_ms": 2.152,
+        "p95_ms": 3.127
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492027
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.92416666666667,
+        "median_ms": 2.927,
+        "p95_ms": 4.575
+      },
+      "cached": {
+        "mean_ms": 3.0099375,
+        "median_ms": 2.82,
+        "p95_ms": 4.385
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.01225,
+        "median_ms": 2.822,
+        "p95_ms": 4.39
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492027
+    },
+    {
+      "bfs": {
+        "mean_ms": 0.630854166666667,
+        "median_ms": 0.611,
+        "p95_ms": 0.808
+      },
+      "cached": {
+        "mean_ms": 0.888885416666667,
+        "median_ms": 0.694,
+        "p95_ms": 1.647
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 1.47261458333333,
+        "median_ms": 1.457,
+        "p95_ms": 1.645
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492028
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.09358333333333,
+        "median_ms": 1.093,
+        "p95_ms": 1.261
+      },
+      "cached": {
+        "mean_ms": 1.37914583333333,
+        "median_ms": 1.241,
+        "p95_ms": 2.145
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 1.97034375,
+        "median_ms": 2.006,
+        "p95_ms": 2.141
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492028
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.26055208333333,
+        "median_ms": 1.274,
+        "p95_ms": 1.531
+      },
+      "cached": {
+        "mean_ms": 1.45873958333333,
+        "median_ms": 1.32,
+        "p95_ms": 2.155
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 2.07966666666667,
+        "median_ms": 2.011,
+        "p95_ms": 2.444
+      },
+      "goal_changes": 2,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492028
+    },
+    {
+      "bfs": {
+        "mean_ms": 0.8183125,
+        "median_ms": 0.778,
+        "p95_ms": 1.36
+      },
+      "cached": {
+        "mean_ms": 1.501,
+        "median_ms": 1.571,
+        "p95_ms": 2.189
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 1.50171875,
+        "median_ms": 1.573,
+        "p95_ms": 2.182
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492028
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.29579166666667,
+        "median_ms": 1.255,
+        "p95_ms": 1.509
+      },
+      "cached": {
+        "mean_ms": 2.09420833333333,
+        "median_ms": 2.126,
+        "p95_ms": 2.454
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.08369791666667,
+        "median_ms": 2.114,
+        "p95_ms": 2.427
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492028
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.26269791666667,
+        "median_ms": 1.229,
+        "p95_ms": 1.468
+      },
+      "cached": {
+        "mean_ms": 1.93771875,
+        "median_ms": 2.01,
+        "p95_ms": 2.251
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 1.93305208333333,
+        "median_ms": 2.008,
+        "p95_ms": 2.23
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492028
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.08584375,
+        "median_ms": 2.125,
+        "p95_ms": 2.231
+      },
+      "cached": {
+        "mean_ms": 0.7495625,
+        "median_ms": 0.795,
+        "p95_ms": 1.769
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 1.418125,
+        "median_ms": 1.229,
+        "p95_ms": 1.774
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492029
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.44980208333333,
+        "median_ms": 2.489,
+        "p95_ms": 2.849
+      },
+      "cached": {
+        "mean_ms": 0.86990625,
+        "median_ms": 0.882,
+        "p95_ms": 1.768
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 1.55202083333333,
+        "median_ms": 1.414,
+        "p95_ms": 2.001
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492029
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.66503125,
+        "median_ms": 2.624,
+        "p95_ms": 3.335
+      },
+      "cached": {
+        "mean_ms": 2.71851041666667,
+        "median_ms": 2.653,
+        "p95_ms": 3.59
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.38407291666667,
+        "median_ms": 3.489,
+        "p95_ms": 3.672
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492029
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.99441666666667,
+        "median_ms": 2.024,
+        "p95_ms": 2.131
+      },
+      "cached": {
+        "mean_ms": 1.39542708333333,
+        "median_ms": 1.228,
+        "p95_ms": 1.734
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 1.39458333333333,
+        "median_ms": 1.227,
+        "p95_ms": 1.726
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492029
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.39385416666667,
+        "median_ms": 2.451,
+        "p95_ms": 2.847
+      },
+      "cached": {
+        "mean_ms": 1.54523958333333,
+        "median_ms": 1.45,
+        "p95_ms": 2.001
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 1.54379166666667,
+        "median_ms": 1.443,
+        "p95_ms": 1.998
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492029
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.7325,
+        "median_ms": 2.66,
+        "p95_ms": 3.553
+      },
+      "cached": {
+        "mean_ms": 3.40626041666667,
+        "median_ms": 3.508,
+        "p95_ms": 3.723
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.38705208333333,
+        "median_ms": 3.506,
+        "p95_ms": 3.68
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492029
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.00188541666667,
+        "median_ms": 1.807,
+        "p95_ms": 2.538
+      },
+      "cached": {
+        "mean_ms": 1.3164375,
+        "median_ms": 1.225,
+        "p95_ms": 2.715
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.24780208333333,
+        "median_ms": 2.199,
+        "p95_ms": 2.852
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492030
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.99697916666667,
+        "median_ms": 1.781,
+        "p95_ms": 2.724
+      },
+      "cached": {
+        "mean_ms": 1.58128125,
+        "median_ms": 1.79,
+        "p95_ms": 3.208
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.52130208333333,
+        "median_ms": 3.043,
+        "p95_ms": 3.21
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492030
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.08803125,
+        "median_ms": 1.822,
+        "p95_ms": 3.164
+      },
+      "cached": {
+        "mean_ms": 2.40302083333333,
+        "median_ms": 2.427,
+        "p95_ms": 3.302
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.37052083333333,
+        "median_ms": 3.304,
+        "p95_ms": 4.404
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492030
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.85517708333333,
+        "median_ms": 1.709,
+        "p95_ms": 2.506
+      },
+      "cached": {
+        "mean_ms": 2.22688541666667,
+        "median_ms": 2.171,
+        "p95_ms": 2.832
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.23015625,
+        "median_ms": 2.174,
+        "p95_ms": 2.817
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492030
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.05496875,
+        "median_ms": 1.813,
+        "p95_ms": 2.9
+      },
+      "cached": {
+        "mean_ms": 2.58604166666667,
+        "median_ms": 2.755,
+        "p95_ms": 3.569
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.60176041666667,
+        "median_ms": 2.753,
+        "p95_ms": 3.575
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492030
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.30564583333333,
+        "median_ms": 2.014,
+        "p95_ms": 3.354
+      },
+      "cached": {
+        "mean_ms": 3.29808333333333,
+        "median_ms": 3.275,
+        "p95_ms": 4.658
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.298125,
+        "median_ms": 3.27,
+        "p95_ms": 4.636
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492030
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.85959375,
+        "median_ms": 1.916,
+        "p95_ms": 2.029
+      },
+      "cached": {
+        "mean_ms": 1.56615625,
+        "median_ms": 1.75,
+        "p95_ms": 2.684
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.25230208333333,
+        "median_ms": 2.643,
+        "p95_ms": 2.756
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492031
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.54382291666667,
+        "median_ms": 2.727,
+        "p95_ms": 2.876
+      },
+      "cached": {
+        "mean_ms": 2.343,
+        "median_ms": 2.607,
+        "p95_ms": 3.58
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 3.02759375,
+        "median_ms": 3.517,
+        "p95_ms": 3.72
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492031
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.58035416666667,
+        "median_ms": 2.738,
+        "p95_ms": 2.869
+      },
+      "cached": {
+        "mean_ms": 2.3353125,
+        "median_ms": 2.639,
+        "p95_ms": 3.593
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.02404166666667,
+        "median_ms": 3.523,
+        "p95_ms": 3.698
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492031
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.77529166666667,
+        "median_ms": 1.859,
+        "p95_ms": 1.976
+      },
+      "cached": {
+        "mean_ms": 2.23333333333333,
+        "median_ms": 2.653,
+        "p95_ms": 2.733
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.22936458333333,
+        "median_ms": 2.652,
+        "p95_ms": 2.734
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492031
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.36940625,
+        "median_ms": 2.43,
+        "p95_ms": 2.541
+      },
+      "cached": {
+        "mean_ms": 2.82365625,
+        "median_ms": 3.264,
+        "p95_ms": 3.379
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.82466666666667,
+        "median_ms": 3.266,
+        "p95_ms": 3.377
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492031
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.72682291666667,
+        "median_ms": 2.81,
+        "p95_ms": 3.04
+      },
+      "cached": {
+        "mean_ms": 3.06015625,
+        "median_ms": 3.526,
+        "p95_ms": 3.639
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.06080208333333,
+        "median_ms": 3.524,
+        "p95_ms": 3.635
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492031
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.18384375,
+        "median_ms": 2.195,
+        "p95_ms": 2.282
+      },
+      "cached": {
+        "mean_ms": 2.2605625,
+        "median_ms": 2.254,
+        "p95_ms": 3.323
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 3.04928125,
+        "median_ms": 3.285,
+        "p95_ms": 3.38
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492032
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.26171875,
+        "median_ms": 3.258,
+        "p95_ms": 3.368
+      },
+      "cached": {
+        "mean_ms": 3.44370833333333,
+        "median_ms": 3.398,
+        "p95_ms": 4.459
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 4.21954166666667,
+        "median_ms": 4.407,
+        "p95_ms": 4.565
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492032
+    },
+    {
+      "bfs": {
+        "mean_ms": 4.295,
+        "median_ms": 4.308,
+        "p95_ms": 4.416
+      },
+      "cached": {
+        "mean_ms": 4.42592708333333,
+        "median_ms": 4.499,
+        "p95_ms": 5.607
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 5.19464583333333,
+        "median_ms": 5.493,
+        "p95_ms": 5.683
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492032
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.24211458333333,
+        "median_ms": 2.239,
+        "p95_ms": 2.373
+      },
+      "cached": {
+        "mean_ms": 3.12848958333333,
+        "median_ms": 3.311,
+        "p95_ms": 3.401
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 3.12139583333333,
+        "median_ms": 3.296,
+        "p95_ms": 3.39
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492032
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.28085416666667,
+        "median_ms": 3.305,
+        "p95_ms": 3.517
+      },
+      "cached": {
+        "mean_ms": 4.12815625,
+        "median_ms": 4.378,
+        "p95_ms": 4.488
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 4.13023958333333,
+        "median_ms": 4.366,
+        "p95_ms": 4.484
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492032
+    },
+    {
+      "bfs": {
+        "mean_ms": 4.24413541666667,
+        "median_ms": 4.272,
+        "p95_ms": 4.392
+      },
+      "cached": {
+        "mean_ms": 5.05775,
+        "median_ms": 5.458,
+        "p95_ms": 5.654
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 5.08791666666667,
+        "median_ms": 5.502,
+        "p95_ms": 5.745
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492032
+    },
+    {
+      "bfs": {
+        "mean_ms": 0.20390625,
+        "median_ms": 0.209,
+        "p95_ms": 0.412
+      },
+      "cached": {
+        "mean_ms": 0.488302083333333,
+        "median_ms": 0.337,
+        "p95_ms": 1.618
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 1.397125,
+        "median_ms": 1.323,
+        "p95_ms": 1.621
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492033
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.44345833333333,
+        "median_ms": 1.451,
+        "p95_ms": 1.563
+      },
+      "cached": {
+        "mean_ms": 1.89936458333333,
+        "median_ms": 1.653,
+        "p95_ms": 2.918
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.80973958333333,
+        "median_ms": 2.835,
+        "p95_ms": 2.923
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492033
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.64284375,
+        "median_ms": 2.609,
+        "p95_ms": 2.819
+      },
+      "cached": {
+        "mean_ms": 3.146125,
+        "median_ms": 2.926,
+        "p95_ms": 4.182
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 4.04286458333333,
+        "median_ms": 4.117,
+        "p95_ms": 4.37
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492033
+    },
+    {
+      "bfs": {
+        "mean_ms": 0.85403125,
+        "median_ms": 1.298,
+        "p95_ms": 1.317
+      },
+      "cached": {
+        "mean_ms": 1.39697916666667,
+        "median_ms": 1.337,
+        "p95_ms": 1.7
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.00047916666667,
+        "median_ms": 2.526,
+        "p95_ms": 2.58
+      },
+      "goal_changes": 7,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492033
+    },
+    {
+      "bfs": {
+        "mean_ms": 1.74194791666667,
+        "median_ms": 1.516,
+        "p95_ms": 2.499
+      },
+      "cached": {
+        "mean_ms": 2.73057291666667,
+        "median_ms": 2.684,
+        "p95_ms": 2.95
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 3.02820833333333,
+        "median_ms": 2.856,
+        "p95_ms": 3.939
+      },
+      "goal_changes": 11,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492033
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.00869791666667,
+        "median_ms": 2.727,
+        "p95_ms": 3.723
+      },
+      "cached": {
+        "mean_ms": 4.08686458333333,
+        "median_ms": 4.153,
+        "p95_ms": 5.225
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 4.40134375,
+        "median_ms": 4.225,
+        "p95_ms": 5.248
+      },
+      "goal_changes": 11,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492033
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.33163541666667,
+        "median_ms": 2.406,
+        "p95_ms": 2.586
+      },
+      "cached": {
+        "mean_ms": 2.52164583333333,
+        "median_ms": 2.513,
+        "p95_ms": 3.76
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 3.414875,
+        "median_ms": 3.704,
+        "p95_ms": 3.777
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492034
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.99446875,
+        "median_ms": 3.285,
+        "p95_ms": 3.39
+      },
+      "cached": {
+        "mean_ms": 3.09442708333333,
+        "median_ms": 3.338,
+        "p95_ms": 4.641
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 3.99158333333333,
+        "median_ms": 4.529,
+        "p95_ms": 4.672
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492034
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.10746875,
+        "median_ms": 3.344,
+        "p95_ms": 3.522
+      },
+      "cached": {
+        "mean_ms": 3.33738541666667,
+        "median_ms": 3.511,
+        "p95_ms": 4.833
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 4.20839583333333,
+        "median_ms": 4.677,
+        "p95_ms": 4.818
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492034
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.35373958333333,
+        "median_ms": 2.408,
+        "p95_ms": 2.609
+      },
+      "cached": {
+        "mean_ms": 3.41808333333333,
+        "median_ms": 3.703,
+        "p95_ms": 3.776
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 3.41551041666667,
+        "median_ms": 3.7,
+        "p95_ms": 3.777
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492034
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.20082291666667,
+        "median_ms": 3.54,
+        "p95_ms": 3.831
+      },
+      "cached": {
+        "mean_ms": 4.20305208333334,
+        "median_ms": 4.821,
+        "p95_ms": 4.963
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 4.22075,
+        "median_ms": 4.819,
+        "p95_ms": 5.045
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492034
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.09689583333333,
+        "median_ms": 3.394,
+        "p95_ms": 3.506
+      },
+      "cached": {
+        "mean_ms": 4.18365625,
+        "median_ms": 4.678,
+        "p95_ms": 4.814
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 4.1849375,
+        "median_ms": 4.67,
+        "p95_ms": 4.813
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492034
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.31698958333333,
+        "median_ms": 2.326,
+        "p95_ms": 2.483
+      },
+      "cached": {
+        "mean_ms": 1.60358333333333,
+        "median_ms": 2.124,
+        "p95_ms": 3.287
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.46259375,
+        "median_ms": 3.243,
+        "p95_ms": 3.369
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492035
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.0331875,
+        "median_ms": 3.012,
+        "p95_ms": 3.484
+      },
+      "cached": {
+        "mean_ms": 2.0424375,
+        "median_ms": 2.729,
+        "p95_ms": 3.915
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 2.88522916666667,
+        "median_ms": 3.844,
+        "p95_ms": 3.974
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492035
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.80547916666667,
+        "median_ms": 3.665,
+        "p95_ms": 4.389
+      },
+      "cached": {
+        "mean_ms": 2.91291666666667,
+        "median_ms": 3.339,
+        "p95_ms": 4.528
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.74835416666666,
+        "median_ms": 4.453,
+        "p95_ms": 4.579
+      },
+      "goal_changes": 3,
+      "move_interval": 4,
+      "samples": 96,
+      "seed": 5492035
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.24160416666667,
+        "median_ms": 2.233,
+        "p95_ms": 2.484
+      },
+      "cached": {
+        "mean_ms": 2.50573958333333,
+        "median_ms": 3.241,
+        "p95_ms": 3.338
+      },
+      "enemies": 3,
+      "flow": {
+        "mean_ms": 2.50701041666667,
+        "median_ms": 3.243,
+        "p95_ms": 3.332
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492035
+    },
+    {
+      "bfs": {
+        "mean_ms": 2.85882291666667,
+        "median_ms": 2.729,
+        "p95_ms": 3.494
+      },
+      "cached": {
+        "mean_ms": 3.03823958333333,
+        "median_ms": 3.906,
+        "p95_ms": 4.113
+      },
+      "enemies": 4,
+      "flow": {
+        "mean_ms": 3.025625,
+        "median_ms": 3.89,
+        "p95_ms": 4.04
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492035
+    },
+    {
+      "bfs": {
+        "mean_ms": 3.82611458333333,
+        "median_ms": 3.632,
+        "p95_ms": 4.525
+      },
+      "cached": {
+        "mean_ms": 3.72603125,
+        "median_ms": 4.483,
+        "p95_ms": 4.65
+      },
+      "enemies": 5,
+      "flow": {
+        "mean_ms": 3.71853125,
+        "median_ms": 4.473,
+        "p95_ms": 4.626
+      },
+      "goal_changes": 15,
+      "move_interval": 1,
+      "samples": 96,
+      "seed": 5492035
+    }
+  ]
+}

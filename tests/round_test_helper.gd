@@ -70,11 +70,18 @@ static func complete_introduction(main: Node3D) -> void:
 	for iteration in range(5):
 		if not main.player.transition_locked:
 			return
-		var tween: Tween = main.floor_introduction.animation
-		if tween == null or not tween.is_valid():
-			return
-		tween.pause()
-		tween.custom_step(10.0)
+		var boss: Minotaur = main.boss
+		if is_instance_valid(boss) and boss.demonstration_timer != null and boss.demonstration_timer.is_valid() and boss.demonstration_timer.is_running():
+			boss.demonstration_timer.pause()
+			boss.demonstration_timer.custom_step(10.0)
+		elif is_instance_valid(boss) and boss.character_visual.active:
+			boss.character_visual.animation.pause()
+			boss.character_visual.animation.custom_step(10.0)
+		else:
+			var tween: Tween = main.floor_introduction.animation
+			if tween == null or not tween.is_valid(): return
+			tween.pause()
+			tween.custom_step(10.0)
 	assert(not main.player.transition_locked)
 
 

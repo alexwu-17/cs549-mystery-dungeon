@@ -59,6 +59,12 @@ var peaceful_turns: int = 0
 var recovery_started: bool = false
 var recovery_damage_serial: int = 0
 @export var enemy_respawn_enabled: bool = true
+## Disable to restore the previous per-phase flow-map rebuild behavior.
+@export var enemy_flow_cache_enabled: bool = true
+var enemy_flow_cache = preload("res://scripts/enemies/enemy_flow_cache.gd").new()
+## Experimental local-update flow; disable to restore the previous exact strategy.
+@export var enemy_local_flow_enabled: bool = true
+var enemy_local_flow = preload("res://scripts/enemies/enemy_local_flow.gd").new()
 @export_range(1, 100) var enemy_respawn_delay: int = 100
 var repopulation := EnemyRepopulation.new()
 ## Null keeps legacy single-species fixtures. Separate RNG never alters topology/order.
@@ -361,6 +367,8 @@ func _spawn_regular_enemy(tile: Vector2i, scene_override: PackedScene = null) ->
 		if species_id != "stunky":
 			scene = load("res://scenes/enemies/%s.tscn" % species_id)
 	var enemy: Skeleton = scene.instantiate()
+	if scene_override == null and enemy.species_data != null and enemy.species_data.species_id == &"bidoof":
+		enemy.attack_policy = preload("res://config/enemy_melee_attack_policy.tres")
 	enemy.add_to_group("test_enemies")
 	entities.add_child(enemy)
 	enemy.setup(tile, dungeon, dungeon_renderer)
@@ -821,10 +829,13 @@ func run_enemy_turn(peaceful: bool = false) -> void:
 			order.append(enemy)
 	if is_instance_valid(boss) and boss.health.current > 0:
 		order.append(boss)
-	# One terrain search per round; actor occupancy changes after each action.
+	# Terrain distances can be reused; actor occupancy is always checked live.
 	var flow_distances: Dictionary = {}
 	if not enemies.is_empty():
-		flow_distances = preload("res://scripts/enemies/enemy_flow_map.gd").build(dungeon, player.grid_position)
+		if enemy_local_flow_enabled:
+			flow_distances = enemy_local_flow.get_distances(dungeon, player.grid_position)
+		else:
+			flow_distances = enemy_flow_cache.get_distances(dungeon, player.grid_position) if enemy_flow_cache_enabled else preload("res://scripts/enemies/enemy_flow_map.gd").build(dungeon, player.grid_position)
 	# Fisher-Yates uses independent randomness, not the generator's global RNG.
 	for index in range(order.size() - 1, 0, -1):
 		var other := turn_rng.randi_range(0, index)
@@ -848,7 +859,7 @@ func run_enemy_turn(peaceful: bool = false) -> void:
 		if actor is Skeleton:
 			var previous: Vector2i = actor.grid_position
 			if not is_instance_valid(tutorial_controller) or tutorial_controller.enemy_can_act():
-				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances)
+				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances, enemy_local_flow_enabled)
 			if token != round_generation:
 				return
 			enemy_occupancy.erase(previous)
@@ -935,6 +946,17 @@ func _on_enemy_attack(amount: int, actor: Node3D) -> void:
 
 func _resolve_enemy_attack(amount: int, actor: Node3D) -> void:
 	var move: PokemonMoveData = actor.active_attack_move
+	if move != null and move.category == PokemonMoveData.Category.STATUS:
+		var token := round_generation
+		if actor is Skeleton and actor.attack_leap.active:
+			var contacted: bool = await actor.attack_leap.contact_finished
+			if token != round_generation or not contacted or not is_instance_valid(actor) or game_over or victory or loading_floor: return
+		dialogue.append_event(&"move_used", {"actor": actor.character_visual.get_display_name(), "move": move.display_name})
+		var targets: Array[Node3D] = [player]
+		var previous_sequence: int = dialogue.sequence
+		PokemonStatusMoves.apply(actor, dungeon, player.grid_position, targets, move)
+		if dialogue.sequence == previous_sequence: dialogue.append_event(&"no_effect")
+		return
 	if move != null and move.move_id == &"splash":
 		dialogue.append_event(&"move_used", {"actor": actor.character_visual.get_display_name(), "move": move.display_name})
 		dialogue.append_event(&"splash_no_effect")
@@ -1004,6 +1026,7 @@ func _on_boss_message(kind: StringName) -> void:
 
 func cancel_introduction() -> void:
 	transition_generation += 1
+	if is_instance_valid(boss): boss.cancel_demonstration()
 	if is_instance_valid(final_floor_sequence):
 		final_floor_sequence.cancel_transition()
 	if boss_music_start != null:
@@ -1044,7 +1067,12 @@ func _begin_floor_introduction(advancing: bool) -> void:
 	await floor_introduction.reveal(dungeon_name, floor_number, str(floor_subtitles.get(floor_number, "")), hold_override)
 	if token != transition_generation or floor_introduction.disposed or game_over or victory:
 		return
-	# reveal() returns after the final fade and introduction_finished emission.
+	# Keep the introduction lock through Drapion's non-damaging demonstration.
+	if is_instance_valid(boss) and boss.species_data != null:
+		var demonstration_boss := boss
+		await demonstration_boss.demonstrate_x_scissor(player.grid_position)
+		if token != transition_generation or game_over or victory or not is_instance_valid(demonstration_boss) or boss != demonstration_boss or demonstration_boss.character_visual.disposed:
+			return
 	player.transition_locked = false
 	if learned_move_pending != null:
 		show_move_learning()

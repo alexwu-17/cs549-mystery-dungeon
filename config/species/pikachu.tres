@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PokemonSpeciesData" load_steps=6 format=3 uid="uid://cg2go2xdsloun"]
+[gd_resource type="Resource" script_class="PokemonSpeciesData" format=3 uid="uid://cg2go2xdsloun"]
 
 [ext_resource type="Script" uid="uid://cxlqm507earwp" path="res://scripts/combat/pokemon_species_data.gd" id="1"]
 [ext_resource type="Resource" path="res://config/moves/electro_ball.tres" id="ball"]

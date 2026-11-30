@@ -20,6 +20,7 @@ var damage_hurt_phase: bool = false
 var damage_recovering: bool = false
 var damage_recovery: Tween
 signal frame_changed(name: String)
+signal attack_progressed(elapsed: float)
 @export var display_name: String = "Character"
 @export var sprite_path: NodePath
 @export var foot_anchor: Vector2

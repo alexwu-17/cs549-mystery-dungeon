@@ -75,3 +75,15 @@ The fixture builds 16 sequential phases with a reproducible shuffled enemy order
 | 5 | 6.003 ms | 5.173 ms | 13.8% | 8.018 ms | 6.531 ms |
 
 All compared steps matched. This is one seeded floor in one engine version, with prescribed player movement and stationary adjacent enemies. It supports reporting the result for this fixture only; it does not establish an average for standard gameplay or a frame-rate gain. Different seeds, battle situations, and Godot 4.4.1 remain unmeasured.
+
+### Same-tile cache trial
+
+On 2026-11-24 the same benchmark was extended to compare BFS, the prior per-phase map rebuild, and a cache that reuses the map when the player's tile, dungeon object and topology revision are unchanged. The fixture and seed are unchanged. One warmup and 12 repetitions rotate the order of all three strategies; each repetition uses a fresh cache, with four builds across its 16 phases. Times include lookups and rebuilding on player movement. All individual decisions matched BFS.
+
+| Enemies | BFS mean | Per-phase flow mean | Cached flow mean | Cache reduction vs per-phase | BFS p95 | Flow p95 | Cache p95 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 3.521 ms | 2.849 ms | 1.896 ms | 33.5% | 4.099 ms | 3.581 ms | 3.129 ms |
+| 4 | 4.264 ms | 3.433 ms | 2.393 ms | 30.3% | 5.475 ms | 4.365 ms | 4.133 ms |
+| 5 | 5.000 ms | 4.349 ms | 3.238 ms | 25.5% | 6.722 ms | 5.438 ms | 5.124 ms |
+
+Godot 4.7.2 headless; this is a synthetic turn sequence on one generated floor, not a frame-rate benchmark. Three quarters of these phases keep the player on the same tile, so results depend heavily on the frequency of attacks and waits. Moving every phase yields no same-tile reuse. The room-and-corridor cache proposed in the discussion is not implemented.

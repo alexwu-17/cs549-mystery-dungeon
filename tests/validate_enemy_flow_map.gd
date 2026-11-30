@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Flow = preload("res://scripts/enemies/enemy_flow_map.gd")
+const Cache = preload("res://scripts/enemies/enemy_flow_cache.gd")
 
 func _initialize() -> void:
 	call_deferred("validate")
@@ -41,6 +42,22 @@ func validate() -> void:
 	# Rebuilding after a topology change must not retain old paths.
 	data.set_tile(Vector2i(1, 1), DungeonData.TileType.VOID)
 	assert(Flow.build(data, goal)[Vector2i(0, 1)] == 6)
+	var cache = Cache.new()
+	var cached: Dictionary = cache.get_distances(data, goal)
+	assert(cache.build_count == 1 and cached == Flow.build(data, goal))
+	cache.get_distances(data, goal)
+	assert(cache.build_count == 1)
+	data.set_tile(Vector2i(1, 1), DungeonData.TileType.FLOOR, 0)
+	assert(cache.get_distances(data, goal)[Vector2i(0, 1)] == 4 and cache.build_count == 2)
+	data.remove_tile(Vector2i(1, 1))
+	assert(cache.get_distances(data, goal)[Vector2i(0, 1)] == 6 and cache.build_count == 3)
+	cache.get_distances(data, Vector2i(3, 1))
+	assert(cache.build_count == 4)
+	cache.get_distances(ramp, Vector2i(4, 0))
+	assert(cache.build_count == 5)
+	cache.clear()
+	cache.get_distances(ramp, Vector2i(4, 0))
+	assert(cache.build_count == 6)
 	# Exercise route selection and tie-breaking across varied live occupancy.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8217

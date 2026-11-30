@@ -125,6 +125,7 @@ func _sample_attack_time(elapsed: float) -> void:
 	clip_time = minf(elapsed, float(clips[clip].total) - 0.000001)
 	var previous_frame := frame_index
 	apply_frame()
+	attack_progressed.emit(elapsed)
 	if uses_attack_surface() and frame_index == previous_frame:
 		_refresh_surface_clearance()
 

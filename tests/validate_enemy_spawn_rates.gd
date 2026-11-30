@@ -1,7 +1,7 @@
 extends SceneTree
 const Table = preload("res://config/enemy_spawn_table.tres")
 const Helper = preload("res://tests/round_test_helper.gd")
-const IDS := ["stunky", "glameow", "mankey", "vulpix", "psyduck", "tangela"]
+const IDS := ["stunky", "glameow", "mankey", "vulpix", "psyduck", "tangela", "bidoof", "pikachu"]
 
 func _initialize() -> void:
 	call_deferred("validate")
@@ -12,9 +12,9 @@ func validate() -> void:
 	for type in ["Fire", "Water", "Grass"]:
 		var types := PackedStringArray([type])
 		for floor_number in [1, 2, 3, 4, 5, 100]:
-			var expected := PackedInt32Array([45, 45, 4, 2, 2, 2])
+			var expected := PackedInt32Array([30, 30, 4, 2, 2, 2, 30, 0])
 			if floor_number >= 3:
-				expected = PackedInt32Array([10, 10, 20, 15, 15, 15])
+				expected = PackedInt32Array([9, 9, 10, 15, 15, 15, 9, 3])
 				expected[{"Fire": 5, "Water": 3, "Grass": 4}[type]] = 30
 			assert(Table.weights_for(floor_number, types) == expected)
 			rng.seed = 549
@@ -27,7 +27,7 @@ func validate() -> void:
 					index += 1
 				assert(Table.choose(floor_number, types, rng) == IDS[index])
 				assert(rng.state == reference.state)
-	assert(Table.weights_for(3, PackedStringArray()) == PackedInt32Array([10, 10, 20, 20, 20, 20]))
+	assert(Table.weights_for(3, PackedStringArray()) == PackedInt32Array([9, 9, 10, 20, 20, 20, 9, 3]))
 	var main = load("res://scenes/main/main.tscn").instantiate()
 	main.use_elevation_test = true
 	root.add_child(main)
@@ -60,7 +60,8 @@ func validate() -> void:
 		var enemy: Skeleton = main.enemies[0]
 		assert(enemy.species_data.species_id == StringName(species_id))
 		assert(enemy.character_visual.profile.display_name.to_lower() == species_id)
-		assert(enemy.level == 10 and enemy.battle_state.moves.size() == 1)
+		assert(enemy.level == 10 and enemy.battle_state.moves.size() == (3 if species_id == "pikachu" else 1))
+		if species_id == "bidoof": assert(enemy.attack_policy == load("res://config/enemy_melee_attack_policy.tres"))
 		# Clear without combat, then exercise the actual delayed-respawn entry point.
 		data.enemy_spawns = []
 		main.spawn_test_enemies()
@@ -73,7 +74,7 @@ func validate() -> void:
 		data.enemy_spawns = [Vector2i(13, 1)]
 	main.free()
 	await process_frame
-	print("PASS: exact floor1-2/player-type floor3+ weights, 18000 seeded selections, all six initial/respawn species, native profiles/PP and independent topology/turn RNG")
+	print("PASS: exact floor1-2/player-type floor3+ weights, 18000 seeded selections, all eight initial/respawn species, native profiles/PP and independent topology/turn RNG")
 	quit()
 
 func seed_for(species_id: String, types: PackedStringArray) -> int:

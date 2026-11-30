@@ -144,8 +144,7 @@ func _seal_arena() -> void:
 	recovery_marker.hide()
 	# The arena becomes the original diamond again, including its southern wall.
 	for tile in FinalFloorFactory.corridor_tiles():
-		main.dungeon.tiles.erase(tile)
-		main.dungeon.elevations.erase(tile)
+		main.dungeon.remove_tile(tile)
 		main.dungeon.discovered_tiles.erase(tile)
 		main.dungeon.bright_tiles.erase(tile)
 	main.dungeon.player_spawn = ENTRANCE_TILE

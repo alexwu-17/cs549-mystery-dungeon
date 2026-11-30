@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Flow = preload("res://scripts/enemies/enemy_flow_map.gd")
+const Cache = preload("res://scripts/enemies/enemy_flow_cache.gd")
 const SEED := 5492026
 const ORDER_SEED := 82731
 const ROUNDS := 16
@@ -9,7 +10,7 @@ const REPEATS := 12
 func _initialize() -> void:
 	call_deferred("benchmark")
 
-func capture_states(data: DungeonData, count: int) -> Array:
+func capture_states(data: DungeonData, count: int, move_interval: int = 4) -> Array:
 	var positions: Array[Vector2i] = []
 	positions.assign(data.enemy_spawns.slice(0, count))
 	var occupied := {}
@@ -22,7 +23,7 @@ func capture_states(data: DungeonData, count: int) -> Array:
 	var frames := []
 	for round_index in range(ROUNDS):
 		# Advance the player periodically; other phases represent attacks/waits.
-		if round_index > 0 and round_index % 4 == 0:
+		if round_index > 0 and round_index % move_interval == 0:
 			var directions: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
 			var shift := rng.randi_range(0, 3)
 			for i in range(4):
@@ -51,16 +52,19 @@ func capture_states(data: DungeonData, count: int) -> Array:
 	actor.free()
 	return frames
 
-func measure(data: DungeonData, frames: Array, use_flow: bool) -> Array[float]:
+func measure(data: DungeonData, frames: Array, strategy: int) -> Array[float]:
 	var actor := Skeleton.new()
 	actor.dungeon_data = data
+	var cache = Cache.new()
 	var samples: Array[float] = []
 	for frame in frames:
 		var started := Time.get_ticks_usec()
-		var distances: Dictionary = Flow.build(data, frame.goal) if use_flow else {}
+		var distances: Dictionary = {}
+		if strategy == 1: distances = Flow.build(data, frame.goal)
+		elif strategy == 2: distances = cache.get_distances(data, frame.goal)
 		for action in frame.actions:
 			actor.grid_position = action.position
-			var step: Vector2i = actor.flow_step_toward(frame.goal, action.occupied, distances) if use_flow else actor.next_step_toward(frame.goal, action.occupied)
+			var step: Vector2i = actor.flow_step_toward(frame.goal, action.occupied, distances) if strategy != 0 else actor.next_step_toward(frame.goal, action.occupied)
 			assert(step == action.expected, "Path mismatch in generated dungeon")
 		samples.append(float(Time.get_ticks_usec() - started) / 1000.0)
 	actor.free()
@@ -73,27 +77,40 @@ func summary(samples: Array[float]) -> Dictionary:
 	return {"mean_ms": sum / samples.size(), "median_ms": samples[samples.size() / 2], "p95_ms": samples[ceili(samples.size() * 0.95) - 1]}
 
 func benchmark() -> void:
-	TestDungeonFactory.rng.seed = SEED
+	var multi := "--multi" in OS.get_cmdline_user_args()
+	var seeds := range(SEED, SEED + 10) if multi else [SEED]
+	for seed_value in seeds:
+		benchmark_seed(seed_value, multi)
+	print("PASS: seeded generated dungeon paired benchmark; all steps match")
+	quit()
+
+func benchmark_seed(seed_value: int, multi: bool) -> void:
+	TestDungeonFactory.rng.seed = seed_value
 	var data := TestDungeonFactory.create_test_dungeon()
 	assert(data != null and not data.used_fallback and data.enemy_spawns.size() >= 5)
 	var tiles: Array[String] = []
 	for tile: Vector2i in data.tiles:
 		tiles.append("%d,%d:%d:%d" % [tile.x, tile.y, data.get_tile(tile), data.get_elevation(tile)])
 	tiles.sort()
-	print("DUNGEON ", JSON.stringify({"seed": SEED, "order_seed": ORDER_SEED, "map_bounds": str(data.map_bounds), "tiles": data.tiles.size(), "rooms": data.rooms.size(), "ramps": data.ramp_segments.size(), "fallback": data.used_fallback, "player": str(data.player_spawn), "enemies": data.enemy_spawns.map(func(tile): return str(tile)), "topology_sha256": "|".join(tiles).sha256_text()}))
-	for count in [3, 4, 5]:
-		var frames := capture_states(data, count)
-		measure(data, frames, false)
-		measure(data, frames, true)
+	print("DUNGEON ", JSON.stringify({"seed": seed_value, "order_seed": ORDER_SEED, "map_bounds": str(data.map_bounds), "tiles": data.tiles.size(), "rooms": data.rooms.size(), "ramps": data.ramp_segments.size(), "fallback": data.used_fallback, "player": str(data.player_spawn), "enemies": data.enemy_spawns.map(func(tile): return str(tile)), "topology_sha256": "|".join(tiles).sha256_text()}))
+	for interval in ([4, 1] if multi else [4]):
+		for count in [3, 4, 5]:
+			benchmark_case(data, seed_value, count, interval, 6 if multi else REPEATS)
+
+func benchmark_case(data: DungeonData, seed_value: int, count: int, interval: int, repeats: int) -> void:
+		var frames := capture_states(data, count, interval)
+		for strategy in range(3): measure(data, frames, strategy)
 		var bfs: Array[float] = []
 		var flow: Array[float] = []
-		for repetition in range(REPEATS):
-			if repetition % 2 == 0:
-				bfs.append_array(measure(data, frames, false))
-				flow.append_array(measure(data, frames, true))
-			else:
-				flow.append_array(measure(data, frames, true))
-				bfs.append_array(measure(data, frames, false))
-		print("GENERATED_BENCHMARK ", JSON.stringify({"seed": SEED, "enemies": count, "samples": bfs.size(), "bfs": summary(bfs), "flow": summary(flow)}))
-	print("PASS: seeded generated dungeon paired benchmark; all steps match")
-	quit()
+		var cached: Array[float] = []
+		for repetition in range(repeats):
+			for offset in range(3):
+				var strategy := (repetition + offset) % 3
+				var sample := measure(data, frames, strategy)
+				if strategy == 0: bfs.append_array(sample)
+				elif strategy == 1: flow.append_array(sample)
+				else: cached.append_array(sample)
+		var changes := 0
+		for i in range(1, frames.size()):
+			if frames[i].goal != frames[i - 1].goal: changes += 1
+		print("GENERATED_BENCHMARK ", JSON.stringify({"seed": seed_value, "enemies": count, "move_interval": interval, "goal_changes": changes, "samples": bfs.size(), "bfs": summary(bfs), "flow": summary(flow), "cached": summary(cached)}))

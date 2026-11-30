@@ -1,0 +1,596 @@
+{
+  "date": "2026-11-24",
+  "engine": "Godot 4.7.2",
+  "cases": [
+    {
+      "bfs": {
+        "arrival_turns": [
+          72,
+          95,
+          60,
+          87,
+          43
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          73,
+          96,
+          61,
+          88,
+          44
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 0,
+        "incoming_damage": 12,
+        "pathfinding_ms": 296.246,
+        "player_moves": 91,
+        "turns": 96
+      },
+      "local": {
+        "arrival_turns": [
+          48,
+          50,
+          46,
+          46,
+          48
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          49,
+          51,
+          47,
+          48,
+          50
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 5,
+        "incoming_damage": 12,
+        "pathfinding_ms": 12.028,
+        "player_moves": 46,
+        "turns": 51
+      },
+      "seed": 5492026
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          64,
+          103,
+          32,
+          39,
+          18
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          65,
+          104,
+          33,
+          40,
+          19
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 0,
+        "incoming_damage": 12,
+        "pathfinding_ms": 138.654,
+        "player_moves": 99,
+        "turns": 104
+      },
+      "local": {
+        "arrival_turns": [
+          42,
+          44,
+          33,
+          32,
+          18
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          43,
+          45,
+          34,
+          33,
+          19
+        ],
+        "enemy_attacks": 1,
+        "full_flow_builds": 5,
+        "incoming_damage": 6,
+        "pathfinding_ms": 9.324,
+        "player_moves": 40,
+        "turns": 45
+      },
+      "seed": 5492027
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          24,
+          12,
+          0,
+          30,
+          13
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          25,
+          13,
+          1,
+          31,
+          14
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 0,
+        "incoming_damage": 12,
+        "pathfinding_ms": 21.284,
+        "player_moves": 26,
+        "turns": 31
+      },
+      "local": {
+        "arrival_turns": [
+          19,
+          12,
+          0,
+          22,
+          32
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          20,
+          13,
+          1,
+          23,
+          33
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 4,
+        "incoming_damage": 12,
+        "pathfinding_ms": 5.359,
+        "player_moves": 28,
+        "turns": 33
+      },
+      "seed": 5492028
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          60,
+          72,
+          80,
+          91,
+          20
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          61,
+          73,
+          81,
+          92,
+          21
+        ],
+        "enemy_attacks": 3,
+        "full_flow_builds": 0,
+        "incoming_damage": 18,
+        "pathfinding_ms": 160.308,
+        "player_moves": 87,
+        "turns": 92
+      },
+      "local": {
+        "arrival_turns": [
+          44,
+          52,
+          55,
+          55,
+          20
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          45,
+          53,
+          56,
+          57,
+          21
+        ],
+        "enemy_attacks": 3,
+        "full_flow_builds": 6,
+        "incoming_damage": 18,
+        "pathfinding_ms": 9.718,
+        "player_moves": 52,
+        "turns": 57
+      },
+      "seed": 5492029
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          117,
+          48,
+          30,
+          6,
+          3
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          118,
+          49,
+          31,
+          7,
+          4
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 0,
+        "incoming_damage": 12,
+        "pathfinding_ms": 104.868,
+        "player_moves": 113,
+        "turns": 118
+      },
+      "local": {
+        "arrival_turns": [
+          78,
+          48,
+          30,
+          6,
+          3
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          79,
+          49,
+          31,
+          7,
+          4
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 8,
+        "incoming_damage": 12,
+        "pathfinding_ms": 14.737,
+        "player_moves": 74,
+        "turns": 79
+      },
+      "seed": 5492030
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          68,
+          24,
+          60,
+          47,
+          52
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          69,
+          25,
+          61,
+          48,
+          53
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 0,
+        "incoming_damage": 12,
+        "pathfinding_ms": 138.791,
+        "player_moves": 64,
+        "turns": 69
+      },
+      "local": {
+        "arrival_turns": [
+          34,
+          25,
+          33,
+          29,
+          33
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          35,
+          26,
+          34,
+          30,
+          36
+        ],
+        "enemy_attacks": 4,
+        "full_flow_builds": 4,
+        "incoming_damage": 24,
+        "pathfinding_ms": 6.237,
+        "player_moves": 31,
+        "turns": 36
+      },
+      "seed": 5492031
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          32,
+          64,
+          16,
+          37,
+          39
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          33,
+          65,
+          17,
+          38,
+          40
+        ],
+        "enemy_attacks": 4,
+        "full_flow_builds": 0,
+        "incoming_damage": 24,
+        "pathfinding_ms": 120.852,
+        "player_moves": 60,
+        "turns": 65
+      },
+      "local": {
+        "arrival_turns": [
+          25,
+          40,
+          16,
+          26,
+          29
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          26,
+          41,
+          17,
+          27,
+          30
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 4,
+        "incoming_damage": 12,
+        "pathfinding_ms": 6.396,
+        "player_moves": 36,
+        "turns": 41
+      },
+      "seed": 5492032
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          2,
+          0,
+          19,
+          103,
+          63
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          3,
+          1,
+          20,
+          104,
+          64
+        ],
+        "enemy_attacks": 2,
+        "full_flow_builds": 0,
+        "incoming_damage": 12,
+        "pathfinding_ms": 155.119,
+        "player_moves": 99,
+        "turns": 104
+      },
+      "local": {
+        "arrival_turns": [
+          2,
+          0,
+          21,
+          68,
+          57
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          3,
+          1,
+          22,
+          69,
+          58
+        ],
+        "enemy_attacks": 1,
+        "full_flow_builds": 7,
+        "incoming_damage": 6,
+        "pathfinding_ms": 12.479,
+        "player_moves": 64,
+        "turns": 69
+      },
+      "seed": 5492033
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          51,
+          103,
+          14,
+          56,
+          37
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          52,
+          104,
+          15,
+          57,
+          38
+        ],
+        "enemy_attacks": 1,
+        "full_flow_builds": 0,
+        "incoming_damage": 6,
+        "pathfinding_ms": 158.242,
+        "player_moves": 99,
+        "turns": 104
+      },
+      "local": {
+        "arrival_turns": [
+          33,
+          55,
+          14,
+          34,
+          24
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          34,
+          56,
+          15,
+          35,
+          25
+        ],
+        "enemy_attacks": 1,
+        "full_flow_builds": 6,
+        "incoming_damage": 6,
+        "pathfinding_ms": 10.671,
+        "player_moves": 51,
+        "turns": 56
+      },
+      "seed": 5492034
+    },
+    {
+      "bfs": {
+        "arrival_turns": [
+          20,
+          67,
+          61,
+          78,
+          51
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          21,
+          68,
+          62,
+          79,
+          52
+        ],
+        "enemy_attacks": 3,
+        "full_flow_builds": 0,
+        "incoming_damage": 18,
+        "pathfinding_ms": 201.108,
+        "player_moves": 74,
+        "turns": 79
+      },
+      "local": {
+        "arrival_turns": [
+          20,
+          45,
+          43,
+          47,
+          40
+        ],
+        "attacks": {
+          "basic": 0,
+          "ember": 5,
+          "scratch": 0
+        },
+        "completed": true,
+        "defeat_turns": [
+          21,
+          46,
+          44,
+          48,
+          41
+        ],
+        "enemy_attacks": 3,
+        "full_flow_builds": 5,
+        "incoming_damage": 18,
+        "pathfinding_ms": 9.637,
+        "player_moves": 43,
+        "turns": 48
+      },
+      "seed": 5492035
+    }
+  ]
+}
