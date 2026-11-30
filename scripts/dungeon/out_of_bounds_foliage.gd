@@ -23,11 +23,14 @@ const SETS := {
 		"reeds": ["Grass", "Grass_2"],
 		"lilypads": ["Lilypad"],
 		"dead_trees": [],
+		"pines": [],
 	},
 	Season.WINTER: {
 		# Winter trees are only the team's bare dead trees (DeadTree_1-5).
 		"trees": [],
 		"dead_trees": ["DeadTree_1", "DeadTree_2", "DeadTree_3", "DeadTree_4", "DeadTree_5"],
+		# The team's snowy pines (Pine_3-5), in loose groves.
+		"pines": ["Pine_3", "Pine_4", "Pine_5"],
 		"bushes": [],
 		"plants": [],
 		"flowers": [],
@@ -50,6 +53,10 @@ const DEAD_TREE_SCALE := 0.19
 ## Plain bark color (sRGB) for the dead trees; their MTL names a bark texture
 ## (Bark_DeadTree.png) that is not in the project.
 const DEAD_BARK := Color(0.36, 0.31, 0.27)
+## Pines (about 7-10 model units tall): world units per model unit.
+const PINE_SCALE := 0.26
+const PINE_BARK := Color(0.34, 0.27, 0.21)
+const SNOWY_PINE_LEAVES := preload("res://shaders/snowy_pine_leaves.gdshader")
 ## The models' own snow is lavender; use the ground's snow colour instead.
 const SNOW := Color(0.95, 0.96, 0.98)
 const SNOWY_BARK := preload("res://shaders/snowy_bark.gdshader")
@@ -71,7 +78,7 @@ const GRASS_SCALE := 0.11
 const MACRO_SCALE := 0.045
 
 var season: Season = Season.NONE
-var counts := {"trees": 0, "bushes": 0, "plants": 0, "flowers": 0, "stumps": 0, "logs": 0, "grass": 0, "rocks": 0, "willows": 0, "reeds": 0, "lilypads": 0, "ponds": 0, "streams": 0, "pebbles": 0, "dead_trees": 0}
+var counts := {"trees": 0, "bushes": 0, "plants": 0, "flowers": 0, "stumps": 0, "logs": 0, "grass": 0, "rocks": 0, "willows": 0, "reeds": 0, "lilypads": 0, "ponds": 0, "streams": 0, "pebbles": 0, "dead_trees": 0, "pines": 0}
 ## Streams: Array of [points PackedVector3Array (x, level, z), widths PackedFloat32Array].
 var streams: Array = []
 ## Cells (0.25 tiles) covered by stream water, and the wider bank margin trees avoid.
@@ -149,6 +156,15 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		if d < 2.5 or roll >= chance or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
 		if _steep(scenery, x, z) > 0.35: return
 		_place(scenery, set.dead_trees, "dead_trees", x, z, h, d))
+	# Pines: loose groves where the meadow pattern is strong (where the dead
+	# trees thin out), away from the dungeon edge and water.
+	if not set.pines.is_empty():
+		_scatter(scenery, 1.1, seed_value * 37 + 12, func(x: float, z: float, h: int, d: float) -> void:
+			var roll := _rand(h, 3)
+			var chance := 0.11 * smoothstep(0.4, 0.85, meadow(x, z)) * tree_density
+			if d < 2.5 or roll >= chance or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
+			if _steep(scenery, x, z) > 0.35: return
+			_place(scenery, set.pines, "pines", x, z, h, d))
 	# Bushes: along the meadow edges and scattered in the open.
 	_scatter(scenery, 0.75, seed_value * 5 + 2, func(x: float, z: float, h: int, d: float) -> void:
 		var roll := _rand(h, 3)
@@ -458,6 +474,18 @@ func _mesh(model: String) -> Mesh:
 		# Blender writes Kd in linear; Godot reads it as sRGB.
 		var base: Color = (authored.albedo_color if authored is StandardMaterial3D else Color.GRAY).linear_to_srgb()
 		if authored != null and authored.resource_name == "Snow": base = SNOW
+		if file.begins_with("Pine_"):
+			# Snowy bark, and procedural needles with snow on the leaf cards.
+			var pine := ShaderMaterial.new()
+			if authored != null and authored.resource_name == "Leaves_Pine":
+				pine.shader = SNOWY_PINE_LEAVES
+			else:
+				pine.shader = SNOWY_BARK
+				pine.set_shader_parameter("bark", PINE_BARK)
+			pine.set_shader_parameter("snow_amount", clampf(_settings.snow / 0.85, 0.0, 1.0))
+			mesh.surface_set_material(i, pine)
+			_bark_materials.append(pine)
+			continue
 		if file.begins_with("DeadTree"):
 			# Bark with snow on the upward-facing branches (snowy_bark shader).
 			var bark := ShaderMaterial.new()
@@ -482,11 +510,11 @@ func _place(scenery: OutOfBoundsScenery, models: Array, kind: String, x: float, 
 	var model: String = models[posmod(h / 7, models.size())]
 	var mesh := _mesh(model)
 	var bounds := mesh.get_aabb()
-	var scale: float = HEIGHTS[kind] / maxf(bounds.size.y, 0.01) * (0.75 + 0.5 * _rand(h, 4)) if kind != "dead_trees" else DEAD_TREE_SCALE * (0.8 + 0.35 * _rand(h, 4))
+	var scale: float = HEIGHTS[kind] / maxf(bounds.size.y, 0.01) * (0.75 + 0.5 * _rand(h, 4)) if kind != "dead_trees" and kind != "pines" else (DEAD_TREE_SCALE if kind == "dead_trees" else PINE_SCALE) * (0.8 + 0.35 * _rand(h, 4))
 	var y := scenery.height_at(x, z)
 	# Near the rim nothing rises far above map level, so the player stays clear.
 	var top := y + bounds.end.y * scale
-	var tall := kind == "trees" or kind == "dead_trees"
+	var tall := kind == "trees" or kind == "dead_trees" or kind == "pines"
 	var limit := scenery.ground_level + (0.25 if tall else 0.0)
 	if d < 3.0 and top > limit:
 		scale *= (limit - y) / maxf(top - y, 0.01)

@@ -133,12 +133,12 @@ var terrain_fill_cells: Dictionary = {}
 		frozen_pond_ice_color = value
 		_update_frozen_pond_ice()
 ## Share of the ice covered by white frost patches (0 clear, 1 all).
-@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_amount: float = 0.33:
+@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_amount: float = 0.3:
 	set(value):
 		frozen_pond_frost_amount = value
 		_update_frozen_pond_ice()
 ## How white the frost patches get.
-@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_strength: float = 0.7:
+@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_strength: float = 0.2:
 	set(value):
 		frozen_pond_frost_strength = value
 		_update_frozen_pond_ice()

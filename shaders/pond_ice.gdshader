@@ -7,8 +7,8 @@ render_mode cull_disabled;
 uniform vec3 ice_color : source_color = vec3(0.36, 0.51, 0.61);
 uniform vec3 frost_color : source_color = vec3(0.88, 0.93, 0.97);
 // Set from DungeonRenderer's "Frozen ponds" Inspector settings.
-uniform float frost_amount = 0.33;      // 0 clear ice .. 1 frost everywhere
-uniform float frost_strength = 0.7;     // how white the frost gets
+uniform float frost_amount = 0.3;      // 0 clear ice .. 1 frost everywhere
+uniform float frost_strength = 0.2;     // how white the frost gets
 uniform vec3 shade : source_color = vec3(1.0);
 varying vec3 world_position;
 
