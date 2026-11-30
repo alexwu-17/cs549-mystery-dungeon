@@ -50,11 +50,11 @@ const HEIGHTS := {"trees": 2.0, "bushes": 0.55, "plants": 0.3, "flowers": 0.24, 
 ## Dead trees keep their authored relative heights (about 9-16 model units):
 ## world units per model unit, before a 0.8-1.15 jitter.
 const DEAD_TREE_SCALE := 0.19
-## Plain bark color (sRGB) for the dead trees; their MTL names a bark texture
-## (Bark_DeadTree.png) that is not in the project.
-const DEAD_BARK := Color(0.36, 0.31, 0.27)
 ## Pines (about 7-10 model units tall): world units per model unit.
 const PINE_SCALE := 0.26
+const DEAD_BARK_TEXTURE := preload("res://assets/environment/foliage/textures/Bark_DeadTree.png")
+## Normal map derived from Bark_DeadTree.png's shading (no authored one was supplied).
+const DEAD_BARK_NORMAL := preload("res://assets/environment/foliage/textures/Bark_DeadTree_Normal.png")
 const PINE_LEAF_TEXTURE := preload("res://assets/environment/foliage/textures/Leaf_Pine_C.png")
 const PINE_BARK_TEXTURE := preload("res://assets/environment/foliage/textures/Bark_NormalTree.png")
 const PINE_BARK_NORMAL := preload("res://assets/environment/foliage/textures/Bark_NormalTree_Normal.png")
@@ -496,7 +496,10 @@ func _mesh(model: String) -> Mesh:
 			# Bark with snow on the upward-facing branches (snowy_bark shader).
 			var bark := ShaderMaterial.new()
 			bark.shader = SNOWY_BARK
-			bark.set_shader_parameter("bark", DEAD_BARK)
+			bark.set_shader_parameter("textured", true)
+			bark.set_shader_parameter("bark", Color.WHITE)
+			bark.set_shader_parameter("bark_texture", DEAD_BARK_TEXTURE)
+			bark.set_shader_parameter("bark_normal", DEAD_BARK_NORMAL)
 			bark.set_shader_parameter("snow_amount", clampf(_settings.snow / 0.85, 0.0, 1.0))
 			mesh.surface_set_material(i, bark)
 			_bark_materials.append(bark)
