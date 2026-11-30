@@ -133,6 +133,32 @@ var terrain_fill_cells: Dictionary = {}
 		if not is_instance_valid(out_of_bounds_scenery): return
 		for child in out_of_bounds_scenery.get_children():
 			if child is OutOfBoundsFoliage: child.apply_pine_snow(value)
+@export_subgroup("Winter snowfall")
+## Light falling snow over the screen on winter floors (live).
+@export var winter_snowfall_enabled: bool = true:
+	set(value):
+		winter_snowfall_enabled = value
+		_update_snowfall()
+## Multiplies how many flakes fall (1 is about as many as Stardew Valley's petals).
+@export_range(0.0, 3.0, 0.05) var winter_snowfall_density: float = 1.0:
+	set(value):
+		winter_snowfall_density = value
+		_update_snowfall()
+## Multiplies how fast the flakes fall.
+@export_range(0.1, 3.0, 0.05) var winter_snowfall_speed: float = 1.0:
+	set(value):
+		winter_snowfall_speed = value
+		_update_snowfall()
+## Multiplies flake size.
+@export_range(0.25, 3.0, 0.05) var winter_snowfall_size: float = 1.0:
+	set(value):
+		winter_snowfall_size = value
+		_update_snowfall()
+## Flake opacity.
+@export_range(0.0, 1.0, 0.05) var winter_snowfall_opacity: float = 0.9:
+	set(value):
+		winter_snowfall_opacity = value
+		_update_snowfall()
 @export_subgroup("Frozen ponds")
 ## These apply live: changing them in the running game's remote Inspector
 ## updates the ice of the current floor at once.
@@ -155,6 +181,8 @@ var terrain_fill_cells: Dictionary = {}
 @export_group("")
 ## Floor being rendered (set by Main before render_dungeon); picks the season.
 var floor_number: int = 1
+## Screen snowfall on winter floors (created on the first one).
+var snowfall: Snowfall
 var cave_background: CaveTerrainBackdrop
 var out_of_bounds_scenery: OutOfBoundsScenery
 var cave_fill_active: bool = false
@@ -219,6 +247,19 @@ static func layout_cells(data: DungeonData, margin: int = 1) -> Dictionary:
 func kept_cells_for(data: DungeonData) -> Dictionary:
 	if data == dungeon_data and not terrain_kept.is_empty(): return terrain_kept
 	return layout_cells(data, out_of_bounds_layout_margin)
+
+
+## Shows the snowfall on winter floors (when enabled) and pushes its settings.
+func _update_snowfall() -> void:
+	if not is_inside_tree(): return
+	var show := winter_snowfall_enabled and is_instance_valid(out_of_bounds_scenery) and floor_season() == OutOfBoundsFoliage.Season.WINTER
+	# render_dungeon frees the renderer's children each floor, snowfall included.
+	if not is_instance_valid(snowfall):
+		if not show: return
+		snowfall = Snowfall.new()
+		add_child(snowfall)
+	snowfall.visible = show
+	snowfall.apply({"density": winter_snowfall_density, "speed": winter_snowfall_speed, "size": winter_snowfall_size, "opacity": winter_snowfall_opacity})
 
 
 ## Frozen-pond ice settings, as the foliage and ice shader take them.
@@ -375,6 +416,7 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
 			out_of_bounds_scenery.apply_shade(dim_material.albedo_color)
 			geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
+	_update_snowfall()
 	_terrain_occlusion.setup(fog_visuals)
 	_visibility_materials.warm_up(self, fog_visuals)
 	return true
