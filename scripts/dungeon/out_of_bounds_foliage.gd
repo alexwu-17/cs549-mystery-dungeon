@@ -71,6 +71,8 @@ const PALM_SCALE := 0.46
 ## Textures for the beach prop kit, matched by material name (its MTL files
 ## name no texture files).
 const BEACH_DIR := "res://assets/environment/foliage/beach/"
+const PALM_LEAVES := preload("res://shaders/palm_leaves.gdshader")
+var _palm_leaf_materials: Array = []
 const DEAD_BARK_TEXTURE := preload("res://assets/environment/foliage/textures/Bark_DeadTree.png")
 ## Normal map derived from Bark_DeadTree.png's shading (no authored one was supplied).
 const DEAD_BARK_NORMAL := preload("res://assets/environment/foliage/textures/Bark_DeadTree_Normal.png")
@@ -479,11 +481,6 @@ func _beach_material(material_name: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.roughness = 0.9
 	match material_name:
-		"PalmTree_Leaves":
-			m.albedo_texture = load(BEACH_DIR + material_name + ".png")
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			m.alpha_scissor_threshold = 0.5
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		"PalmTree_Trunk":
 			m.albedo_texture = load(BEACH_DIR + "PalmTree_Trunk.png")
 			m.normal_enabled = true
@@ -495,6 +492,15 @@ func _beach_material(material_name: String) -> StandardMaterial3D:
 			return null
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return m
+
+
+## Wind gust timing and strength for the palm sway (DungeonRenderer "Beach").
+func apply_wind(settings: Dictionary) -> void:
+	for key in ["wind_frequency", "wind_strength"]:
+		if settings.has(key): _settings[key] = settings[key]
+	for material: ShaderMaterial in _palm_leaf_materials:
+		material.set_shader_parameter("wind_frequency", float(_settings.get("wind_frequency", 1.0)))
+		material.set_shader_parameter("wind_strength", float(_settings.get("wind_strength", 1.0)))
 
 
 ## Snow cover of the pines' needles (DungeonRenderer "Winter trees"), live.
@@ -562,6 +568,16 @@ func _mesh(model: String) -> Mesh:
 		# Blender writes Kd in linear; Godot reads it as sRGB.
 		var base: Color = (authored.albedo_color if authored is StandardMaterial3D else Color.GRAY).linear_to_srgb()
 		if authored != null and authored.resource_name == "Snow": base = SNOW
+		if file.begins_with("beach/") and authored != null and authored.resource_name == "PalmTree_Leaves":
+			# Palm leaves sway in the wind gusts (palm_leaves shader, shaded like grass).
+			var leaves := ShaderMaterial.new()
+			leaves.shader = PALM_LEAVES
+			leaves.set_shader_parameter("albedo_tex", load(BEACH_DIR + "PalmTree_Leaves.png"))
+			mesh.surface_set_material(i, leaves)
+			_grass_materials.append(leaves)
+			_palm_leaf_materials.append(leaves)
+			apply_wind(_settings)
+			continue
 		if file.begins_with("beach/"):
 			var textured := _beach_material(authored.resource_name if authored != null else "")
 			if textured != null:

@@ -142,6 +142,28 @@ var terrain_fill_cells: Dictionary = {}
 @export_range(0.0, 3.0, 0.05) var beach_palm_density: float = 1.0
 ## Multiplies palm size (1 = about 2.1-2.4 tiles tall).
 @export_range(0.5, 2.0, 0.05) var beach_palm_size: float = 1.0
+## Glints: rare, brief sun flashes on the water's current strokes. Amount is
+## the share of spots that can flash (0 = off); rate is how often (0 = off).
+## Glint and wind settings apply live.
+@export_range(0.0, 1.0, 0.05) var beach_glint_amount: float = 0.5:
+	set(value):
+		beach_glint_amount = value
+		_update_beach_effects()
+@export_range(0.0, 4.0, 0.05) var beach_glint_rate: float = 1.0:
+	set(value):
+		beach_glint_rate = value
+		_update_beach_effects()
+## Wind gusts: curly wind strokes drifting across the scene now and then, and the
+## palms swaying. Frequency 1 = a gust about every 16-22 s per stretch of sky
+## (0 = off); strength sets stroke opacity and sway (0 = off).
+@export_range(0.0, 4.0, 0.05) var beach_wind_gust_frequency: float = 1.0:
+	set(value):
+		beach_wind_gust_frequency = value
+		_update_beach_effects()
+@export_range(0.0, 2.0, 0.05) var beach_wind_strength: float = 1.0:
+	set(value):
+		beach_wind_strength = value
+		_update_beach_effects()
 @export_subgroup("Winter trees")
 ## Height range of the winter trees (dead trees and pines), in tiles. Each tree
 ## gets a height spread evenly in this range; near the dungeon edge, trees that
@@ -207,6 +229,9 @@ var terrain_fill_cells: Dictionary = {}
 var floor_number: int = 1
 ## Screen snowfall on winter floors (created on the first one).
 var snowfall: Snowfall
+## Wind gust overlay on beach floors (created on the first one).
+var wind_gusts: Snowfall
+const WIND_GUSTS_SHADER := preload("res://shaders/wind_gusts.gdshader")
 var cave_background: CaveTerrainBackdrop
 var out_of_bounds_scenery: OutOfBoundsScenery
 var cave_fill_active: bool = false
@@ -274,6 +299,33 @@ func kept_cells_for(data: DungeonData) -> Dictionary:
 
 
 ## Shows the snowfall on winter floors (when enabled) and pushes its settings.
+## Beach glint and wind settings for the sea, the palms and the gust overlay.
+func beach_effect_settings() -> Dictionary:
+	return {"glint_amount": beach_glint_amount, "glint_rate": beach_glint_rate,
+		"wind_frequency": beach_wind_gust_frequency, "wind_strength": beach_wind_strength}
+
+
+## Shows the wind overlay on beach floors and pushes glint/wind settings to
+## the current floor (also live edits).
+func _update_beach_effects() -> void:
+	if not is_inside_tree(): return
+	var beach := is_instance_valid(out_of_bounds_scenery) and out_of_bounds_scenery.beach
+	var settings := beach_effect_settings()
+	if beach:
+		out_of_bounds_scenery.apply_beach_effects(settings)
+		for child in out_of_bounds_scenery.get_children():
+			if child is OutOfBoundsFoliage: child.apply_wind(settings)
+	var show := beach and beach_wind_gust_frequency > 0.0 and beach_wind_strength > 0.0
+	# render_dungeon frees the renderer's children each floor, this one included.
+	if not is_instance_valid(wind_gusts):
+		if not show: return
+		wind_gusts = Snowfall.new()
+		wind_gusts.set_overlay_shader(WIND_GUSTS_SHADER, "WindGusts")
+		add_child(wind_gusts)
+	wind_gusts.visible = show
+	wind_gusts.apply({"frequency": beach_wind_gust_frequency, "strength": beach_wind_strength})
+
+
 func _update_snowfall() -> void:
 	if not is_inside_tree(): return
 	var show := winter_snowfall_enabled and is_instance_valid(out_of_bounds_scenery) and floor_season() == OutOfBoundsFoliage.Season.WINTER
@@ -519,7 +571,8 @@ func _foliage_settings() -> Dictionary:
 		"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
 		"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
 		"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height,
-		"palms": beach_palm_density, "palm_size": beach_palm_size}
+		"palms": beach_palm_density, "palm_size": beach_palm_size,
+		"wind_frequency": beach_wind_gust_frequency, "wind_strength": beach_wind_strength}
 
 
 func _foliage_seed(data: DungeonData) -> int:
@@ -533,6 +586,7 @@ func _render_finish_out_of_bounds() -> void:
 
 func _render_finish() -> void:
 	_update_snowfall()
+	_update_beach_effects()
 	_terrain_occlusion.setup(fog_visuals)
 	_visibility_materials.warm_up(self, fog_visuals)
 

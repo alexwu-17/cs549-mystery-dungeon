@@ -368,6 +368,9 @@ func _build_sea(data: DungeonData) -> void:
 	m.set_shader_parameter("sea_level", sea_level)
 	m.set_shader_parameter("swash_amp", swash_amp)
 	m.set_shader_parameter("swash_period", _settings.wave_period)
+	# Glints reflect the scene's sun (the light shines along its -Z).
+	var light := get_viewport().get_camera_3d().get_parent().get_node_or_null("DirectionalLight3D") if get_viewport().get_camera_3d() != null else null
+	if light is DirectionalLight3D: m.set_shader_parameter("sun_dir", light.global_basis.z.normalized())
 	var bands: Array = _settings.water
 	for i in range(4):
 		m.set_shader_parameter(["shallow", "teal", "blue", "deep"][i], bands[i])
@@ -378,6 +381,13 @@ func _build_sea(data: DungeonData) -> void:
 	material.set_shader_parameter("sea_level", sea_level)
 	material.set_shader_parameter("swash_amp", swash_amp)
 	material.set_shader_parameter("swash_period", _settings.wave_period)
+
+
+## Glint settings for the sea (DungeonRenderer "Beach"), live.
+func apply_beach_effects(settings: Dictionary) -> void:
+	if not is_instance_valid(water): return
+	water.material_override.set_shader_parameter("glint_amount", float(settings.glint_amount))
+	water.material_override.set_shader_parameter("glint_rate", float(settings.glint_rate))
 
 
 func _grid_height(column: int, row: int) -> float:

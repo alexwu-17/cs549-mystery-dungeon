@@ -25,6 +25,11 @@ uniform vec3 shade : source_color = vec3(1.0);
 uniform float current_spacing = 0.21; // swirl size in world units (tiles)
 uniform float current_speed = 0.35;
 uniform float current_strength = 0.55;
+// Glints: rare, brief white flashes on the current strokes where the swirl's
+// fake surface tilt reflects the sun toward the camera. 0 amount = none.
+uniform float glint_amount = 0.5;
+uniform float glint_rate = 1.0;
+uniform vec3 sun_dir = vec3(-0.45, 0.75, 0.45);
 varying vec3 wp;
 
 float ground(vec2 xz) {
@@ -52,6 +57,13 @@ float cell_edge(vec2 p, float t) {
 		if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
 	}
 	return d2 - d1;
+}
+
+// The current swirl field (layered, warped sine waves) in swirl coordinates.
+float swirl_field(vec2 q, float t) {
+	return sin(q.x * 1.1 + sin(q.y * 0.9 + t * 0.6) * 1.6)
+		+ sin(q.y * 1.2 + sin(q.x * 0.8 - t * 0.5) * 1.6)
+		+ 0.5 * sin((q.x + q.y) * 1.7 + t * 0.4);
 }
 
 // Seabed height averaged over about a tile, so the colour bands follow the
@@ -91,14 +103,32 @@ void fragment() {
 	vec2 p = wp.xz / current_spacing;
 	float t = TIME * current_speed;
 	vec2 q = p + 0.55 * vec2(sin(p.y * 0.73 + t), cos(p.x * 0.67 - t * 0.8));
-	float field = sin(q.x * 1.1 + sin(q.y * 0.9 + t * 0.6) * 1.6)
-		+ sin(q.y * 1.2 + sin(q.x * 0.8 - t * 0.5) * 1.6)
-		+ 0.5 * sin((q.x + q.y) * 1.7 + t * 0.4);
+	float field = swirl_field(q, t);
 	float v = field * 1.15;
 	float stroke = 1.0 - step(0.09, abs(fract(v + 0.5) - 0.5));
 	stroke *= step(-0.2, sin(q.x * 0.47 + q.y * 0.61 + 1.3) + sin(q.y * 0.39 - q.x * 0.31));
 	color = mix(color, min(color * 1.22 + 0.03, vec3(1.0)), stroke * current_strength);
-	color = mix(color, foam_color, clamp(edge + second, 0.0, 1.0));
+	float foam = clamp(edge + second, 0.0, 1.0);
+	// Glints: small patches tied to the swirl coordinates (so they travel with
+	// the currents), each flashing briefly on its own random timer; shown only
+	// where the patch's blob overlaps a current stroke, more often where the
+	// swirl's fake tilt reflects the sun toward the camera. Not in the
+	// shallowest band or on the foam.
+	if (glint_amount > 0.0 && glint_rate > 0.0 && d >= band_depths.x && foam <= 0.0) {
+		vec2 gp = q * 0.6;
+		vec2 cell = floor(gp);
+		vec2 h = hash2(cell);
+		float blob = step(length(gp - (cell + 0.25 + 0.5 * h)), 0.13);
+		float wide = 1.0 - step(0.17, abs(fract(v + 0.5) - 0.5));
+		vec2 grad = vec2(swirl_field(q + vec2(0.05, 0.0), t) - field, swirl_field(q + vec2(0.0, 0.05), t) - field) / 0.05;
+		vec3 n = normalize(vec3(-grad.x * 0.12, 1.0, -grad.y * 0.12));
+		vec3 halfway = normalize(normalize(sun_dir) + normalize(CAMERA_POSITION_WORLD - wp));
+		float facing = clamp(0.5 + 3.0 * dot(n.xz, halfway.xz), 0.0, 1.0);
+		float chosen = step(fract(h.x * 7.31 + h.y * 3.17), glint_amount * mix(0.25, 1.0, facing));
+		float flash = pow(max(0.0, sin(TIME * glint_rate * (0.6 + 0.8 * h.y) + h.x * 6.2832)), 30.0);
+		color = mix(color, vec3(1.0), blob * wide * chosen * step(0.5, flash));
+	}
+	color = mix(color, foam_color, foam);
 	ALBEDO = color * mix(shade, vec3(1.0), 0.55);
 	ROUGHNESS = 0.3;
 	SPECULAR = 0.35;
