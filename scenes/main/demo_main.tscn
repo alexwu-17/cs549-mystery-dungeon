@@ -14,5 +14,8 @@ game_mode = 1
 [node name="LightingPresets" parent="." index="3"]
 selected_preset = 3
 
+[node name="DungeonRenderer" parent="." index="4"]
+out_of_bounds_floor_seasons = PackedStringArray("beach", "summer", "winter", "winter", "none", "none")
+
 [node name="Player" parent="." index="5"]
 species_data = null

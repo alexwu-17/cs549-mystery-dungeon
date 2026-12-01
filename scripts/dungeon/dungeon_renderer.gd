@@ -109,7 +109,8 @@ var terrain_fill_cells: Dictionary = {}
 ## Trees, bushes, plants, flowers, grass tufts and logs on the out-of-bounds
 ## terrain, by season (rendering only).
 @export var out_of_bounds_foliage_enabled: bool = true
-## Season per floor: "summer", "winter" or "none" (no foliage, bare rock).
+## Season per floor: "summer", "winter", "beach" (island in a sea) or "none"
+## (no foliage, bare rock). The Demo scene starts with a beach floor.
 ## Floors past the end of the list repeat it from the start.
 @export var out_of_bounds_floor_seasons: PackedStringArray = PackedStringArray(["summer", "summer", "winter", "winter", "none", "none"])
 ## Density multipliers per kind of foliage (0 removes that kind).
@@ -124,6 +125,23 @@ var terrain_fill_cells: Dictionary = {}
 @export_range(0.0, 1.0, 0.05) var out_of_bounds_meadow_amount: float = 1.0
 ## Strength of the snow on winter ground and stone tops.
 @export_range(0.0, 1.0, 0.05) var out_of_bounds_snow_amount: float = 0.85
+@export_subgroup("Beach")
+## Typical distance in tiles from the dungeon edge to the shoreline on beach
+## floors (the coast wanders in and out around it). New floors only.
+@export_range(2.0, 15.0, 0.1) var beach_width: float = 6.4
+## Seconds for one wave to wash up the sand and back.
+@export_range(1.0, 10.0, 0.1) var beach_wave_period: float = 3.5
+## How far up the sand the waves reach (height; larger reaches further).
+@export_range(0.0, 0.4, 0.01) var beach_wave_reach: float = 0.12
+## Water colour bands from the shore outward (hard steps, as in Stardew Valley).
+@export var beach_water_shallow: Color = Color(0.5, 0.82, 0.8)
+@export var beach_water_teal: Color = Color(0.26, 0.64, 0.74)
+@export var beach_water_blue: Color = Color(0.16, 0.47, 0.7)
+@export var beach_water_deep: Color = Color(0.11, 0.34, 0.58)
+## Multiplies how many palms grow on the sand.
+@export_range(0.0, 3.0, 0.05) var beach_palm_density: float = 1.0
+## Multiplies palm size (1 = about 2.1-2.4 tiles tall).
+@export_range(0.5, 2.0, 0.05) var beach_palm_size: float = 1.0
 @export_subgroup("Winter trees")
 ## Height range of the winter trees (dead trees and pines), in tiles. Each tree
 ## gets a height spread evenly in this range; near the dungeon edge, trees that
@@ -468,6 +486,7 @@ func _render_out_of_bounds_terrain(data: DungeonData) -> bool:
 		return false
 	out_of_bounds_scenery = OutOfBoundsScenery.new()
 	out_of_bounds_scenery.name = "OutOfBoundsScenery"
+	out_of_bounds_scenery.beach = floor_season() == OutOfBoundsFoliage.Season.BEACH
 	add_child(out_of_bounds_scenery)
 	out_of_bounds_scenery.setup(data, cave_background, self)
 	return true
@@ -499,7 +518,8 @@ func _foliage_settings() -> Dictionary:
 		"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
 		"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
 		"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
-		"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height}
+		"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height,
+		"palms": beach_palm_density, "palm_size": beach_palm_size}
 
 
 func _foliage_seed(data: DungeonData) -> int:

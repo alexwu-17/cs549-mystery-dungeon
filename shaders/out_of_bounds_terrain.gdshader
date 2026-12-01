@@ -22,6 +22,14 @@ uniform float meadow_low = 0.22;
 uniform vec3 grass_color : source_color = vec3(0.34, 0.44, 0.21);
 uniform vec3 grass_dry : source_color = vec3(0.47, 0.47, 0.28);
 uniform float snow_amount = 0.0;
+// Beach floors: sand on all but steep faces, and wet sand where the swash
+// recently reached (same sea level, amount, period and phase as beach_water).
+uniform float beach_amount = 0.0;
+uniform float sea_level = 0.0;
+uniform float swash_amp = 0.12;
+uniform float swash_period = 3.5;
+uniform vec3 sand_color : source_color = vec3(0.89, 0.8, 0.6);
+uniform vec3 wet_sand_color : source_color = vec3(0.66, 0.55, 0.39);
 uniform vec3 snow_color : source_color = vec3(0.95, 0.96, 0.98);
 uniform vec3 rock_warm : source_color = vec3(0.50, 0.47, 0.43);
 uniform vec3 rock_cool : source_color = vec3(0.46, 0.47, 0.48);
@@ -151,7 +159,21 @@ void fragment() {
 	float snow = snow_amount * smoothstep(0.42, 0.72, world_normal.y + (macro_fine.x - 0.5) * 0.25 + (macro.y - 0.5) * 0.15);
 	color = mix(color, snow_color * mix(0.94, 1.0, macro_fine.y), snow);
 	detailed = normalize(mix(detailed, world_normal, snow * 0.85));
-	ALBEDO = color * mix(fog_shade, vec3(1.0), snow * 0.6) * instance_tint.rgb;
+	float sandy = 0.0;
+	if (beach_amount > 0.0) {
+		sandy = beach_amount * smoothstep(0.55, 0.75, world_normal.y + (macro_fine.x - 0.5) * 0.2) * instance_tint.a;
+		vec3 sand = sand_color * mix(0.93, 1.05, macro_fine.y) * mix(0.96, 1.03, height);
+		float phase = texture(macro_noise, world_position.xz * 0.035).r * 6.2832;
+		float t = TIME * 6.2832 / swash_period + phase;
+		// The highest the water reached over the last ~second stays wet.
+		float reach = sea_level + swash_amp * max(0.5 + 0.5 * sin(t), 0.5 + 0.5 * sin(t - 1.1));
+		float wet = 1.0 - smoothstep(reach - 0.006, reach + 0.006, world_position.y);
+		sand = mix(sand, wet_sand_color, wet);
+		sandy = max(sandy, wet * beach_amount * instance_tint.a);
+		color = mix(color, sand, sandy);
+		detailed = normalize(mix(detailed, world_normal, sandy * 0.8));
+	}
+	ALBEDO = color * mix(fog_shade, vec3(1.0), max(snow, sandy * 0.7) * 0.6) * instance_tint.rgb;
 	ROUGHNESS = mix(mix(0.82, 0.97, height), 0.8, snow);
 	SPECULAR = 0.25;
 	NORMAL = normalize((VIEW_MATRIX * vec4(detailed, 0.0)).xyz);

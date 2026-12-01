@@ -51,6 +51,16 @@ var _rolling := FastNoiseLite.new()
 var _ridged := FastNoiseLite.new()
 var _settings: Dictionary = {}
 var shadows: bool = true
+## Beach floor: the terrain slopes from the dungeon down under a sea that
+## surrounds the map (an island). Set by DungeonRenderer before setup().
+var beach: bool = false
+var sea_level: float = 0.0
+## How far up the sand the waves wash (height above sea_level); from the renderer.
+var swash_amp: float = 0.12
+const BEACH_TOP := 0.35 ## Sand top below map level at the foot of the rim.
+const SHORE_WANDER := 0.3 ## How far the shoreline wanders (in height units).
+const SEA_BELOW_MAP := 1.25
+var water: MeshInstance3D
 
 
 func setup(data: DungeonData, backdrop: CaveTerrainBackdrop, renderer: DungeonRenderer) -> void:
@@ -68,9 +78,15 @@ func setup(data: DungeonData, backdrop: CaveTerrainBackdrop, renderer: DungeonRe
 		"rise": maxf(0.1, renderer.out_of_bounds_rise_distance),
 		"south_fade": maxf(0.5, renderer.out_of_bounds_south_fade),
 		"ledge": maxf(0.0, renderer.out_of_bounds_ledge_width),
+		# Height lost per tile so the shoreline lies about beach_width tiles out.
+		"beach_slope": (SEA_BELOW_MAP - BEACH_TOP) / maxf(1.0, renderer.beach_width),
+		"wave_period": maxf(0.5, renderer.beach_wave_period),
+		"water": [renderer.beach_water_shallow, renderer.beach_water_teal, renderer.beach_water_blue, renderer.beach_water_deep],
 	}
+	swash_amp = maxf(0.0, renderer.beach_wave_reach)
 	_configure_noise(renderer, layout_key(data))
 	ground_level = TerrainFillVisuals.wall_top_offset(0.1, 0.5)
+	sea_level = ground_level - SEA_BELOW_MAP
 	# Valley floors darken toward the lowland; crests lighten toward the map rim.
 	material.set_shader_parameter("height_low", lowland_level())
 	material.set_shader_parameter("height_high", ground_level + 0.1)
@@ -98,6 +114,7 @@ func setup(data: DungeonData, backdrop: CaveTerrainBackdrop, renderer: DungeonRe
 	_fill_heights()
 	_mark_quads()
 	_build_chunks()
+	if beach: _build_sea(data)
 	set_meta("geometry_bounds", Rect2i(Vector2i(region.position.ceil()), Vector2i(region.size.floor())))
 
 
@@ -281,6 +298,7 @@ func _mark_quads() -> void:
 
 ## World height of the lowland floor, below the map rim.
 func lowland_level() -> float:
+	if beach: return sea_level - 2.0
 	return ground_level - float(_settings.depth)
 
 
@@ -304,6 +322,17 @@ func _surface(x: float, z: float, distance: float) -> float:
 		return lerpf(edge, maxf(floor_at(x, z) + CLEARANCE, ground_level), south)
 	var rolling := clampf((_rolling.get_noise_2d(x, z) + 1.0) * 0.5, 0.0, 1.0)
 	var ridged := clampf((_ridged.get_noise_2d(x, z) + 1.0) * 0.5, 0.0, 1.0)
+	if beach:
+		# Sand slopes gently into the sea; the noise makes the shoreline wander
+		# (coves and points) and adds low dunes near the rim.
+		var sand := ground_level - BEACH_TOP - distance * float(_settings.beach_slope) + (rolling - 0.5) * 2.0 * SHORE_WANDER
+		sand += (ridged - 0.5) * 0.12 * (1.0 - smoothstep(1.0, 4.0, distance))
+		sand = maxf(sand, sea_level - 2.0)
+		var beach_drop := smoothstep(0.0, _settings.rim, distance)
+		var beach_rim := floor_at(x, z) - RIM_SINK if beach_drop < 1.0 else 0.0
+		var beach_height := lerpf(beach_rim, sand, beach_drop)
+		if south <= 0.0: return beach_height
+		return lerpf(beach_height, maxf(floor_at(x, z) + CLEARANCE, ground_level), south)
 	var shape := pow(lerpf(rolling, ridged, RIDGE_BLEND), PEAK_SHARPNESS)
 	var mountains: float = _settings.mountain * smoothstep(0.0, _settings.rise, distance) * shape
 	var drop := smoothstep(0.0, _settings.rim, distance)
@@ -312,6 +341,43 @@ func _surface(x: float, z: float, distance: float) -> float:
 	var height := lerpf(rim, lowland_level() + mountains, drop)
 	if south <= 0.0: return height # Floor lookups only matter near the southern edge.
 	return lerpf(height, maxf(floor_at(x, z) + CLEARANCE, ground_level), south)
+
+
+## One flat sea around the map (south side too), at the top of the swash; its
+## shader reads this floor's terrain heights for depth bands, foam and the
+## moving waterline.
+func _build_sea(data: DungeonData) -> void:
+	var image := Image.create(_columns, _rows, false, Image.FORMAT_RF)
+	for row in range(_rows):
+		for column in range(_columns):
+			image.set_pixel(column, row, Color(_surface_heights[row * _columns + column], 0, 0))
+	var sea_rect := Rect2(region.position - Vector2.ONE * 60.0, region.size + Vector2(120.0, 150.0))
+	var plane := PlaneMesh.new()
+	plane.size = sea_rect.size
+	water = MeshInstance3D.new()
+	water.name = "Sea"
+	water.mesh = plane
+	water.position = Vector3(sea_rect.get_center().x, sea_level + swash_amp, sea_rect.get_center().y)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/beach_water.gdshader")
+	m.set_shader_parameter("height_tex", ImageTexture.create_from_image(image))
+	# Grid vertices sit on cell corners: sample at their centres.
+	m.set_shader_parameter("height_origin", region.position - Vector2.ONE * SPACING * 0.5)
+	m.set_shader_parameter("height_size", Vector2(_columns, _rows) * SPACING)
+	m.set_shader_parameter("macro_noise", RockTextureSet.macro)
+	m.set_shader_parameter("sea_level", sea_level)
+	m.set_shader_parameter("swash_amp", swash_amp)
+	m.set_shader_parameter("swash_period", _settings.wave_period)
+	var bands: Array = _settings.water
+	for i in range(4):
+		m.set_shader_parameter(["shallow", "teal", "blue", "deep"][i], bands[i])
+	water.material_override = m
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+	material.set_shader_parameter("beach_amount", 1.0)
+	material.set_shader_parameter("sea_level", sea_level)
+	material.set_shader_parameter("swash_amp", swash_amp)
+	material.set_shader_parameter("swash_period", _settings.wave_period)
 
 
 func _grid_height(column: int, row: int) -> float:
@@ -451,6 +517,7 @@ func apply_shade(shade: Color) -> void:
 	_shade = shade.lerp(Color.WHITE, shade_lift)
 	_shade.a = 1.0
 	material.set_shader_parameter("fog_shade", Vector3(_shade.r, _shade.g, _shade.b))
+	if is_instance_valid(water): water.material_override.set_shader_parameter("shade", Color(_shade.r, _shade.g, _shade.b))
 	for child in get_children():
 		if child is OutOfBoundsFoliage: child.apply_shade(_shade)
 

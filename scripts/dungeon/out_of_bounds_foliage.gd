@@ -7,7 +7,7 @@ extends Node3D
 ## inside the terrain band beside the layout. Groves, tufts and flowers follow
 ## the meadow pattern the terrain shader paints, so plants stand in grass.
 
-enum Season { NONE, SUMMER_SPRING, WINTER }
+enum Season { NONE, SUMMER_SPRING, WINTER, BEACH }
 const DIR := "res://assets/environment/foliage/%s.obj"
 const SETS := {
 	Season.SUMMER_SPRING: {
@@ -42,11 +42,35 @@ const SETS := {
 		"reeds": [],
 		"lilypads": [],
 	},
+	# Beach: the team's palms (Quaternius Ultimate Platformer Pack) on the sand,
+	# sparse dune grass, plain rocks, driftwood.
+	Season.BEACH: {
+		"trees": [],
+		"dead_trees": [],
+		"pines": [],
+		"palms": ["beach/PalmTree_1", "beach/PalmTree_2", "beach/PalmTree_3", "beach/PalmTree_4"],
+		"bushes": [],
+		"dune_grass": ["beach/Grass_Large_Extruded"],
+		"plants": [],
+		"flowers": [],
+		"stumps": [],
+		"logs": ["WoodLog"],
+		"grass": [],
+		"rocks": ["Rock_1", "Rock_2", "Rock_3", "Rock_5"],
+		"willows": [],
+		"reeds": [],
+		"lilypads": [],
+	},
 }
 ## Built-in per-season density (winter has far fewer bushes and no plants).
-const SEASON_DENSITY := {Season.SUMMER_SPRING: {"trees": 1.0, "bushes": 0.75}, Season.WINTER: {"trees": 0.75, "bushes": 0.3}}
+const SEASON_DENSITY := {Season.SUMMER_SPRING: {"trees": 1.0, "bushes": 0.75}, Season.WINTER: {"trees": 0.75, "bushes": 0.3}, Season.BEACH: {"trees": 1.0, "bushes": 0.5}}
 ## Target heights in tiles per kind, before per-instance jitter (0.75-1.25).
-const HEIGHTS := {"trees": 2.0, "bushes": 0.55, "plants": 0.3, "flowers": 0.24, "stumps": 0.35, "logs": 0.3, "grass": 0.13, "rocks": 0.3, "willows": 2.2, "reeds": 0.32, "lilypads": 0.05, "pebbles": 0.07}
+const HEIGHTS := {"trees": 2.0, "bushes": 0.55, "plants": 0.3, "flowers": 0.24, "stumps": 0.35, "logs": 0.3, "grass": 0.13, "rocks": 0.3, "willows": 2.2, "reeds": 0.32, "lilypads": 0.05, "pebbles": 0.07, "palms": 2.3, "dune_grass": 0.32}
+## Palms keep their authored relative sizes: world units per model unit.
+const PALM_SCALE := 0.46
+## Textures for the beach prop kit, matched by material name (its MTL files
+## name no texture files).
+const BEACH_DIR := "res://assets/environment/foliage/beach/"
 const DEAD_BARK_TEXTURE := preload("res://assets/environment/foliage/textures/Bark_DeadTree.png")
 ## Normal map derived from Bark_DeadTree.png's shading (no authored one was supplied).
 const DEAD_BARK_NORMAL := preload("res://assets/environment/foliage/textures/Bark_DeadTree_Normal.png")
@@ -75,7 +99,7 @@ const GRASS_SCALE := 0.11
 const MACRO_SCALE := 0.045
 
 var season: Season = Season.NONE
-var counts := {"trees": 0, "bushes": 0, "plants": 0, "flowers": 0, "stumps": 0, "logs": 0, "grass": 0, "rocks": 0, "willows": 0, "reeds": 0, "lilypads": 0, "ponds": 0, "streams": 0, "pebbles": 0, "dead_trees": 0, "pines": 0}
+var counts := {"trees": 0, "bushes": 0, "plants": 0, "flowers": 0, "stumps": 0, "logs": 0, "grass": 0, "rocks": 0, "willows": 0, "reeds": 0, "lilypads": 0, "ponds": 0, "streams": 0, "pebbles": 0, "dead_trees": 0, "pines": 0, "palms": 0, "dune_grass": 0}
 ## Streams: Array of [points PackedVector3Array (x, level, z), widths PackedFloat32Array].
 var streams: Array = []
 ## Cells (0.25 tiles) covered by stream water, and the wider bank margin trees avoid.
@@ -110,6 +134,7 @@ static func season_named(value: String) -> Season:
 	match value.strip_edges().to_lower():
 		"summer", "spring", "summer_spring": return Season.SUMMER_SPRING
 		"winter": return Season.WINTER
+		"beach": return Season.BEACH
 	return Season.NONE
 
 
@@ -166,6 +191,20 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 			if _steep(scenery, x, z) > 0.35: return
 			_place(scenery, set.pines, "pines", x, z, h, d))
 	await _loading_tick()
+	# Palms: on the sand above the waterline, in loose groups, away from the
+	# dungeon edge.
+	if not set.get("palms", []).is_empty():
+		_scatter(scenery, 1.0, seed_value * 41 + 13, func(x: float, z: float, h: int, d: float) -> void:
+			if d < 2.0 or _rand(h, 3) >= (0.05 + 0.11 * meadow(x, z)) * tree_density * float(_settings.get("palms", 1.0)): return
+			if _steep(scenery, x, z) > 0.35: return
+			_place(scenery, set.palms, "palms", x, z, h, d))
+	# Dune grass: tufts on the dry sand, more near the dungeon.
+	if not set.get("dune_grass", []).is_empty():
+		_scatter(scenery, 0.6, seed_value * 43 + 14, func(x: float, z: float, h: int, d: float) -> void:
+			# Sparse: a tenth of the first prototype's dune grass.
+			var chance := (0.006 + 0.022 * (1.0 - smoothstep(1.0, 6.0, d))) * (0.4 + 0.6 * meadow(x, z))
+			if d < 0.7 or _rand(h, 3) >= chance or _steep(scenery, x, z) > 0.3: return
+			_place(scenery, set.dune_grass, "dune_grass", x, z, h, d))
 	# Bushes: along the meadow edges and scattered in the open.
 	_scatter(scenery, 0.75, seed_value * 5 + 2, func(x: float, z: float, h: int, d: float) -> void:
 		var roll := _rand(h, 3)
@@ -435,6 +474,29 @@ func _loading_tick() -> void:
 	if load_progress.is_valid(): await load_progress.call("", -1.0)
 
 
+## Textured materials for the beach props, by material name.
+func _beach_material(material_name: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.roughness = 0.9
+	match material_name:
+		"PalmTree_Leaves":
+			m.albedo_texture = load(BEACH_DIR + material_name + ".png")
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			m.alpha_scissor_threshold = 0.5
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"PalmTree_Trunk":
+			m.albedo_texture = load(BEACH_DIR + "PalmTree_Trunk.png")
+			m.normal_enabled = true
+			m.normal_texture = load(BEACH_DIR + "PalmTree_Trunk_Normal.png")
+		"Grass":
+			m.albedo_texture = load(BEACH_DIR + "Grass.png")
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_:
+			return null
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return m
+
+
 ## Snow cover of the pines' needles (DungeonRenderer "Winter trees"), live.
 func apply_pine_snow(cover: float) -> void:
 	_settings["pine_snow"] = cover
@@ -500,6 +562,12 @@ func _mesh(model: String) -> Mesh:
 		# Blender writes Kd in linear; Godot reads it as sRGB.
 		var base: Color = (authored.albedo_color if authored is StandardMaterial3D else Color.GRAY).linear_to_srgb()
 		if authored != null and authored.resource_name == "Snow": base = SNOW
+		if file.begins_with("beach/"):
+			var textured := _beach_material(authored.resource_name if authored != null else "")
+			if textured != null:
+				mesh.surface_set_material(i, textured)
+				_materials.append([textured, Color.WHITE])
+				continue
 		if file.begins_with("Pine_"):
 			# Snowy bark, and procedural needles with snow on the leaf cards.
 			var pine := ShaderMaterial.new()
@@ -542,11 +610,14 @@ func _mesh(model: String) -> Mesh:
 
 func _place(scenery: OutOfBoundsScenery, models: Array, kind: String, x: float, z: float, h: int, d: float, tint_scale := Color.WHITE) -> void:
 	if models.is_empty() or in_water(scenery, x, z): return
+	# Beach floors: nothing stands in the sea or the swash, except rocks.
+	if scenery.beach and kind != "rocks" and scenery.height_at(x, z) < scenery.sea_level + scenery.swash_amp + 0.12: return
 	var model: String = models[posmod(h / 7, models.size())]
 	var mesh := _mesh(model)
 	var bounds := mesh.get_aabb()
 	var winter_tree := kind == "dead_trees" or kind == "pines"
 	var scale: float = HEIGHTS.get(kind, 1.0) / maxf(bounds.size.y, 0.01) * (0.75 + 0.5 * _rand(h, 4))
+	if kind == "palms": scale = PALM_SCALE * float(_settings.get("palm_size", 1.0)) * (0.92 + 0.16 * _rand(h, 4))
 	var min_height: float = _settings.get("tree_min", 2.0)
 	if winter_tree:
 		# Winter trees are mature: a height spread evenly between the
@@ -556,7 +627,7 @@ func _place(scenery: OutOfBoundsScenery, models: Array, kind: String, x: float, 
 	var y := scenery.height_at(x, z)
 	# Near the rim nothing rises far above map level, so the player stays clear.
 	var top := y + bounds.end.y * scale
-	var tall := kind == "trees" or kind == "dead_trees" or kind == "pines"
+	var tall := kind == "trees" or kind == "dead_trees" or kind == "pines" or kind == "palms"
 	var limit := scenery.ground_level + (0.25 if tall else 0.0)
 	if d < 3.0 and top > limit:
 		scale *= (limit - y) / maxf(top - y, 0.01)
