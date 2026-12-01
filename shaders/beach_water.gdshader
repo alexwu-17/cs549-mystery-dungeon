@@ -19,17 +19,39 @@ uniform vec3 deep : source_color = vec3(0.11, 0.34, 0.58);
 uniform vec3 foam_color : source_color = vec3(0.95, 0.98, 1.0);
 uniform vec3 band_depths = vec3(0.16, 0.5, 1.05);
 uniform vec3 shade : source_color = vec3(1.0);
-// Currents: thin, lighter wavy strokes in two crossing diagonal sets (as in
-// Stardew Valley's water), drifting slowly. Spacing in world units.
-uniform float current_spacing = 0.55;
-uniform float current_speed = 0.08;
-uniform float current_strength = 0.16;
+// Currents: a dense, low-contrast network of small curly strokes over the
+// whole sea (as in Stardew Valley's water), slowly churning. The strokes are
+// the edges of small cells whose shape is bent by a moving swirl.
+uniform float current_spacing = 0.21; // swirl size in world units (tiles)
+uniform float current_speed = 0.35;
+uniform float current_strength = 0.55;
 varying vec3 wp;
 
 float ground(vec2 xz) {
 	vec2 uv = (xz - height_origin) / height_size;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return sea_level - 3.0;
 	return texture(height_tex, uv).r;
+}
+
+vec2 hash2(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Distance from p to the nearest edge between cells (0 on an edge), with the
+// cell points slowly circling so the pattern churns in place.
+float cell_edge(vec2 p, float t) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 cell = vec2(float(x), float(y));
+		vec2 h = hash2(i + cell);
+		vec2 point = cell + 0.5 + 0.38 * sin(t + 6.2832 * h);
+		float d = length(point - f);
+		if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+	}
+	return d2 - d1;
 }
 
 // Seabed height averaged over about a tile, so the colour bands follow the
@@ -63,18 +85,19 @@ void fragment() {
 	// Foam: a bright leading edge on the sand, and a fainter line just behind it.
 	float edge = 1.0 - step(0.025 + 0.02 * s, depth);
 	float second = step(abs(depth - (0.09 + 0.05 * swash(wp.xz, 0.9))), 0.008) * 0.45;
-	// Currents: two sets of wavy diagonal strokes drifting with the water. Each
-	// stroke is a thin crisp line along one diagonal, bent by a sine along it.
+	// Currents: contour lines of a smooth swirling field (layered, warped sine
+	// waves) give curly, looping strokes of even width; a second slow field
+	// breaks them into separate squiggles.
 	vec2 p = wp.xz / current_spacing;
-	vec2 a = vec2(p.x + p.y, p.x - p.y) * 0.7071;
-	float drift = TIME * current_speed / current_spacing;
-	float wave1 = a.x + 0.22 * sin(a.y * 2.1 + drift * 1.3) + drift;
-	float wave2 = a.y + 0.22 * sin(a.x * 2.1 - drift * 1.1) - drift * 0.7;
-	// Short dashes rather than endless lines: a slow mask breaks each stroke up.
-	float dash1 = step(0.45, fract(a.y * 0.35 + floor(wave1) * 0.37));
-	float dash2 = step(0.45, fract(a.x * 0.35 + floor(wave2) * 0.53));
-	float lines = max(step(0.93, fract(wave1)) * dash1, step(0.93, fract(wave2)) * dash2);
-	color = mix(color, min(color * 1.35 + 0.05, vec3(1.0)), lines * current_strength / 0.16 * 0.5);
+	float t = TIME * current_speed;
+	vec2 q = p + 0.55 * vec2(sin(p.y * 0.73 + t), cos(p.x * 0.67 - t * 0.8));
+	float field = sin(q.x * 1.1 + sin(q.y * 0.9 + t * 0.6) * 1.6)
+		+ sin(q.y * 1.2 + sin(q.x * 0.8 - t * 0.5) * 1.6)
+		+ 0.5 * sin((q.x + q.y) * 1.7 + t * 0.4);
+	float v = field * 1.15;
+	float stroke = 1.0 - step(0.09, abs(fract(v + 0.5) - 0.5));
+	stroke *= step(-0.2, sin(q.x * 0.47 + q.y * 0.61 + 1.3) + sin(q.y * 0.39 - q.x * 0.31));
+	color = mix(color, min(color * 1.22 + 0.03, vec3(1.0)), stroke * current_strength);
 	color = mix(color, foam_color, clamp(edge + second, 0.0, 1.0));
 	ALBEDO = color * mix(shade, vec3(1.0), 0.55);
 	ROUGHNESS = 0.3;
