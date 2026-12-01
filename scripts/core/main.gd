@@ -1112,18 +1112,25 @@ func _begin_floor_introduction(advancing: bool) -> void:
 		if token != transition_generation or floor_introduction.disposed:
 			return
 		floor_number += 1
-	if _use_animated_loading(): await _load_floor_with_screen(token)
+	var animated := _use_animated_loading()
+	if animated: await _load_floor_with_screen(token)
 	else: load_test_floor()
 	if token != transition_generation or loading_floor:
 		return
 	if tutorial_mode:
+		if animated: await floor_introduction.fade_out_loading()
+		if token != transition_generation: return
 		floor_introduction.hide()
 		tutorial_controller = preload("res://scripts/core/tutorial_controller.gd").new()
 		add_child(tutorial_controller)
 		tutorial_controller.start(self)
 		return
-	var hold_override := final_floor_text_hold_duration if GameModeConfig.is_arena(game_mode, floor_number) and not use_elevation_test else -1.0
-	await floor_introduction.reveal(dungeon_name, floor_number, str(floor_subtitles.get(floor_number, "")), hold_override)
+	if animated:
+		# The loading screen already named the floor: fade straight to it.
+		await floor_introduction.fade_out_loading()
+	else:
+		var hold_override := final_floor_text_hold_duration if GameModeConfig.is_arena(game_mode, floor_number) and not use_elevation_test else -1.0
+		await floor_introduction.reveal(dungeon_name, floor_number, str(floor_subtitles.get(floor_number, "")), hold_override)
 	if token != transition_generation or floor_introduction.disposed or game_over or victory:
 		return
 	# Keep the introduction lock through Drapion's non-damaging demonstration.
@@ -1147,7 +1154,7 @@ func _use_animated_loading() -> bool:
 func _load_floor_with_screen(token: int) -> void:
 	var screen := floor_introduction.loading
 	floor_introduction.cover_immediately()
-	screen.start()
+	screen.start(loading_caption())
 	_loading_screen_active = true
 	_loading_animated = true
 	await get_tree().process_frame
@@ -1156,11 +1163,23 @@ func _load_floor_with_screen(token: int) -> void:
 	_loading_animated = false
 	if token == transition_generation and not loading_floor:
 		screen.set_progress("Ready", 1.0)
+		# The floor is complete: presentation (camera, visibility) updates again
+		# behind the screen, so the GPU takes the new view before the fade.
+		_loading_screen_active = false
 		for i in range(2): await get_tree().process_frame
 		while token == transition_generation and screen.elapsed() < loading_minimum_seconds:
 			await get_tree().process_frame
-	screen.stop()
+	else:
+		screen.stop()
 	_loading_screen_active = false
+
+
+## Text under the loading screen's bar: "Floor 3", "Floor 5 - Cavern Depths"
+## (from floor_subtitles), or "Tutorial".
+func loading_caption() -> String:
+	if tutorial_mode: return "Tutorial"
+	var subtitle := str(floor_subtitles.get(floor_number, "")).strip_edges()
+	return "Floor %d - %s" % [floor_number, subtitle] if not subtitle.is_empty() else "Floor %d" % floor_number
 
 
 ## One loading-screen step: show the stage, then give the screen a frame.

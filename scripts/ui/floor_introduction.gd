@@ -32,6 +32,7 @@ func cancel() -> void:
 
 func cover_immediately() -> void:
 	show()
+	modulate.a = 1.0
 	background.modulate.a = 1.0
 	title.modulate.a = 0.0
 
@@ -56,6 +57,23 @@ func reveal(dungeon_name: String, floor_number: int, subtitle: String = "", hold
 	animation.tween_property(background, "modulate:a", 0.0, fade_from_black_duration)
 	animation.tween_callback(func(): phase_finished.emit())
 	await phase_finished
+	if token != generation:
+		return
+	hide()
+	introduction_finished.emit()
+
+## Ends the loading screen: fades the black overlay, the loading screen with
+## it, to the new floor (the loading screen replaces the title card).
+func fade_out_loading() -> void:
+	var token := generation
+	show()
+	title.modulate.a = 0.0
+	animation = create_tween()
+	animation.tween_property(self, "modulate:a", 0.0, fade_from_black_duration)
+	animation.tween_callback(func(): phase_finished.emit())
+	await phase_finished
+	if is_instance_valid(loading): loading.stop()
+	modulate.a = 1.0
 	if token != generation:
 		return
 	hide()

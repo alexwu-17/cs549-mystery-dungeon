@@ -2,9 +2,10 @@ class_name LoadingIndicator
 extends Control
 ## Loading screen shown on the floor introduction's black overlay while a floor
 ## is generated: Pikachu's head looking around (the eight poses of its Head
-## animation, cycled), "Loading" with animated dots, a progress bar and the
-## current stage. Main drives it through start(), set_progress() and stop();
-## it animates whenever the main thread gets a frame (between load stages).
+## animation, cycled), a progress bar and the floor being loaded ("Floor 3",
+## "Floor 5 - Cavern Depths", "Tutorial"). It replaces the floor title card.
+## Main drives it through start(), set_progress() and stop(); it animates
+## whenever the main thread gets a frame (between load stages).
 ## Presentation only: no gameplay, input or generation effect.
 
 const HEAD := preload("res://assets/sprites/pokemon/Pikachu/Head-Anim.png")
@@ -17,8 +18,7 @@ const BAR_SIZE := Vector2(320, 8)
 
 var _frames: Array[AtlasTexture] = []
 var _head: TextureRect
-var _title: Label
-var _stage: Label
+var _caption: Label
 var _bar_fill: ColorRect
 var _target := 0.0
 var _shown := 0.0
@@ -58,8 +58,6 @@ func _ready() -> void:
 	_head.custom_minimum_size = Vector2(crop.size) * HEAD_SCALE
 	_head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(_head)
-	_title = _label(28, Color(1, 1, 1))
-	column.add_child(_title)
 	var bar := ColorRect.new()
 	bar.color = Color(1, 1, 1, 0.18)
 	bar.custom_minimum_size = BAR_SIZE
@@ -69,8 +67,8 @@ func _ready() -> void:
 	_bar_fill.color = Color(0.98, 0.84, 0.25)
 	_bar_fill.size = Vector2(0, BAR_SIZE.y)
 	bar.add_child(_bar_fill)
-	_stage = _label(16, Color(1, 1, 1, 0.65))
-	column.add_child(_stage)
+	_caption = _label(22, Color(1, 1, 1, 0.9))
+	column.add_child(_caption)
 	hide()
 	set_process(false)
 
@@ -85,20 +83,21 @@ func _label(font_size: int, color: Color) -> Label:
 	return label
 
 
-func start(stage: String = "Generating the dungeon") -> void:
+## Shows the screen with `caption` (the floor being loaded) under the bar.
+func start(caption: String) -> void:
 	_target = 0.0
 	_shown = 0.0
 	_started_msec = Time.get_ticks_msec()
-	_stage.text = stage
+	_caption.text = caption
 	show()
 	set_process(true)
 	_process(0.0)
 
 
-## Moves the bar toward `fraction` (0-1). A negative fraction nudges it a little
-## further within the current stage; an empty stage keeps the current text.
-func set_progress(stage: String, fraction: float) -> void:
-	if not stage.is_empty(): _stage.text = stage
+## Moves the bar toward `fraction` (0-1); a negative fraction nudges it a little
+## further within the current stage. `stage` names the load step for callers
+## and debugging; it is not displayed.
+func set_progress(_stage: String, fraction: float) -> void:
 	_target = clampf(fraction, _target, 1.0) if fraction >= 0.0 else minf(_target + 0.03, 0.95)
 	_process(0.0)
 
@@ -120,7 +119,6 @@ func progress() -> float:
 func _process(_delta: float) -> void:
 	var seconds := elapsed()
 	_head.texture = _frames[int(seconds / POSE_SECONDS) % POSES]
-	_title.text = "Loading" + ".".repeat(int(seconds / 0.35) % 4)
 	# Ease the bar toward its target; frames can be far apart while loading.
 	_shown = lerpf(_shown, _target, 0.5) if absf(_target - _shown) > 0.002 else _target
 	_bar_fill.size = Vector2(BAR_SIZE.x * _shown, BAR_SIZE.y)
