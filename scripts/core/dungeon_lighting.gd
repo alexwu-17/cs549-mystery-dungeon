@@ -9,6 +9,11 @@ extends Node
 @export var debug_switch_enabled: bool = true
 ## Cooler stand-in for preset D on winter floors (Main sets `winter` per floor).
 @export var winter_preset: DungeonLightingPreset = preload("res://config/lighting/winter_hd2d.tres")
+## Stand-ins for preset D by floor mood (DungeonRenderer.floor_moods).
+@export var morning_preset: DungeonLightingPreset = preload("res://config/lighting/morning_hd2d.tres")
+@export var golden_preset: DungeonLightingPreset = preload("res://config/lighting/golden_hd2d.tres")
+## The stand-in for preset D on this floor (winter or a mood), or null.
+var floor_preset: DungeonLightingPreset
 ## True on winter floors: preset D shows winter_preset instead (F4 cycling and
 ## the other presets are unchanged).
 var winter: bool = false
@@ -61,6 +66,7 @@ func apply_preset(index: int) -> void:
 
 ## The preset actually shown: winter_preset replaces D on winter floors.
 func active_preset() -> DungeonLightingPreset:
+	if selected_preset == 3 and floor_preset != null: return floor_preset
 	if winter and selected_preset == 3 and winter_preset != null: return winter_preset
 	return presets()[selected_preset]
 
@@ -71,6 +77,15 @@ func set_winter(value: bool) -> void:
 	if value == winter: return
 	var before := active_preset()
 	winter = value
+	if active_preset() != before: apply_preset(selected_preset)
+
+
+## Picks preset D's stand-in for a floor: winter, or a mood ("morning",
+## "golden"); anything else keeps preset D. Re-applies only when it changes.
+func set_floor_mood(mood: String, is_winter: bool) -> void:
+	var before := active_preset()
+	winter = is_winter
+	floor_preset = winter_preset if is_winter else {"morning": morning_preset, "golden": golden_preset}.get(mood, null)
 	if active_preset() != before: apply_preset(selected_preset)
 
 

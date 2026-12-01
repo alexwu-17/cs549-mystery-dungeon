@@ -18,6 +18,7 @@ var prime_ms := 0.0
 var budget: RefCounted
 var scheduled := false
 var _snowfall_enabled := false
+var _mood_particle_density := 0.0
 signal build_stopped
 
 
@@ -89,6 +90,8 @@ func prime() -> void:
 	# CanvasLayer visibility does not inherit Node3D visibility.
 	_snowfall_enabled = renderer.winter_snowfall_enabled
 	renderer.winter_snowfall_enabled = false
+	_mood_particle_density = renderer.mood_particle_density
+	renderer.mood_particle_density = 0.0
 	add_child(renderer)
 	var early: Variant = renderer._plan_structure(data, false, false)
 	if early != null:
@@ -140,6 +143,7 @@ func take(floor_index: int) -> Dictionary:
 	TestDungeonFactory.last_statistics = statistics
 	var result := {"data": data, "renderer": renderer}
 	renderer.winter_snowfall_enabled = _snowfall_enabled
+	renderer.mood_particle_density = _mood_particle_density
 	renderer = null
 	data = null
 	is_prepared = false
