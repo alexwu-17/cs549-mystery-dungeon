@@ -13,9 +13,19 @@ signal phase_finished
 var animation: Tween
 var generation: int = 0
 var disposed: bool = false
+## Animated loading screen shown on the black overlay while a floor loads.
+var loading: LoadingIndicator
+
+
+func _ready() -> void:
+	loading = LoadingIndicator.new()
+	add_child(loading)
+	# Above the black overlay, below the floor title.
+	move_child(loading, background.get_index() + 1)
 
 func cancel() -> void:
 	generation += 1
+	if is_instance_valid(loading): loading.stop()
 	if animation != null:
 		animation.kill()
 	phase_finished.emit()

@@ -49,6 +49,15 @@ var round_generation: int = 0
 var turn_rng := RandomNumberGenerator.new()
 var resolving_turn: bool = false
 var loading_floor: bool = false
+## Loading screen (Pikachu looking around, progress bar) while a floor is
+## generated. Headless runs (tests) load in one go unless forced.
+@export var animated_loading: bool = true
+## The loading screen stays up at least this long, so it never just flashes.
+@export_range(0.0, 5.0, 0.1) var loading_minimum_seconds: float = 0.8
+## Testing only: use the loading screen even in headless runs.
+var force_animated_loading: bool = false
+var _loading_screen_active: bool = false
+var _loading_animated: bool = false
 # Only the player/floor determines terrain fog; actors still refresh every action.
 var _fog_context: Array = []
 var floor_number: int = 1
@@ -159,6 +168,10 @@ func acknowledge_move() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _loading_screen_active and event.is_action_pressed("restart"):
+		# A restart mid-load would start a second load on top of this one.
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("restart") and not event.is_echo():
 		if not _request_starter_selection():
 			start_new_run()
@@ -213,6 +226,9 @@ func start_new_run() -> void:
 
 
 func _process(_delta: float) -> void:
+	# While the loading screen is up the floor is half built; it is hidden
+	# behind the screen anyway.
+	if _loading_screen_active: return
 	update_presentation()
 
 
@@ -299,8 +315,13 @@ func load_test_floor() -> void:
 			else: push_warning("No bridge T-junction found in 60 layouts; using the normal start.")
 		print("ELEVATION FLOOR: ", TestDungeonFactory.last_statistics, " | room heights=", dungeon.room_elevations, " | ramps=", dungeon.ramp_segments)
 
+	if _loading_animated: await _loading_progress("Building the dungeon", 0.2)
 	dungeon_renderer.floor_number = floor_number
-	if not dungeon_renderer.render_dungeon(dungeon, use_elevation_test or benchmark != null or GameModeConfig.is_arena(game_mode, floor_number)):
+	var preserve_terrain := use_elevation_test or benchmark != null or GameModeConfig.is_arena(game_mode, floor_number)
+	var rendered: bool
+	if _loading_animated: rendered = await dungeon_renderer.render_dungeon_staged(dungeon, preserve_terrain, _loading_progress)
+	else: rendered = dungeon_renderer.render_dungeon(dungeon, preserve_terrain)
+	if not rendered:
 		# Keep the existing introduction/input lock authoritative if visual structure
 		# cannot be validated even after the structure-only fallback.
 		push_error("Floor presentation blocked by unresolved environmental geometry.")
@@ -1091,7 +1112,8 @@ func _begin_floor_introduction(advancing: bool) -> void:
 		if token != transition_generation or floor_introduction.disposed:
 			return
 		floor_number += 1
-	load_test_floor()
+	if _use_animated_loading(): await _load_floor_with_screen(token)
+	else: load_test_floor()
 	if token != transition_generation or loading_floor:
 		return
 	if tutorial_mode:
@@ -1113,6 +1135,38 @@ func _begin_floor_introduction(advancing: bool) -> void:
 	player.transition_locked = false
 	if learned_move_pending != null:
 		show_move_learning()
+
+
+func _use_animated_loading() -> bool:
+	return force_animated_loading or (animated_loading and DisplayServer.get_name() != "headless")
+
+
+## Loads the floor behind the loading screen: the screen is drawn first, the
+## load pauses between stages so it animates, then it stays up for two more
+## frames (the GPU takes the new floor then) and at least loading_minimum_seconds.
+func _load_floor_with_screen(token: int) -> void:
+	var screen := floor_introduction.loading
+	floor_introduction.cover_immediately()
+	screen.start()
+	_loading_screen_active = true
+	_loading_animated = true
+	await get_tree().process_frame
+	if token == transition_generation:
+		await load_test_floor()
+	_loading_animated = false
+	if token == transition_generation and not loading_floor:
+		screen.set_progress("Ready", 1.0)
+		for i in range(2): await get_tree().process_frame
+		while token == transition_generation and screen.elapsed() < loading_minimum_seconds:
+			await get_tree().process_frame
+	screen.stop()
+	_loading_screen_active = false
+
+
+## One loading-screen step: show the stage, then give the screen a frame.
+func _loading_progress(stage: String, fraction: float) -> void:
+	floor_introduction.loading.set_progress(stage, fraction)
+	await get_tree().process_frame
 
 
 func _set_action_speed(speed: float) -> void:

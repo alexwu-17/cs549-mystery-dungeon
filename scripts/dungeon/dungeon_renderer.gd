@@ -286,7 +286,62 @@ func floor_season() -> OutOfBoundsFoliage.Season:
 	return OutOfBoundsFoliage.season_named(out_of_bounds_floor_seasons[posmod(floor_number - 1, out_of_bounds_floor_seasons.size())])
 
 
+## Set while Main's loading screen is up (see render_dungeon_staged); called
+## between stages as load_progress.call(stage_text, fraction) and awaited.
+var load_progress: Callable
+
+
 func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure_only: bool = false) -> bool:
+	var early: Variant = _render_structure(data, preserve_terrain, structure_only)
+	if early != null: return early
+	if cave_fill_active:
+		if not _render_cave_background(data): return false
+		if _render_out_of_bounds_terrain(data):
+			_render_stones(data)
+			var foliage := _foliage_for_floor()
+			if foliage != null:
+				foliage.populate(out_of_bounds_scenery, _foliage_seed(data), floor_season(), _foliage_settings())
+				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
+			_render_finish_out_of_bounds()
+	_render_finish()
+	return true
+
+
+## Same result as render_dungeon(), but pauses between stages (and between
+## foliage passes) through `progress`, awaited, so a loading screen can animate.
+## Used only by Main's floor loading; everything else renders in one go.
+func render_dungeon_staged(data: DungeonData, preserve_terrain: bool, progress: Callable) -> bool:
+	load_progress = progress
+	var early: Variant = _render_structure(data, preserve_terrain, false)
+	if early != null:
+		load_progress = Callable()
+		return early
+	await progress.call("Shaping the land", 0.45)
+	if cave_fill_active:
+		if not _render_cave_background(data):
+			load_progress = Callable()
+			return false
+		if _render_out_of_bounds_terrain(data):
+			await progress.call("Placing stones", 0.55)
+			_render_stones(data)
+			var foliage := _foliage_for_floor()
+			if foliage != null:
+				await progress.call("Growing trees and plants", 0.6)
+				foliage.load_progress = progress
+				await foliage.populate(out_of_bounds_scenery, _foliage_seed(data), floor_season(), _foliage_settings())
+				foliage.load_progress = Callable()
+				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
+			_render_finish_out_of_bounds()
+	await progress.call("Finishing up", 0.92)
+	_render_finish()
+	load_progress = Callable()
+	return true
+
+
+## Dungeon geometry (tiles, walls, terraces, fill). Returns null to continue
+## with the scenery stages, or the final result when it already finished
+## (a validation failure, or the structure-only fallback render).
+func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only: bool) -> Variant:
 	_using_player_occlusion = false
 	_visibility_materials = TerrainVisibilityMaterial.new()
 	_occlusion_context.clear()
@@ -381,52 +436,85 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 			return false
 	elif terrain_fill_enabled:
 		create_terrain_fill(preserve_terrain)
-	if cave_fill_active:
-		var covered: Dictionary = {}
-		for record in geometry_plan.get("elements", []):
-			if record.purpose in [EnvironmentGeometryPlan.BOUNDARY, EnvironmentGeometryPlan.TERRACE]: covered[record.cell] = record
-		if not validated_geometry_active:
-			for cell in terrain_fill_cells:
-				# In a flat map all emitted legacy filler is solid lower backing.
-				covered[cell] = true
-		cave_background = CaveTerrainBackdrop.new()
-		cave_background.name = "CaveBackground"
-		add_child(cave_background)
-		cave_background.setup(data, covered, self)
-		geometry_diagnostics["cave_background"] = cave_background.diagnostics
-		if not cave_background.diagnostics.violations.is_empty():
-			push_error("Invalid bounded cave background: " + str(cave_background.diagnostics.violations))
-			return false
-		if geometry_diagnostics_enabled: print("CAVE BACKGROUND ", cave_background.diagnostics)
-		if out_of_bounds_scenery_enabled and cave_scenery_border_width > 0 and not cave_background.records.is_empty():
-			out_of_bounds_scenery = OutOfBoundsScenery.new()
-			out_of_bounds_scenery.name = "OutOfBoundsScenery"
-			add_child(out_of_bounds_scenery)
-			out_of_bounds_scenery.setup(data, cave_background, self)
-			if out_of_bounds_stones_enabled:
-				var stones := OutOfBoundsStones.new()
-				out_of_bounds_scenery.add_child(stones)
-				stones.populate(out_of_bounds_scenery, floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data), {
-					"density": out_of_bounds_stone_density, "size": out_of_bounds_stone_size, "lift": out_of_bounds_stone_lift,
-					"shade_spread": out_of_bounds_stone_shade_spread, "warmth_spread": out_of_bounds_stone_warmth_spread})
-				out_of_bounds_scenery.diagnostics["stones"] = stones.counts
-			var season := floor_season()
-			if out_of_bounds_foliage_enabled and season != OutOfBoundsFoliage.Season.NONE:
-				var foliage := OutOfBoundsFoliage.new()
-				out_of_bounds_scenery.add_child(foliage)
-				foliage.populate(out_of_bounds_scenery, floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data) + 77, season, {
-					"trees": out_of_bounds_tree_density, "bushes": out_of_bounds_bush_density, "plants": out_of_bounds_plant_density,
-					"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
-					"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
-					"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
-					"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height})
-				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
-			out_of_bounds_scenery.apply_shade(dim_material.albedo_color)
-			geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
+	return null
+
+
+## Cave rock backing around the layout (cave fill floors only). False on an
+## invalid backdrop.
+func _render_cave_background(data: DungeonData) -> bool:
+	var covered: Dictionary = {}
+	for record in geometry_plan.get("elements", []):
+		if record.purpose in [EnvironmentGeometryPlan.BOUNDARY, EnvironmentGeometryPlan.TERRACE]: covered[record.cell] = record
+	if not validated_geometry_active:
+		for cell in terrain_fill_cells:
+			# In a flat map all emitted legacy filler is solid lower backing.
+			covered[cell] = true
+	cave_background = CaveTerrainBackdrop.new()
+	cave_background.name = "CaveBackground"
+	add_child(cave_background)
+	cave_background.setup(data, covered, self)
+	geometry_diagnostics["cave_background"] = cave_background.diagnostics
+	if not cave_background.diagnostics.violations.is_empty():
+		push_error("Invalid bounded cave background: " + str(cave_background.diagnostics.violations))
+		return false
+	if geometry_diagnostics_enabled: print("CAVE BACKGROUND ", cave_background.diagnostics)
+	return true
+
+
+## The out-of-bounds terrain around the kept layout. False when this floor has
+## none (disabled, no border, or no cave backing records).
+func _render_out_of_bounds_terrain(data: DungeonData) -> bool:
+	if not (out_of_bounds_scenery_enabled and cave_scenery_border_width > 0 and not cave_background.records.is_empty()):
+		return false
+	out_of_bounds_scenery = OutOfBoundsScenery.new()
+	out_of_bounds_scenery.name = "OutOfBoundsScenery"
+	add_child(out_of_bounds_scenery)
+	out_of_bounds_scenery.setup(data, cave_background, self)
+	return true
+
+
+func _render_stones(data: DungeonData) -> void:
+	if out_of_bounds_stones_enabled:
+		var stones := OutOfBoundsStones.new()
+		out_of_bounds_scenery.add_child(stones)
+		stones.populate(out_of_bounds_scenery, floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data), {
+			"density": out_of_bounds_stone_density, "size": out_of_bounds_stone_size, "lift": out_of_bounds_stone_lift,
+			"shade_spread": out_of_bounds_stone_shade_spread, "warmth_spread": out_of_bounds_stone_warmth_spread})
+		out_of_bounds_scenery.diagnostics["stones"] = stones.counts
+
+
+## Creates this floor's (empty) foliage node, or returns null when the season
+## has none. The caller runs populate() with _foliage_seed/_foliage_settings.
+func _foliage_for_floor() -> OutOfBoundsFoliage:
+	var season := floor_season()
+	if not out_of_bounds_foliage_enabled or season == OutOfBoundsFoliage.Season.NONE: return null
+	var foliage := OutOfBoundsFoliage.new()
+	out_of_bounds_scenery.add_child(foliage)
+	return foliage
+
+
+func _foliage_settings() -> Dictionary:
+	return {
+		"trees": out_of_bounds_tree_density, "bushes": out_of_bounds_bush_density, "plants": out_of_bounds_plant_density,
+		"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
+		"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
+		"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
+		"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height}
+
+
+func _foliage_seed(data: DungeonData) -> int:
+	return floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data) + 77
+
+
+func _render_finish_out_of_bounds() -> void:
+	out_of_bounds_scenery.apply_shade(dim_material.albedo_color)
+	geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
+
+
+func _render_finish() -> void:
 	_update_snowfall()
 	_terrain_occlusion.setup(fog_visuals)
 	_visibility_materials.warm_up(self, fog_visuals)
-	return true
 
 
 func create_planned_element(record: Dictionary) -> void:
@@ -1107,6 +1195,9 @@ func grid_to_world(grid_position: Vector2i, elevation: int = 0) -> Vector3:
 
 func get_entity_world_position(grid_position: Vector2i) -> Vector3:
 	var world_position := grid_to_world(grid_position)
+	# Before the first floor exists (the first loading-screen frames), per-frame
+	# visuals may still ask; they are hidden behind the loading screen.
+	if dungeon_data == null: return world_position
 	world_position.y = dungeon_data.surface_elevation(grid_position) * ELEVATION_HEIGHT
 
 	# Characters/entities stand on the top surface of the floor,

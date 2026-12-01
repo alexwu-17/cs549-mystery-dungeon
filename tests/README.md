@@ -69,6 +69,7 @@ appearance, shadows, transparency, GPU readback or frame rates.
 | Bridge tiles on straight elevated corridors, broken-bridge ratio, walkway support omission | `validate_bridge_tiles`, `validate_environment_geometry`; normal-render inspection by the user |
 | Out-of-bounds stones (placement band, rim height, shared shading, tints, settings) | `validate_out_of_bounds_stones`; normal-render inspection by the user |
 | Out-of-bounds foliage (seasons per floor, meadow/snow paint, band, rim height, shade, determinism, settings) | `validate_out_of_bounds_foliage`; normal-render inspection by the user |
+| Loading screen (new run and stairs, staged load animates, forward-only progress, restart ignored mid-load, minimum time, same floor as the one-go render) | `validate_loading_screen`; normal-render inspection by the user |
 | Out-of-bounds plateau terrain, rock texture array, border/apron/filler ownership, lighting presets or HD-2D post-processing | `validate_out_of_bounds_scenery`, `validate_lighting_presets`, `validate_cave_scenery`, `validate_sunlight_atmosphere`; normal-render inspection by the user |
 | Terrain, generation, atmosphere or rendering | Relevant subsystem checks; full regression when shared data/rendering contracts change |
 

@@ -8,6 +8,12 @@ Read only the relevant sections of [docs/CODEX_HANDOFF.md](docs/CODEX_HANDOFF.md
 
 Prioritize working, maintainable, targeted changes. Do not add unrelated systems or runtime AI services. Assignment 6 features require user direction; do not assume unfinished roadmap proposals are implemented or newly requested.
 
+## Loading screen (2026-12-01)
+
+- Floor loads take seconds (the user timed ~5.7 s per floor change), during which the screen used to sit black and still. Now every floor load that goes through `Main._begin_floor_introduction()` (stairs, R restart, starter selection, tutorial) shows `LoadingIndicator` (`scripts/ui/loading_indicator.gd`, a child of `FloorIntroduction` between its black overlay and the title): Pikachu's Head animation (8 poses of `Head-Anim.png`, one crop for all, nearest-filtered at 5x) cycled every 0.11 s of real time, "Loading" with animated dots, a progress bar and the current stage.
+- `load_test_floor()` pauses only while `_loading_animated`: after generation, then `DungeonRenderer.render_dungeon_staged()` (same stages as `render_dungeon()`, which is now split into `_render_structure`, `_render_cave_background`, `_render_out_of_bounds_terrain`, `_render_stones`, foliage, `_render_finish*`), with `OutOfBoundsFoliage.populate()` pausing between its placement passes through `load_progress`. Each pause updates the screen and awaits one frame. After the load the screen stays up two more frames (GPU upload hidden behind it) and at least `Main.loading_minimum_seconds` (0.8). `render_dungeon()` and synchronous `load_test_floor()` calls behave exactly as before.
+- While the screen is up, R is ignored (it would start a second load) and `Main._process` skips `update_presentation()` (the floor is half built). `get_entity_world_position()` returns flat ground before any floor exists (first loading frames). Headless runs load in one go unless `Main.force_animated_loading`; `Main.animated_loading` turns the screen off. Owner check `validate_loading_screen` (forced on: new run and stairs, several frames, forward-only progress, restart ignored, minimum time, staged floor identical to the one-go render). Appearance checked in a private windowed render.
+
 ## Background and environment (merged from feature/spring-hd2d-background)
 
 - Quaternius nature pack (`assets/environment/foliage/`): Public Domain Dedication, confirmed by the user (2026-11-30). The team's own tree models and textures are used with their permission.

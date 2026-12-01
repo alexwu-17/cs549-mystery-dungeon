@@ -146,6 +146,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		if d < 2.5 or roll >= chance * meadow(x, z) or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
 		if roll >= chance * smoothstep(0.35, 0.8, ground_grass(scenery, x, z)): return
 		_place(scenery, set.trees, "trees", x, z, h, d))
+	await _loading_tick()
 	# Dead trees: loose stands where the meadow pattern is strong, loners in the
 	# open, away from the dungeon edge and water.
 	_scatter(scenery, 1.1, seed_value * 31 + 10, func(x: float, z: float, h: int, d: float) -> void:
@@ -154,6 +155,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		if d < 2.5 or roll >= chance or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
 		if _steep(scenery, x, z) > 0.35: return
 		_place(scenery, set.dead_trees, "dead_trees", x, z, h, d))
+	await _loading_tick()
 	# Pines: loose groves where the meadow pattern is strong (where the dead
 	# trees thin out), away from the dungeon edge and water.
 	if not set.pines.is_empty():
@@ -163,6 +165,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 			if d < 2.5 or roll >= chance or near_pond(x, z, 1.1) or _bank_cells.has(_cell(x, z)): return
 			if _steep(scenery, x, z) > 0.35: return
 			_place(scenery, set.pines, "pines", x, z, h, d))
+	await _loading_tick()
 	# Bushes: along the meadow edges and scattered in the open.
 	_scatter(scenery, 0.75, seed_value * 5 + 2, func(x: float, z: float, h: int, d: float) -> void:
 		var roll := _rand(h, 3)
@@ -173,6 +176,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		_place(scenery, set.bushes, "bushes", x, z, h, d))
 	# Near the dungeon the band has a few more plants (not flowers).
 	var near_boost := func(d: float) -> float: return 1.0 + 0.8 * (1.0 - smoothstep(1.0, 4.5, d))
+	await _loading_tick()
 	# Plants: dense on grass, some on bare gentle ground and near the dungeon.
 	if not set.plants.is_empty():
 		_scatter(scenery, 0.4, seed_value * 7 + 3, func(x: float, z: float, h: int, d: float) -> void:
@@ -194,6 +198,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 				var pd := scenery.map_distance(px, pz)
 				var pick: String = main_model if _rand(ph, 5) < 0.75 else set.plants[posmod(ph / 7, set.plants.size())]
 				if pd >= NEAR: _place(scenery, [pick], "plants", px, pz, ph, pd))
+	await _loading_tick()
 	# Flower patches: 3-7 of one color, in and beside the meadows.
 	if not set.flowers.is_empty():
 		_scatter(scenery, 0.9, seed_value * 19 + 7, func(x: float, z: float, h: int, d: float) -> void:
@@ -202,6 +207,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 			var chance: float = (0.024 + 0.145 * ground_grass(scenery, x, z)) * _settings.flowers
 			if roll >= chance: return
 			_flower_patch(scenery, set.flowers, x, z, h, 0.35, 3 + int(_rand(h, 10) * 5.0)))
+	await _loading_tick()
 	# Grass tufts on the painted meadow.
 	if not set.grass.is_empty():
 		var dry := Color(MEADOW_DRY.r / MEADOW_GREEN.r, MEADOW_DRY.g / MEADOW_GREEN.g, MEADOW_DRY.b / MEADOW_GREEN.b)
@@ -212,12 +218,14 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 			if roll >= chance * ground_grass(scenery, x, z): return
 			var fine := _sample(Vector2(z, x) * MACRO_SCALE * 4.3 + Vector2(0.37, 0.37)).g
 			_place(scenery, set.grass, "grass", x, z, h, d, Color.WHITE.lerp(dry, 0.5 * (1.0 - fine))))
+	await _loading_tick()
 	# Mossy rocks, mostly near the dungeon and at the foot of slopes.
 	if not set.rocks.is_empty():
 		_scatter(scenery, 0.7, seed_value * 23 + 8, func(x: float, z: float, h: int, d: float) -> void:
 			var chance := 0.014 + 0.065 * (1.0 - smoothstep(1.0, 4.5, d))
 			if d < 0.6 or _rand(h, 3) >= chance: return
 			_place(scenery, set.rocks, "rocks", x, z, h, d))
+	await _loading_tick()
 	# A few stumps, and fallen logs (plain and mossy) lying along the ground.
 	_scatter(scenery, 1.6, seed_value * 11 + 4, func(x: float, z: float, h: int, d: float) -> void:
 		if d < 1.0 or _rand(h, 3) >= 0.05 * _settings.wood or _steep(scenery, x, z) > 0.3: return
@@ -225,6 +233,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 	_scatter(scenery, 1.8, seed_value * 17 + 6, func(x: float, z: float, h: int, d: float) -> void:
 		if d < 1.5 or _rand(h, 3) >= 0.05 * _settings.wood or _steep(scenery, x, z) > 0.15: return
 		_place(scenery, set.logs, "logs", x, z, h, d))
+	await _loading_tick()
 	# Pond dressing: lilypads on the water, reeds, flowers and a willow on the shore.
 	for i in range(ponds.size() if season == Season.SUMMER_SPRING else 0):
 		var pond: Array = ponds[i]
@@ -262,6 +271,7 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, floor_season: Season
 		if _rand(ph, 8) < 0.7: _place(scenery, set.willows, "willows", w.x, w.y, ph + 3, scenery.map_distance(w.x, w.y))
 	for stream in streams: _dress_stream(scenery, set, stream, seed_value)
 	_build_water(scenery)
+	await _loading_tick()
 	for key: String in _buckets:
 		var entries: Array = _buckets[key]
 		var multimesh := MultiMesh.new()
@@ -414,6 +424,15 @@ func _water_node(st: SurfaceTool, node_name: String, color: Color) -> void:
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_materials.append([m, Color(color.r, color.g, color.b)])
 	add_child(water)
+
+
+## Set by DungeonRenderer while the loading screen is up; awaited between
+## placement passes so the screen can animate. Unset: no pauses.
+var load_progress: Callable
+
+
+func _loading_tick() -> void:
+	if load_progress.is_valid(): await load_progress.call("", -1.0)
 
 
 ## Snow cover of the pines' needles (DungeonRenderer "Winter trees"), live.
