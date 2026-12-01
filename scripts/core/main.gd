@@ -99,7 +99,7 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		player.gameplay_enabled = false
 		hud.hide()
-		# Variants inheriting the Demo scene (e.g. no_stunky_spawn.tscn) run as the selected gameplay.
+		# Variants inheriting the Demo scene (e.g. no_enemies_spawn.tscn) run as the selected gameplay.
 		Engine.set_meta(DEMO_GAMEPLAY_META, scene_file_path)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/ui/demo_start.tscn")
 		return
@@ -378,7 +378,7 @@ func spawn_test_enemies() -> void:
 		enemy.free()
 	enemies.clear()
 
-	# Regular enemies can be switched off for testing scenes (no_stunky_spawn.tscn);
+	# Regular enemies can be switched off for testing scenes (no_enemies_spawn.tscn);
 	# the tutorial always spawns its Bidoof.
 	if regular_enemies_enabled or tutorial_mode:
 		for spawn_position: Vector2i in dungeon.enemy_spawns:

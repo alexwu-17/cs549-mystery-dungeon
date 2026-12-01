@@ -60,15 +60,15 @@ Prioritize working, maintainable, targeted changes. Do not add unrelated systems
 
 ### Winter floor test scene (2026-11-30)
 
-- `scenes/main/winter_floor_test.tscn` inherits `no_stunky_spawn.tscn` with `Main.test_start_floor = 2`: fresh runs (including R restarts) start on Floor 2, the winter floor, with no regular enemies. Runs through the starter menu like the other Demo variants. Testing only; production default 1. Checked headlessly (floor 2, winter season and lighting, 0 enemies).
+- `scenes/main/winter_floor_test.tscn` inherits `no_enemies_spawn.tscn` with `Main.test_start_floor = 3`: fresh runs (including R restarts) start on Floor 3, the first winter floor, with no regular enemies. Runs through the starter menu like the other Demo variants. Testing only; production default 1. Checked headlessly (floor 2, winter season and lighting, 0 enemies).
 
 ### T-junction test scene (2026-11-24)
 
-- `scenes/main/T-junction.tscn` inherits `no_stunky_spawn.tscn` with `Main.test_start_on_bridge_junction = true`: exploration floors regenerate (up to 60 layouts, generator RNG only) until one has a bridge T-junction, and the player starts on it (`Main._bridge_junction()`; warning and normal start if none). Runs through the starter menu like the other Demo variants. Testing only; production defaults false.
+- `scenes/main/T-junction.tscn` inherits `no_enemies_spawn.tscn` with `Main.test_start_on_bridge_junction = true`: exploration floors regenerate (up to 60 layouts, generator RNG only) until one has a bridge T-junction, and the player starts on it (`Main._bridge_junction()`; warning and normal start if none). Runs through the starter menu like the other Demo variants. Testing only; production defaults false.
 
-### Testing scene without Stunky (2026-11-23)
+### Testing scene without enemies (2026-11-23; renamed 2026-12-01)
 
-- `scenes/main/no_stunky_spawn.tscn` inherits `demo_main.tscn` with `Main.regular_enemies_enabled = false` and `enemy_respawn_enabled = false`: no regular enemies on any floor, the Floor 3 boss stays. Spawn tiles are still generated, so layouts and generation RNG match the Demo. Running it directly redirects to the starter menu like the Demo; Main stores its `scene_file_path` in Engine meta `demo_gameplay_scene`, which `demo_start.gd` instantiates instead of `demo_main.tscn`. Checked headlessly (variant 0 enemies, default Demo 3); starter_selection, repopulation, modes, music PASS.
+- Renamed from `no_stunky_spawn.tscn` (now that several enemy species spawn); the scene keeps its uid, so scenes inheriting it are unaffected. `scenes/main/no_enemies_spawn.tscn` inherits `demo_main.tscn` with `Main.regular_enemies_enabled = false` and `enemy_respawn_enabled = false`: no regular enemies on any floor, the Floor 3 boss stays. Spawn tiles are still generated, so layouts and generation RNG match the Demo. Running it directly redirects to the starter menu like the Demo; Main stores its `scene_file_path` in Engine meta `demo_gameplay_scene`, which `demo_start.gd` instantiates instead of `demo_main.tscn`. Checked headlessly (variant 0 enemies, default Demo 3); starter_selection, repopulation, modes, music PASS.
 
 ### Out-of-bounds terrain follows the layout outline (2026-11-23)
 

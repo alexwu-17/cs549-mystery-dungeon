@@ -163,7 +163,7 @@ func start_starter(index: int) -> void:
 		portrait.set_walking(false)
 	$MenuMusic.stop()
 	$MenuMusic.stream = null
-	# A Demo variant run directly from the editor (e.g. no_stunky_spawn.tscn) names
+	# A Demo variant run directly from the editor (e.g. no_enemies_spawn.tscn) names
 	# itself before redirecting here; otherwise the standard Demo starts.
 	var requested := str(Engine.get_meta(&"demo_gameplay_scene", ""))
 	var scene: PackedScene = load(requested) if requested != "" else GAMEPLAY
