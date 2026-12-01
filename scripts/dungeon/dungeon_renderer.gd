@@ -196,6 +196,15 @@ var open_field_environment_active := false
 	set(value):
 		winter_snowfall_opacity = value
 		_update_snowfall()
+@export_subgroup("Floor moods")
+## Mood per floor, like the seasons: "morning" (bright morning light and drifting
+## pollen), "golden" (golden-hour light, fireflies) or "" (none). Floors past the end of the list repeat it.
+@export var floor_moods: PackedStringArray = PackedStringArray(["morning", "golden", "", "", "", ""])
+## Pollen and firefly amount (0 = none).
+@export_range(0.0, 3.0, 0.05) var mood_particle_density: float = 1.0:
+	set(value):
+		mood_particle_density = value
+		_update_mood_effects()
 @export_subgroup("Frozen ponds")
 ## These apply live: changing them in the running game's remote Inspector
 ## updates the ice of the current floor at once.
@@ -220,6 +229,9 @@ var open_field_environment_active := false
 var floor_number: int = 1
 ## Screen snowfall on winter floors (created on the first one).
 var snowfall: Snowfall
+## Pollen or fireflies over "morning"/"golden" floors (created on the first one).
+var mood_particles: Snowfall
+const SUMMER_MOTES_SHADER := preload("res://shaders/summer_motes.gdshader")
 var cave_background: CaveTerrainBackdrop
 var out_of_bounds_scenery: OutOfBoundsScenery
 var cave_fill_active: bool = false
@@ -260,6 +272,26 @@ static func layout_cells(data: DungeonData, margin: int = 1) -> Dictionary:
 func kept_cells_for(data: DungeonData) -> Dictionary:
 	if data == dungeon_data and not terrain_kept.is_empty(): return terrain_kept
 	return layout_cells(data, out_of_bounds_layout_margin)
+
+
+## This floor's mood (floor_moods, repeating).
+func floor_mood() -> String:
+	if floor_moods.is_empty(): return ""
+	return floor_moods[posmod(floor_number - 1, floor_moods.size())].strip_edges().to_lower()
+
+
+## Shows pollen (morning) or fireflies (golden) over the current floor.
+func _update_mood_effects() -> void:
+	if not is_inside_tree(): return
+	var mood := floor_mood() if is_instance_valid(out_of_bounds_scenery) else ""
+	var show := mood in ["morning", "golden"] and mood_particle_density > 0.0
+	if not is_instance_valid(mood_particles):
+		if not show: return
+		mood_particles = Snowfall.new()
+		mood_particles.set_overlay_shader(SUMMER_MOTES_SHADER, "MoodParticles")
+		add_child(mood_particles)
+	mood_particles.visible = show
+	mood_particles.apply({"mode": 1 if mood == "golden" else 0, "density": mood_particle_density})
 
 
 ## Shows the snowfall on winter floors (when enabled) and pushes its settings.
@@ -574,6 +606,7 @@ func _render_finish_out_of_bounds() -> void:
 
 func _render_finish() -> void:
 	_update_snowfall()
+	_update_mood_effects()
 	await _terrain_occlusion.setup(fog_visuals, background_build)
 	if background_build != null and background_build.cancelled: return
 	# Pipeline warmup draws proxies under the active camera. Keep it behind the
@@ -586,6 +619,7 @@ func activate_prepared_floor() -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	show()
 	_update_snowfall()
+	_update_mood_effects()
 	_visibility_materials.warm_up(self, fog_visuals, pixel_environment_enabled, stair_stone_finish_enabled)
 
 
