@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DungeonLightingPreset" format=3]
+
+[ext_resource type="Script" uid="uid://bamyilxtqecw3" path="res://scripts/core/dungeon_lighting_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "D - Golden hour HD-2D"
+sun_rotation_degrees = Vector3(-36, -50, 0)
+sun_color = Color(1, 0.8, 0.55, 1)
+sun_energy = 1.35
+sun_angular_distance = 0.75
+ambient_color = Color(0.78, 0.68, 0.7, 1)
+ambient_energy = 0.46
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.12
+fog_light_color = Color(0.96, 0.76, 0.56, 1)
+fog_density = 0.008
+far_blur_enabled = true
+adjustments_enabled = true
+adjustment_brightness = 1.06
+adjustment_contrast = 1.06
+adjustment_saturation = 1.14
+tonemap_mode = 2

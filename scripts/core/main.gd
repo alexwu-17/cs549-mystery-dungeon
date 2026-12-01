@@ -327,7 +327,7 @@ func load_test_floor() -> void:
 		push_error("Floor presentation blocked by unresolved environmental geometry.")
 		return
 	var lighting := get_node_or_null("LightingPresets") as DungeonLighting
-	if lighting != null: lighting.set_winter(dungeon_renderer.out_of_bounds_scenery != null and dungeon_renderer.floor_season() == OutOfBoundsFoliage.Season.WINTER)
+	if lighting != null: lighting.set_floor_mood(dungeon_renderer.floor_mood(), dungeon_renderer.out_of_bounds_scenery != null and dungeon_renderer.floor_season() == OutOfBoundsFoliage.Season.WINTER)
 	spawn_test_enemies()
 
 	player.setup(

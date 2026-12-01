@@ -165,6 +165,18 @@ var terrain_fill_cells: Dictionary = {}
 	set(value):
 		winter_snowfall_opacity = value
 		_update_snowfall()
+@export_subgroup("Floor moods")
+## Mood per floor, like the seasons: "morning" (bright morning light and drifting
+## pollen), "golden" (golden-hour light, lit wall torches in rooms, fireflies)
+## or "" (none). Floors past the end of the list repeat it.
+@export var floor_moods: PackedStringArray = PackedStringArray(["morning", "golden", "", "", "", ""])
+## Pollen and firefly amount (0 = none).
+@export_range(0.0, 3.0, 0.05) var mood_particle_density: float = 1.0:
+	set(value):
+		mood_particle_density = value
+		_update_mood_effects()
+## Wall torches on "golden" floors. New floors only.
+@export var mood_wall_torches: bool = true
 @export_subgroup("Frozen ponds")
 ## These apply live: changing them in the running game's remote Inspector
 ## updates the ice of the current floor at once.
@@ -189,6 +201,10 @@ var terrain_fill_cells: Dictionary = {}
 var floor_number: int = 1
 ## Screen snowfall on winter floors (created on the first one).
 var snowfall: Snowfall
+## Pollen or fireflies over "morning"/"golden" floors (created on the first one).
+var mood_particles: Snowfall
+const SUMMER_MOTES_SHADER := preload("res://shaders/summer_motes.gdshader")
+var wall_torches: WallTorches
 var cave_background: CaveTerrainBackdrop
 var out_of_bounds_scenery: OutOfBoundsScenery
 var cave_fill_active: bool = false
@@ -256,6 +272,26 @@ func kept_cells_for(data: DungeonData) -> Dictionary:
 
 
 ## Shows the snowfall on winter floors (when enabled) and pushes its settings.
+## This floor's mood (floor_moods, repeating).
+func floor_mood() -> String:
+	if floor_moods.is_empty(): return ""
+	return floor_moods[posmod(floor_number - 1, floor_moods.size())].strip_edges().to_lower()
+
+
+## Shows pollen (morning) or fireflies (golden) over the current floor.
+func _update_mood_effects() -> void:
+	if not is_inside_tree(): return
+	var mood := floor_mood() if is_instance_valid(out_of_bounds_scenery) else ""
+	var show := mood in ["morning", "golden"] and mood_particle_density > 0.0
+	if not is_instance_valid(mood_particles):
+		if not show: return
+		mood_particles = Snowfall.new()
+		mood_particles.set_overlay_shader(SUMMER_MOTES_SHADER, "MoodParticles")
+		add_child(mood_particles)
+	mood_particles.visible = show
+	mood_particles.apply({"mode": 1 if mood == "golden" else 0, "density": mood_particle_density})
+
+
 func _update_snowfall() -> void:
 	if not is_inside_tree(): return
 	var show := winter_snowfall_enabled and is_instance_valid(out_of_bounds_scenery) and floor_season() == OutOfBoundsFoliage.Season.WINTER
@@ -303,7 +339,7 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 				foliage.populate(out_of_bounds_scenery, _foliage_seed(data), floor_season(), _foliage_settings())
 				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
 			_render_finish_out_of_bounds()
-	_render_finish()
+	_render_finish(data, preserve_terrain)
 	return true
 
 
@@ -333,7 +369,7 @@ func render_dungeon_staged(data: DungeonData, preserve_terrain: bool, progress: 
 				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
 			_render_finish_out_of_bounds()
 	await progress.call("Finishing up", 0.92)
-	_render_finish()
+	_render_finish(data, preserve_terrain)
 	load_progress = Callable()
 	return true
 
@@ -511,8 +547,14 @@ func _render_finish_out_of_bounds() -> void:
 	geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
 
 
-func _render_finish() -> void:
+func _render_finish(data: DungeonData, preserve_terrain: bool) -> void:
 	_update_snowfall()
+	_update_mood_effects()
+	wall_torches = null
+	if mood_wall_torches and floor_mood() == "golden" and not preserve_terrain:
+		wall_torches = WallTorches.new()
+		add_child(wall_torches)
+		wall_torches.build(self, data)
 	_terrain_occlusion.setup(fog_visuals)
 	_visibility_materials.warm_up(self, fog_visuals)
 
@@ -1045,6 +1087,7 @@ func apply_fog(reference_elevation: int = 0) -> void:
 			_apply_rounded_wall(visual)
 	if is_instance_valid(cave_background):
 		cave_background.apply_fog(dungeon_data, reference_elevation, dim_material.albedo_color, other_elevation_material.albedo_color)
+	if is_instance_valid(wall_torches): wall_torches.update_fog(dungeon_data)
 	if is_instance_valid(out_of_bounds_scenery):
 		out_of_bounds_scenery.apply_shade(dim_material.albedo_color if reference_elevation == 0 else other_elevation_material.albedo_color)
 

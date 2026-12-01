@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DungeonLightingPreset" format=3]
+
+[ext_resource type="Script" uid="uid://bamyilxtqecw3" path="res://scripts/core/dungeon_lighting_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "D - Morning HD-2D"
+sun_rotation_degrees = Vector3(-56, -32, 0)
+sun_color = Color(1, 0.98, 0.92, 1)
+sun_energy = 1.12
+sun_angular_distance = 0.75
+ambient_color = Color(0.82, 0.9, 0.97, 1)
+ambient_energy = 0.4
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.32
+glow_bloom = 0.08
+fog_light_color = Color(0.84, 0.9, 0.96, 1)
+fog_density = 0.008
+far_blur_enabled = true
+adjustments_enabled = true
+adjustment_brightness = 1.04
+adjustment_contrast = 1.03
+adjustment_saturation = 1.1
+tonemap_mode = 2
