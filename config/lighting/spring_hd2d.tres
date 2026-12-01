@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DungeonLightingPreset" format=3 uid="uid://cide2lebxn5n6"]
+
+[ext_resource type="Script" uid="uid://bamyilxtqecw3" path="res://scripts/core/dungeon_lighting_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "D - Spring HD-2D"
+sun_color = Color(1, 0.96, 0.86, 1)
+sun_energy = 1.05
+sun_angular_distance = 0.75
+ambient_color = Color(0.8, 0.9, 0.8, 1)
+ambient_energy = 0.38
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.1
+fog_light_color = Color(0.8, 0.88, 0.76, 1)
+fog_density = 0.008
+far_blur_enabled = true
+adjustments_enabled = true
+adjustment_brightness = 1.02
+adjustment_contrast = 1.04
+adjustment_saturation = 1.12
+tonemap_mode = 2

@@ -1,7 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=3 format=3 uid="uid://xbgjal8o4avi"]
 
-[ext_resource type="Script" path="res://scripts/ui/demo_start.gd" id="1"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/character_select_menu.ogg" id="2_music"]
+[ext_resource type="Script" uid="uid://bbxfebqol8a8w" path="res://scripts/ui/demo_start.gd" id="1"]
+[ext_resource type="AudioStream" uid="uid://c5t1xmlucmcfa" path="res://assets/audio/music/character_select_menu.ogg" id="2_music"]
 
 [node name="DemoStart" type="Control"]
 layout_mode = 3
@@ -14,7 +14,6 @@ script = ExtResource("1")
 menu_music = ExtResource("2_music")
 
 [node name="MenuMusic" type="AudioStreamPlayer" parent="."]
-bus = &"Master"
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1

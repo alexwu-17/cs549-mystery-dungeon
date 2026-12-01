@@ -6,6 +6,10 @@ const FLOOR_WALL: Mesh = preload("res://assets/environment/modular_dungeon/floor
 const CORNER: Mesh = preload("res://assets/environment/modular_dungeon/floor_corner.obj")
 const WALL: Mesh = preload("res://assets/environment/modular_dungeon/wall.obj")
 const RAMP: Mesh = preload("res://assets/environment/modular_dungeon/up_stairs.obj")
+## Wooden bridge tile (deck plus four railing posts and two rails), same 2-unit source grid.
+const BRIDGE: Mesh = preload("res://assets/environment/bridge/bridge.obj")
+## Same deck with a sagging rail and a loose plank; walks exactly like BRIDGE.
+const BRIDGE_BROKEN: Mesh = preload("res://assets/environment/bridge/bridge_broken.obj")
 const SOURCE_SCALE: float = 0.5
 const FLOOR_TOP: float = 0.217668
 const FLOOR_COLOR: Color = Color("#C5BA9C")
@@ -115,3 +119,39 @@ static func ramp_clearance_height(tile_count: int) -> float:
 			var height := (vertex.y-bounds.position.y)/bounds.size.y
 			_ramp_clearance_fraction = maxf(_ramp_clearance_fraction,height-along)
 	return _ramp_clearance_fraction * DungeonData.ELEVATION_HEIGHT / tile_count
+
+
+static var _bridge_decks: Dictionary = {}
+## Surface index of a bridge model's deck: the only part reaching below the deck top.
+static func bridge_deck_surface(mesh: Mesh = BRIDGE) -> int:
+	return int(_bridge_deck(mesh).x)
+
+
+## Source-space height of a bridge model's walking surface.
+static func bridge_deck_top(mesh: Mesh = BRIDGE) -> float:
+	return _bridge_deck(mesh).y
+
+
+static func _bridge_deck(mesh: Mesh) -> Vector2:
+	var key := mesh.get_instance_id()
+	if not _bridge_decks.has(key):
+		var lowest := 0
+		for index in range(mesh.get_surface_count()):
+			if surface_bounds(mesh, index).position.y < surface_bounds(mesh, lowest).position.y: lowest = index
+		_bridge_decks[key] = Vector2(lowest, surface_bounds(mesh, lowest).end.y)
+	return _bridge_decks[key]
+
+
+## A railing post surface of the bridge model (tall and narrow).
+static func bridge_post_surface(mesh: Mesh = BRIDGE) -> int:
+	for index in range(mesh.get_surface_count()):
+		var bounds := surface_bounds(mesh, index)
+		if bounds.size.y > 0.9 and bounds.size.x < 0.3 and bounds.size.z < 0.3: return index
+	return 0
+
+
+static func surface_bounds(mesh: Mesh, index: int) -> AABB:
+	var vertices: PackedVector3Array = mesh.surface_get_arrays(index)[Mesh.ARRAY_VERTEX]
+	var bounds := AABB(vertices[0], Vector3.ZERO)
+	for vertex in vertices: bounds = bounds.expand(vertex)
+	return bounds

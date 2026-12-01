@@ -31,6 +31,18 @@ var other_elevation_material: StandardMaterial3D
 @export_range(0, 8) var terrain_fill_margin: int = 3
 @export var upper_elevation_open_platforms: bool = true
 @export_range(0.0, 3.0, 0.05) var upper_corridor_support_height: float = 1.0
+## Straight elevated corridor tiles become wooden bridge tiles with railings and
+## no stone support below (validated geometry only).
+@export var upper_corridor_bridges_enabled: bool = true
+## Share of bridge tiles drawn with the broken model (sagging rail, loose plank).
+## Chosen per tile from coordinates and the floor's visual seed, not gameplay RNG.
+@export_range(0.0, 1.0, 0.01) var upper_corridor_broken_bridge_ratio: float = 0.09
+## Bridge decks are built from individual planks instead of the model's flat slab.
+@export var bridge_planks_enabled: bool = true
+@export_range(3, 12) var bridge_plank_count: int = 7
+## Share of planks drawn old (greyer, slightly sunk) and broken (snapped, with a gap).
+@export_range(0.0, 1.0, 0.01) var bridge_old_plank_ratio: float = 0.2
+@export_range(0.0, 1.0, 0.01) var bridge_broken_plank_ratio: float = 0.1
 @export var upper_terrain_mode: UpperTerrainVisuals.Mode = UpperTerrainVisuals.Mode.TERRACES
 @export_range(0, 8) var upper_filler_max_distance: int = 3
 @export_range(1, 3) var terrace_band_width: int = 1
@@ -54,8 +66,135 @@ var terrain_fill_cells: Dictionary = {}
 @export var cave_continuous_ground_enabled: bool = true
 @export var cave_stone_mapping_enabled: bool = true
 @export var cave_weathered_edges_enabled: bool = true
+@export_group("Out-of-bounds scenery")
+## Plateau terrain beyond the logical map (west, north and east). While enabled it
+## replaces the flat border ground, apron and out-of-map filler on those sides.
+@export var out_of_bounds_scenery_enabled: bool = true
+## Tiles the terrain reaches beyond the map edge.
+@export_range(4, 48, 1) var out_of_bounds_extent: int = 22
+## How far below the map floor the lowland lies, in world units (one floor elevation is 3.0).
+@export_range(0.0, 10.0, 0.05) var out_of_bounds_lowland_depth: float = 2.4
+## Tiles over which the ground drops from the map edge to the lowland.
+@export_range(0.1, 6.0, 0.05) var out_of_bounds_rim_width: float = 0.6
+## Height of the lowland mountains above the lowland floor.
+@export_range(0.0, 10.0, 0.05) var out_of_bounds_mountain_height: float = 2.8
+## Tiles from the map edge until the mountains reach full height.
+@export_range(0.1, 20.0, 0.1) var out_of_bounds_rise_distance: float = 1.6
+## Typical width of one mountain, in tiles.
+@export_range(1.0, 60.0, 0.1) var out_of_bounds_feature_size: float = 5.6
+## Detail of smaller bumps on the larger forms (fractal gain).
+@export_range(0.0, 1.0, 0.05) var out_of_bounds_roughness: float = 0.45
+## Tiles over which heights return to the ground before the southern map edge.
+@export_range(0.5, 30.0, 0.5) var out_of_bounds_south_fade: float = 10.0
+## Share of the border fog palette lifted toward white for the sky-lit terrain.
+@export_range(0.0, 1.0, 0.05) var out_of_bounds_shade_lift: float = 0.45
+## Terrain shadows define the ridges seen from above.
+@export var out_of_bounds_cast_shadows: bool = true
+## Tiles of cave rock kept beyond the walkable outline before the terrain takes over.
+@export_range(0, 3) var out_of_bounds_layout_margin: int = 1
+## Width in tiles of the flat terrain ledge along the layout before the rim drops.
+@export var out_of_bounds_ledge_width: float = 0.0
+## Boulders and rubble on the out-of-bounds terrain (rendering only).
+@export var out_of_bounds_stones_enabled: bool = true
+## Multiplies how many boulders appear (rubble follows the boulders).
+@export_range(0.0, 3.0, 0.05) var out_of_bounds_stone_density: float = 1.0
+## Multiplies boulder and rubble size.
+@export_range(0.25, 3.0, 0.05) var out_of_bounds_stone_size: float = 1.0
+## How much lighter than the ground stones are on average (0 = same shade).
+@export_range(-0.3, 0.5, 0.01) var out_of_bounds_stone_lift: float = 0.06
+## Range of per-stone brightness around that average.
+@export_range(0.0, 0.8, 0.01) var out_of_bounds_stone_shade_spread: float = 0.28
+## Range of per-stone warm (brownish) to cool (bluish) shift.
+@export_range(0.0, 0.3, 0.01) var out_of_bounds_stone_warmth_spread: float = 0.07
+## Trees, bushes, plants, flowers, grass tufts and logs on the out-of-bounds
+## terrain, by season (rendering only).
+@export var out_of_bounds_foliage_enabled: bool = true
+## Season per floor: "summer", "winter" or "none" (no foliage, bare rock).
+## Floors past the end of the list repeat it from the start.
+@export var out_of_bounds_floor_seasons: PackedStringArray = PackedStringArray(["summer", "summer", "winter", "winter", "none", "none"])
+## Density multipliers per kind of foliage (0 removes that kind).
+@export_range(0.0, 3.0, 0.05) var out_of_bounds_tree_density: float = 1.0
+@export_range(0.0, 3.0, 0.05) var out_of_bounds_bush_density: float = 1.0
+@export_range(0.0, 3.0, 0.05) var out_of_bounds_plant_density: float = 1.0
+@export_range(0.0, 3.0, 0.05) var out_of_bounds_flower_density: float = 1.0
+@export_range(0.0, 1.25, 0.05) var out_of_bounds_grass_density: float = 1.0
+## Stumps and fallen logs.
+@export_range(0.0, 3.0, 0.05) var out_of_bounds_wood_density: float = 1.0
+## Strength of the green meadow paint on summer ground (0 = bare rock).
+@export_range(0.0, 1.0, 0.05) var out_of_bounds_meadow_amount: float = 1.0
+## Strength of the snow on winter ground and stone tops.
+@export_range(0.0, 1.0, 0.05) var out_of_bounds_snow_amount: float = 0.85
+@export_subgroup("Winter trees")
+## Height range of the winter trees (dead trees and pines), in tiles. Each tree
+## gets a height spread evenly in this range; near the dungeon edge, trees that
+## would have to be shrunk below the minimum are left out. Applies to newly
+## generated floors.
+@export_range(0.5, 8.0, 0.1) var winter_tree_min_height: float = 2.0
+@export_range(0.5, 8.0, 0.1) var winter_tree_max_height: float = 3.5
+## Share of the pines' needle sprigs covered by snow (0 green, 1 all facing up).
+## Applies live, like the frozen-pond settings.
+@export_range(0.0, 1.0, 0.05) var winter_pine_snow_cover: float = 0.8:
+	set(value):
+		winter_pine_snow_cover = value
+		if not is_instance_valid(out_of_bounds_scenery): return
+		for child in out_of_bounds_scenery.get_children():
+			if child is OutOfBoundsFoliage: child.apply_pine_snow(value)
+@export_subgroup("Winter snowfall")
+## Light falling snow over the screen on winter floors (live).
+@export var winter_snowfall_enabled: bool = true:
+	set(value):
+		winter_snowfall_enabled = value
+		_update_snowfall()
+## Multiplies how many flakes fall (1 is about as many as Stardew Valley's petals).
+@export_range(0.0, 3.0, 0.05) var winter_snowfall_density: float = 1.0:
+	set(value):
+		winter_snowfall_density = value
+		_update_snowfall()
+## Multiplies how fast the flakes fall.
+@export_range(0.1, 3.0, 0.05) var winter_snowfall_speed: float = 2.0:
+	set(value):
+		winter_snowfall_speed = value
+		_update_snowfall()
+## Multiplies flake size.
+@export_range(0.25, 3.0, 0.05) var winter_snowfall_size: float = 1.0:
+	set(value):
+		winter_snowfall_size = value
+		_update_snowfall()
+## Flake opacity.
+@export_range(0.0, 1.0, 0.05) var winter_snowfall_opacity: float = 0.8:
+	set(value):
+		winter_snowfall_opacity = value
+		_update_snowfall()
+@export_subgroup("Frozen ponds")
+## These apply live: changing them in the running game's remote Inspector
+## updates the ice of the current floor at once.
+## Base color of the clear ice.
+@export var frozen_pond_ice_color: Color = Color(0.36, 0.51, 0.61):
+	set(value):
+		frozen_pond_ice_color = value
+		_update_frozen_pond_ice()
+## Share of the ice covered by white frost patches (0 clear, 1 all).
+@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_amount: float = 0.3:
+	set(value):
+		frozen_pond_frost_amount = value
+		_update_frozen_pond_ice()
+## How white the frost patches get.
+@export_range(0.0, 1.0, 0.05) var frozen_pond_frost_strength: float = 0.2:
+	set(value):
+		frozen_pond_frost_strength = value
+		_update_frozen_pond_ice()
+@export_subgroup("")
+@export_group("")
+## Floor being rendered (set by Main before render_dungeon); picks the season.
+var floor_number: int = 1
+## Screen snowfall on winter floors (created on the first one).
+var snowfall: Snowfall
 var cave_background: CaveTerrainBackdrop
+var out_of_bounds_scenery: OutOfBoundsScenery
 var cave_fill_active: bool = false
+## Map cells the dungeon layout keeps (see layout_cells); the out-of-bounds
+## terrain owns the rest north of the map's southern edge.
+var terrain_kept: Dictionary = {}
 var _occlusion_frame: int = -1
 var _occlusion_context: Array = []
 var _stone_variants: Dictionary = {}
@@ -63,7 +202,146 @@ var cave_rock_profiles: Dictionary = {}
 var _rock_meshes: Dictionary = {}
 
 
+## True while the out-of-bounds terrain owns the west, north and east surroundings.
+## Requires the cave background (it supplies the remaining south border).
+func out_of_bounds_owns_sides() -> bool:
+	return out_of_bounds_scenery_enabled and cave_scenery_border_width > 0 and cave_fill_active
+
+
+## Cells the layout does not keep, north of the map's southern edge, belong to the terrain then.
+func is_terrain_owned_cell(data: DungeonData, cell: Vector2i) -> bool:
+	return out_of_bounds_owns_sides() and cell.y < data.map_bounds.end.y and not kept_cells_for(data).has(cell)
+
+
+## Map cells that stay cave rock: within one tile of the walkable extent of their
+## row band (west/east) and no further north than one tile above the topmost
+## walkable tile of their column band, plus every row south of the layout. Where
+## no walkable tile lies further west, east or north, the cell belongs to the
+## out-of-bounds terrain. Read-only; gameplay data is unchanged.
+static func layout_cells(data: DungeonData, margin: int = 1) -> Dictionary:
+	var row_min: Dictionary = {}
+	var row_max: Dictionary = {}
+	var column_top: Dictionary = {}
+	var bottom := -(1 << 30)
+	for tile: Vector2i in data.tiles:
+		if not data.is_walkable(tile): continue
+		row_min[tile.y] = mini(int(row_min.get(tile.y, tile.x)), tile.x)
+		row_max[tile.y] = maxi(int(row_max.get(tile.y, tile.x)), tile.x)
+		column_top[tile.x] = mini(int(column_top.get(tile.x, tile.y)), tile.y)
+		bottom = maxi(bottom, tile.y)
+	var kept: Dictionary = {}
+	var bounds := data.map_bounds
+	for y in range(bounds.position.y, bounds.end.y):
+		var low := 1 << 30
+		var high := -(1 << 30)
+		for band in range(y - margin, y + margin + 1):
+			if row_min.has(band):
+				low = mini(low, row_min[band])
+				high = maxi(high, row_max[band])
+		for x in range(bounds.position.x, bounds.end.x):
+			if y > bottom + 1 or row_min.is_empty():
+				kept[Vector2i(x, y)] = true
+				continue
+			if x < low - margin or x > high + margin: continue
+			var top := 1 << 30
+			for band in range(x - margin, x + margin + 1):
+				if column_top.has(band): top = mini(top, column_top[band])
+			if y >= top - margin: kept[Vector2i(x, y)] = true
+	return kept
+
+
+func kept_cells_for(data: DungeonData) -> Dictionary:
+	if data == dungeon_data and not terrain_kept.is_empty(): return terrain_kept
+	return layout_cells(data, out_of_bounds_layout_margin)
+
+
+## Shows the snowfall on winter floors (when enabled) and pushes its settings.
+func _update_snowfall() -> void:
+	if not is_inside_tree(): return
+	var show := winter_snowfall_enabled and is_instance_valid(out_of_bounds_scenery) and floor_season() == OutOfBoundsFoliage.Season.WINTER
+	# render_dungeon frees the renderer's children each floor, snowfall included.
+	if not is_instance_valid(snowfall):
+		if not show: return
+		snowfall = Snowfall.new()
+		add_child(snowfall)
+	snowfall.visible = show
+	snowfall.apply({"density": winter_snowfall_density, "speed": winter_snowfall_speed, "size": winter_snowfall_size, "opacity": winter_snowfall_opacity})
+
+
+## Frozen-pond ice settings, as the foliage and ice shader take them.
+func frozen_pond_settings() -> Dictionary:
+	return {"ice_color": frozen_pond_ice_color, "frost_amount": frozen_pond_frost_amount, "frost_strength": frozen_pond_frost_strength}
+
+
+## Pushes the frozen-pond settings to the current floor's ice (live edits).
+func _update_frozen_pond_ice() -> void:
+	if not is_instance_valid(out_of_bounds_scenery): return
+	for child in out_of_bounds_scenery.get_children():
+		if child is OutOfBoundsFoliage: child.apply_ice(frozen_pond_settings())
+
+
+## Out-of-bounds season for floor_number (out_of_bounds_floor_seasons, repeating).
+func floor_season() -> OutOfBoundsFoliage.Season:
+	if out_of_bounds_floor_seasons.is_empty(): return OutOfBoundsFoliage.Season.NONE
+	return OutOfBoundsFoliage.season_named(out_of_bounds_floor_seasons[posmod(floor_number - 1, out_of_bounds_floor_seasons.size())])
+
+
+## Set while Main's loading screen is up (see render_dungeon_staged); called
+## between stages as load_progress.call(stage_text, fraction) and awaited.
+var load_progress: Callable
+
+
 func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure_only: bool = false) -> bool:
+	var early: Variant = _render_structure(data, preserve_terrain, structure_only)
+	if early != null: return early
+	if cave_fill_active:
+		if not _render_cave_background(data): return false
+		if _render_out_of_bounds_terrain(data):
+			_render_stones(data)
+			var foliage := _foliage_for_floor()
+			if foliage != null:
+				foliage.populate(out_of_bounds_scenery, _foliage_seed(data), floor_season(), _foliage_settings())
+				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
+			_render_finish_out_of_bounds()
+	_render_finish()
+	return true
+
+
+## Same result as render_dungeon(), but pauses between stages (and between
+## foliage passes) through `progress`, awaited, so a loading screen can animate.
+## Used only by Main's floor loading; everything else renders in one go.
+func render_dungeon_staged(data: DungeonData, preserve_terrain: bool, progress: Callable) -> bool:
+	load_progress = progress
+	var early: Variant = _render_structure(data, preserve_terrain, false)
+	if early != null:
+		load_progress = Callable()
+		return early
+	await progress.call("Shaping the land", 0.45)
+	if cave_fill_active:
+		if not _render_cave_background(data):
+			load_progress = Callable()
+			return false
+		if _render_out_of_bounds_terrain(data):
+			await progress.call("Placing stones", 0.55)
+			_render_stones(data)
+			var foliage := _foliage_for_floor()
+			if foliage != null:
+				await progress.call("Growing trees and plants", 0.6)
+				foliage.load_progress = progress
+				await foliage.populate(out_of_bounds_scenery, _foliage_seed(data), floor_season(), _foliage_settings())
+				foliage.load_progress = Callable()
+				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
+			_render_finish_out_of_bounds()
+	await progress.call("Finishing up", 0.92)
+	_render_finish()
+	load_progress = Callable()
+	return true
+
+
+## Dungeon geometry (tiles, walls, terraces, fill). Returns null to continue
+## with the scenery stages, or the final result when it already finished
+## (a validation failure, or the structure-only fallback render).
+func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only: bool) -> Variant:
 	_using_player_occlusion = false
 	_visibility_materials = TerrainVisibilityMaterial.new()
 	_occlusion_context.clear()
@@ -76,19 +354,28 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 	terrain_metrics.clear()
 	geometry_plan = {}
 	cave_background = null
+	out_of_bounds_scenery = null
 	geometry_diagnostics = {"active": false, "repairs": [], "unresolved": [], "fallback": structure_only}
 	validated_geometry_active = geometry_validation_enabled and terrain_fill_enabled and upper_elevation_open_platforms and upper_terrain_mode != UpperTerrainVisuals.Mode.UNLIMITED and not preserve_terrain and not data.legacy_ramp and data.room_elevations.has(1) and not data.room_elevations.has(-1)
 	var flat_ground := geometry_validation_enabled and terrain_fill_enabled and upper_elevation_open_platforms and upper_terrain_mode != UpperTerrainVisuals.Mode.UNLIMITED and not preserve_terrain and not data.legacy_ramp and not data.room_elevations.has(1) and not data.room_elevations.has(-1)
 	cave_fill_active = cave_fill_enabled and (validated_geometry_active or flat_ground) and data.map_bounds.has_area()
+	terrain_kept = layout_cells(data, out_of_bounds_layout_margin) if out_of_bounds_owns_sides() else {}
 	if validated_geometry_active:
 		var original := TerrainFillVisuals.layout(data, terrain_fill_margin)
 		var options := {"support_height": upper_corridor_support_height, "maximum": upper_filler_max_distance, "width": terrace_band_width,
-			"irregular": terrace_irregular_edges, "clearance": terrace_protected_clearance, "pitch": 35.0, "mode": upper_terrain_mode, "wall_scale": conventional_wall_height_scale, "cave_caps": cave_fill_active}
+			"irregular": terrace_irregular_edges, "clearance": terrace_protected_clearance, "pitch": 35.0, "mode": upper_terrain_mode, "wall_scale": conventional_wall_height_scale, "cave_caps": cave_fill_active, "bridges": upper_corridor_bridges_enabled}
 		var camera := get_viewport().get_camera_3d()
 		if camera != null and camera.get("pitch_degrees") != null: options.pitch = float(camera.get("pitch_degrees"))
 		geometry_plan = EnvironmentGeometryPlan.build(data, original, options, structure_only)
 		var checked := EnvironmentGeometryPlan.repair(geometry_plan, data, original)
 		geometry_plan = checked.plan
+		# Decorative boundary filler outside the map would stand above the lowered
+		# plateau terrain; drop it on the terrain-owned sides. Required structure
+		# (walls, foundations, supports) always lies inside the map.
+		var kept: Array = []
+		for element in geometry_plan.elements:
+			if not is_terrain_owned_cell(data, element.cell): kept.append(element)
+		geometry_plan.elements = kept
 		if cave_fill_active:
 			CaveTerrainBackdrop.refine_boundaries(data, geometry_plan.elements, floor_visual_seed, cave_ground_height_variation_enabled)
 		geometry_diagnostics.active = true
@@ -149,26 +436,85 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 			return false
 	elif terrain_fill_enabled:
 		create_terrain_fill(preserve_terrain)
-	if cave_fill_active:
-		var covered: Dictionary = {}
-		for record in geometry_plan.get("elements", []):
-			if record.purpose in [EnvironmentGeometryPlan.BOUNDARY, EnvironmentGeometryPlan.TERRACE]: covered[record.cell] = record
-		if not validated_geometry_active:
-			for cell in terrain_fill_cells:
-				# In a flat map all emitted legacy filler is solid lower backing.
-				covered[cell] = true
-		cave_background = CaveTerrainBackdrop.new()
-		cave_background.name = "CaveBackground"
-		add_child(cave_background)
-		cave_background.setup(data, covered, self)
-		geometry_diagnostics["cave_background"] = cave_background.diagnostics
-		if not cave_background.diagnostics.violations.is_empty():
-			push_error("Invalid bounded cave background: " + str(cave_background.diagnostics.violations))
-			return false
-		if geometry_diagnostics_enabled: print("CAVE BACKGROUND ", cave_background.diagnostics)
+	return null
+
+
+## Cave rock backing around the layout (cave fill floors only). False on an
+## invalid backdrop.
+func _render_cave_background(data: DungeonData) -> bool:
+	var covered: Dictionary = {}
+	for record in geometry_plan.get("elements", []):
+		if record.purpose in [EnvironmentGeometryPlan.BOUNDARY, EnvironmentGeometryPlan.TERRACE]: covered[record.cell] = record
+	if not validated_geometry_active:
+		for cell in terrain_fill_cells:
+			# In a flat map all emitted legacy filler is solid lower backing.
+			covered[cell] = true
+	cave_background = CaveTerrainBackdrop.new()
+	cave_background.name = "CaveBackground"
+	add_child(cave_background)
+	cave_background.setup(data, covered, self)
+	geometry_diagnostics["cave_background"] = cave_background.diagnostics
+	if not cave_background.diagnostics.violations.is_empty():
+		push_error("Invalid bounded cave background: " + str(cave_background.diagnostics.violations))
+		return false
+	if geometry_diagnostics_enabled: print("CAVE BACKGROUND ", cave_background.diagnostics)
+	return true
+
+
+## The out-of-bounds terrain around the kept layout. False when this floor has
+## none (disabled, no border, or no cave backing records).
+func _render_out_of_bounds_terrain(data: DungeonData) -> bool:
+	if not (out_of_bounds_scenery_enabled and cave_scenery_border_width > 0 and not cave_background.records.is_empty()):
+		return false
+	out_of_bounds_scenery = OutOfBoundsScenery.new()
+	out_of_bounds_scenery.name = "OutOfBoundsScenery"
+	add_child(out_of_bounds_scenery)
+	out_of_bounds_scenery.setup(data, cave_background, self)
+	return true
+
+
+func _render_stones(data: DungeonData) -> void:
+	if out_of_bounds_stones_enabled:
+		var stones := OutOfBoundsStones.new()
+		out_of_bounds_scenery.add_child(stones)
+		stones.populate(out_of_bounds_scenery, floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data), {
+			"density": out_of_bounds_stone_density, "size": out_of_bounds_stone_size, "lift": out_of_bounds_stone_lift,
+			"shade_spread": out_of_bounds_stone_shade_spread, "warmth_spread": out_of_bounds_stone_warmth_spread})
+		out_of_bounds_scenery.diagnostics["stones"] = stones.counts
+
+
+## Creates this floor's (empty) foliage node, or returns null when the season
+## has none. The caller runs populate() with _foliage_seed/_foliage_settings.
+func _foliage_for_floor() -> OutOfBoundsFoliage:
+	var season := floor_season()
+	if not out_of_bounds_foliage_enabled or season == OutOfBoundsFoliage.Season.NONE: return null
+	var foliage := OutOfBoundsFoliage.new()
+	out_of_bounds_scenery.add_child(foliage)
+	return foliage
+
+
+func _foliage_settings() -> Dictionary:
+	return {
+		"trees": out_of_bounds_tree_density, "bushes": out_of_bounds_bush_density, "plants": out_of_bounds_plant_density,
+		"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
+		"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
+		"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
+		"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height}
+
+
+func _foliage_seed(data: DungeonData) -> int:
+	return floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data) + 77
+
+
+func _render_finish_out_of_bounds() -> void:
+	out_of_bounds_scenery.apply_shade(dim_material.albedo_color)
+	geometry_diagnostics["out_of_bounds"] = out_of_bounds_scenery.diagnostics
+
+
+func _render_finish() -> void:
+	_update_snowfall()
 	_terrain_occlusion.setup(fog_visuals)
 	_visibility_materials.warm_up(self, fog_visuals)
-	return true
 
 
 func create_planned_element(record: Dictionary) -> void:
@@ -295,6 +641,8 @@ func create_terrain_fill(preserve_terrain: bool = false) -> void:
 	layout = UpperTerrainVisuals.prepare(dungeon_data, layout, mode, upper_filler_max_distance, terrace_band_width, terrace_irregular_edges, terrace_protected_clearance, pitch)
 	terrain_metrics = layout.metrics
 	terrain_fill_cells = layout.cells
+	for cell in terrain_fill_cells.keys():
+		if is_terrain_owned_cell(dungeon_data, cell): terrain_fill_cells.erase(cell)
 	var ground_rules: Dictionary = CaveTerrainBackdrop.ground_rules(dungeon_data, {}) if cave_fill_active else {}
 	var wall_top := TerrainFillVisuals.wall_top_offset(FLOOR_THICKNESS / 2.0)
 	for tile: Vector2i in terrain_fill_cells:
@@ -348,6 +696,15 @@ func create_platform_skirt(entry: Dictionary) -> void:
 
 
 func create_floor_tile(grid_position: Vector2i) -> void:
+	if validated_geometry_active and upper_corridor_bridges_enabled and EnvironmentGeometryPlan.bridge_tile(dungeon_data, grid_position):
+		create_bridge_tile(grid_position)
+		return
+	if validated_geometry_active and upper_corridor_bridges_enabled and EnvironmentGeometryPlan.bridge_corner_tile(dungeon_data, grid_position):
+		create_bridge_corner_tile(grid_position)
+		return
+	if validated_geometry_active and upper_corridor_bridges_enabled and EnvironmentGeometryPlan.bridge_platform_tile(dungeon_data, grid_position):
+		create_bridge_platform_tile(grid_position)
+		return
 	if is_open_upper_tile(grid_position):
 		var angle := 0.0
 		if upper_floor_quarter_turns_enabled and floor_variation_enabled and floor_quarter_turns_enabled and dungeon_data.get_tile(grid_position) in [DungeonData.TileType.FLOOR, DungeonData.TileType.CORRIDOR] and not dungeon_data.reserved_transitions.has(grid_position):
@@ -383,6 +740,152 @@ func create_floor_tile(grid_position: Vector2i) -> void:
 	if source == ModularDungeonVisuals.FLOOR:
 		for direction in edges:
 			create_asset_surface(grid_position, ModularDungeonVisuals.WALL, atan2(float(direction.x), float(direction.y)), true)
+
+
+## Wooden bridge deck plus railing posts. The deck is the tile's floor surface
+## (its top sits exactly on the floor plane); railings run along the open sides.
+## Plank decks are generated once per (kind, tile hash, settings) and reused on
+## re-renders, like the other shared floor meshes (re-rendering the same floor
+## gives the same mesh objects). Bounded: cleared when it grows large.
+var _bridge_decks: Dictionary = {}
+func _bridge_deck(kind: String, seed_value: int) -> ArrayMesh:
+	var key := [kind, seed_value, bridge_plank_count, bridge_old_plank_ratio, bridge_broken_plank_ratio]
+	if not _bridge_decks.has(key):
+		if _bridge_decks.size() > 512: _bridge_decks.clear()
+		_bridge_decks[key] = BridgePlanks.deck(seed_value, bridge_plank_count, bridge_old_plank_ratio, bridge_broken_plank_ratio) if kind == "straight" else BridgeCorner.deck(seed_value, bridge_old_plank_ratio, bridge_broken_plank_ratio)
+	return _bridge_decks[key]
+
+
+func create_bridge_tile(tile: Vector2i) -> void:
+	var along_z := dungeon_data.is_walkable(tile + Vector2i.UP)
+	var scale := ModularDungeonVisuals.SOURCE_SCALE * TILE_SIZE
+	var floor_top := dungeon_data.get_elevation(tile) * ELEVATION_HEIGHT + FLOOR_THICKNESS / 2.0
+	var broken := is_broken_bridge(tile)
+	var model := ModularDungeonVisuals.BRIDGE_BROKEN if broken else ModularDungeonVisuals.BRIDGE
+	var deck_top := ModularDungeonVisuals.bridge_deck_top(model)
+	var deck_index := ModularDungeonVisuals.bridge_deck_surface(model)
+	for index in range(model.get_surface_count()):
+		var deck := index == deck_index
+		var mesh: Mesh = ModularDungeonVisuals.surface_mesh(model, index)
+		if deck and bridge_planks_enabled:
+			# Per-tile planks from a coordinate hash; the middle plank keeps the floor plane.
+			mesh = _bridge_deck("straight", floor_hash(tile))
+		var visual := MeshInstance3D.new()
+		visual.mesh = mesh
+		visual.scale = Vector3.ONE * scale
+		# The model's railings run along its Z axis; turn it for east-west bridges.
+		visual.rotation.y = 0.0 if along_z else PI / 2.0
+		# Half the broken tiles turn around so the damaged rail lands on either side.
+		if broken and is_flipped_bridge(tile): visual.rotation.y += PI
+		visual.position = grid_to_world(tile, dungeon_data.get_elevation(tile))
+		visual.position.y = floor_top - deck_top * scale
+		add_child(visual)
+		register_fog_visual(visual, [tile], false, true)
+		var registered: Dictionary = fog_visuals.back()
+		var source: Material = mesh.surface_get_material(0)
+		# The OBJ's Kd is Blender's linear color; Godot reads it as sRGB, which
+		# renders the wood near black. Convert so it matches the authored look.
+		# Plank decks are vertex-colored; their wood tone comes from the model's own deck.
+		var authored_source: Material = model.surface_get_material(deck_index) if deck else source
+		var authored: Color = authored_source.albedo_color if authored_source is StandardMaterial3D else Color(0.212231, 0.124772, 0.082283)
+		var wood: Color = authored.linear_to_srgb()
+		registered.materials[0] = ModularDungeonVisuals.materials(source, dim_material.albedo_color, other_elevation_material.albedo_color, wood)
+		if not deck:
+			registered.purpose = EnvironmentGeometryPlan.BRIDGE_RAIL
+			visual.set_meta("geometry_purpose", EnvironmentGeometryPlan.BRIDGE_RAIL)
+
+
+## Curved 90-degree bridge tile: plank deck (the tile's floor surface, top on the
+## floor plane) plus the model's posts and rails along the turn.
+func create_bridge_corner_tile(tile: Vector2i) -> void:
+	var sides := EnvironmentGeometryPlan.bridge_corner_sides(dungeon_data, tile)
+	# The canonical piece opens to +X and +Z; find the quarter turn that matches.
+	var angle := 0.0
+	for turn in range(4):
+		var basis := Basis(Vector3.UP, turn * PI / 2.0)
+		var a := basis * Vector3.RIGHT
+		var b := basis * Vector3.BACK
+		var want := [Vector3(sides[0].x, 0, sides[0].y), Vector3(sides[1].x, 0, sides[1].y)]
+		if (a.is_equal_approx(want[0]) and b.is_equal_approx(want[1])) or (a.is_equal_approx(want[1]) and b.is_equal_approx(want[0])):
+			angle = turn * PI / 2.0
+			break
+	var scale := ModularDungeonVisuals.SOURCE_SCALE * TILE_SIZE
+	var floor_top := dungeon_data.get_elevation(tile) * ELEVATION_HEIGHT + FLOOR_THICKNESS / 2.0
+	var model := ModularDungeonVisuals.BRIDGE
+	var deck_index := ModularDungeonVisuals.bridge_deck_surface(model)
+	var post := ModularDungeonVisuals.bridge_post_surface(model)
+	var authored: Material = model.surface_get_material(deck_index)
+	var wood: Color = (authored.albedo_color if authored is StandardMaterial3D else Color(0.212231, 0.124772, 0.082283)).linear_to_srgb()
+	var parts := [[_bridge_deck("corner", floor_hash(tile)), true], [BridgeCorner.rails(model, post), false]]
+	for part in parts:
+		var mesh: Mesh = part[0]
+		var visual := MeshInstance3D.new()
+		visual.mesh = mesh
+		visual.scale = Vector3.ONE * scale
+		visual.rotation.y = angle
+		visual.position = grid_to_world(tile, dungeon_data.get_elevation(tile))
+		visual.position.y = floor_top - BridgePlanks.TOP * scale
+		add_child(visual)
+		register_fog_visual(visual, [tile], false, true)
+		var registered: Dictionary = fog_visuals.back()
+		for surface in range(mesh.get_surface_count()):
+			registered.materials[surface] = ModularDungeonVisuals.materials(mesh.surface_get_material(surface), dim_material.albedo_color, other_elevation_material.albedo_color, wood)
+		if not part[1]:
+			registered.purpose = EnvironmentGeometryPlan.BRIDGE_RAIL
+			visual.set_meta("geometry_purpose", EnvironmentGeometryPlan.BRIDGE_RAIL)
+
+
+## Square junction platform: plank deck plus the bridge model's railing on the one
+## closed side of a T-junction (a crossing has no railing).
+func create_bridge_platform_tile(tile: Vector2i) -> void:
+	var sides := EnvironmentGeometryPlan.bridge_corner_sides(dungeon_data, tile)
+	var closed := Vector2i.ZERO
+	for direction: Vector2i in DungeonData.CARDINALS:
+		if not sides.has(direction): closed = direction
+	# The model's -X railing (two posts and a rail) faces the closed side.
+	var angle := 0.0
+	if closed != Vector2i.ZERO:
+		for turn in range(4):
+			if (Basis(Vector3.UP, turn * PI / 2.0) * Vector3.LEFT).is_equal_approx(Vector3(closed.x, 0, closed.y)):
+				angle = turn * PI / 2.0
+				break
+	var scale := ModularDungeonVisuals.SOURCE_SCALE * TILE_SIZE
+	var floor_top := dungeon_data.get_elevation(tile) * ELEVATION_HEIGHT + FLOOR_THICKNESS / 2.0
+	var model := ModularDungeonVisuals.BRIDGE
+	var deck_index := ModularDungeonVisuals.bridge_deck_surface(model)
+	var authored: Material = model.surface_get_material(deck_index)
+	var wood: Color = (authored.albedo_color if authored is StandardMaterial3D else Color(0.212231, 0.124772, 0.082283)).linear_to_srgb()
+	for index in range(model.get_surface_count()):
+		var deck := index == deck_index
+		if not deck and (closed == Vector2i.ZERO or ModularDungeonVisuals.surface_bounds(model, index).get_center().x > 0.0): continue
+		var mesh: Mesh = ModularDungeonVisuals.surface_mesh(model, index)
+		if deck and bridge_planks_enabled:
+			mesh = _bridge_deck("straight", floor_hash(tile))
+		var visual := MeshInstance3D.new()
+		visual.mesh = mesh
+		visual.scale = Vector3.ONE * scale
+		visual.rotation.y = angle
+		visual.position = grid_to_world(tile, dungeon_data.get_elevation(tile))
+		visual.position.y = floor_top - ModularDungeonVisuals.bridge_deck_top(model) * scale
+		add_child(visual)
+		register_fog_visual(visual, [tile], false, true)
+		var registered: Dictionary = fog_visuals.back()
+		registered.materials[0] = ModularDungeonVisuals.materials(mesh.surface_get_material(0), dim_material.albedo_color, other_elevation_material.albedo_color, wood)
+		if not deck:
+			registered.purpose = EnvironmentGeometryPlan.BRIDGE_RAIL
+			visual.set_meta("geometry_purpose", EnvironmentGeometryPlan.BRIDGE_RAIL)
+
+
+## Deterministic per tile: a hash separate from the floor-variation buckets.
+func is_broken_bridge(tile: Vector2i) -> bool:
+	if upper_corridor_broken_bridge_ratio <= 0.0: return false
+	var value := posmod(floor_hash(tile + Vector2i(7919, 104729)) * 2654435761, 2147483647)
+	return float(posmod(value >> 7, 10000)) / 10000.0 < upper_corridor_broken_bridge_ratio
+
+
+## Even split between the two sides for broken tiles (independent hash bit).
+func is_flipped_bridge(tile: Vector2i) -> bool:
+	return posmod(floor_hash(tile + Vector2i(-31337, 271)) >> 5, 2) == 1
 
 
 func is_open_upper_tile(tile: Vector2i) -> bool:
@@ -542,6 +1045,8 @@ func apply_fog(reference_elevation: int = 0) -> void:
 			_apply_rounded_wall(visual)
 	if is_instance_valid(cave_background):
 		cave_background.apply_fog(dungeon_data, reference_elevation, dim_material.albedo_color, other_elevation_material.albedo_color)
+	if is_instance_valid(out_of_bounds_scenery):
+		out_of_bounds_scenery.apply_shade(dim_material.albedo_color if reference_elevation == 0 else other_elevation_material.albedo_color)
 
 
 func _fog_player_tile() -> Vector2i:
@@ -690,6 +1195,9 @@ func grid_to_world(grid_position: Vector2i, elevation: int = 0) -> Vector3:
 
 func get_entity_world_position(grid_position: Vector2i) -> Vector3:
 	var world_position := grid_to_world(grid_position)
+	# Before the first floor exists (the first loading-screen frames), per-frame
+	# visuals may still ask; they are hidden behind the loading screen.
+	if dungeon_data == null: return world_position
 	world_position.y = dungeon_data.surface_elevation(grid_position) * ELEVATION_HEIGHT
 
 	# Characters/entities stand on the top surface of the floor,

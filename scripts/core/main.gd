@@ -49,6 +49,15 @@ var round_generation: int = 0
 var turn_rng := RandomNumberGenerator.new()
 var resolving_turn: bool = false
 var loading_floor: bool = false
+## Loading screen (Pikachu looking around, progress bar) while a floor is
+## generated. Headless runs (tests) load in one go unless forced.
+@export var animated_loading: bool = true
+## The loading screen stays up at least this long, so it never just flashes.
+@export_range(0.0, 5.0, 0.1) var loading_minimum_seconds: float = 0.8
+## Testing only: use the loading screen even in headless runs.
+var force_animated_loading: bool = false
+var _loading_screen_active: bool = false
+var _loading_animated: bool = false
 # Only the player/floor determines terrain fog; actors still refresh every action.
 var _fog_context: Array = []
 var floor_number: int = 1
@@ -58,6 +67,11 @@ var floor_number: int = 1
 var peaceful_turns: int = 0
 var recovery_started: bool = false
 var recovery_damage_serial: int = 0
+## Engine meta key the starter menu reads for the gameplay scene to start.
+const DEMO_GAMEPLAY_META := &"demo_gameplay_scene"
+## Testing switch: false skips the floor's regular enemies (Stunky). Spawn tiles
+## are still generated, so layouts and generation RNG stay identical.
+@export var regular_enemies_enabled: bool = true
 @export var enemy_respawn_enabled: bool = true
 ## Disable to restore the previous per-phase flow-map rebuild behavior.
 @export var enemy_flow_cache_enabled: bool = true
@@ -65,6 +79,12 @@ var enemy_flow_cache = preload("res://scripts/enemies/enemy_flow_cache.gd").new(
 ## Experimental local-update flow; disable to restore the previous exact strategy.
 @export var enemy_local_flow_enabled: bool = true
 var enemy_local_flow = preload("res://scripts/enemies/enemy_local_flow.gd").new()
+## Testing switch (T-junction.tscn): regenerate exploration floors until one has a
+## bridge T-junction, then start the player on it. Uses the generator's own RNG.
+@export var test_start_on_bridge_junction: bool = false
+## Testing only: fresh runs start on this floor (e.g. 2 to view the winter
+## floor at once). Production default 1.
+@export var test_start_floor: int = 1
 @export_range(1, 100) var enemy_respawn_delay: int = 100
 var repopulation := EnemyRepopulation.new()
 ## Null keeps legacy single-species fixtures. Separate RNG never alters topology/order.
@@ -88,6 +108,8 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 		player.gameplay_enabled = false
 		hud.hide()
+		# Variants inheriting the Demo scene (e.g. no_enemies_spawn.tscn) run as the selected gameplay.
+		Engine.set_meta(DEMO_GAMEPLAY_META, scene_file_path)
 		get_tree().change_scene_to_file.call_deferred("res://scenes/ui/demo_start.tscn")
 		return
 	dialogue.character_name_provider = _player_display_name
@@ -146,6 +168,10 @@ func acknowledge_move() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _loading_screen_active and event.is_action_pressed("restart"):
+		# A restart mid-load would start a second load on top of this one.
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("restart") and not event.is_echo():
 		if not _request_starter_selection():
 			start_new_run()
@@ -192,7 +218,7 @@ func start_new_run() -> void:
 	resolving_turn = false
 	player.gameplay_enabled = true
 	player.facing = Vector2i.DOWN
-	floor_number = 1
+	floor_number = maxi(1, test_start_floor)
 	learned_move_pending = null
 	player.reset_battle_state()
 	print("NEW RUN: PLAYER HP ", player.health.current, "/", player.health.maximum)
@@ -200,6 +226,9 @@ func start_new_run() -> void:
 
 
 func _process(_delta: float) -> void:
+	# While the loading screen is up the floor is half built; it is hidden
+	# behind the screen anyway.
+	if _loading_screen_active: return
 	update_presentation()
 
 
@@ -224,6 +253,16 @@ func update_presentation() -> void:
 		for index in range(points.size()):
 			points[index] += visibility_anchor - player.global_position
 		dungeon_renderer.update_occlusion(presentation_camera, player.grid_position, points, true)
+
+
+## First bridge T-junction (three elevated corridor neighbors) of a layout, or (-1, -1).
+func _bridge_junction(data: DungeonData) -> Vector2i:
+	var found := Vector2i(-1, -1)
+	for tile: Vector2i in data.tiles:
+		if tile == data.stairs_position or not EnvironmentGeometryPlan.bridge_platform_tile(data, tile): continue
+		if EnvironmentGeometryPlan.bridge_corner_sides(data, tile).size() != 3: continue
+		if found == Vector2i(-1, -1) or tile < found: found = tile
+	return found
 
 
 func load_test_floor() -> void:
@@ -266,13 +305,29 @@ func load_test_floor() -> void:
 		# Infinite/Demo, e.g. the optional legacy three-elevation configuration.
 		dungeon = TestDungeonFactory.create_test_dungeon() if generation_config == null else TestDungeonFactory.create_configured_dungeon(generation_config)
 		if dungeon == null: return
+		if test_start_on_bridge_junction:
+			for attempt in range(60):
+				if _bridge_junction(dungeon) != Vector2i(-1, -1): break
+				var retry := TestDungeonFactory.create_test_dungeon() if generation_config == null else TestDungeonFactory.create_configured_dungeon(generation_config)
+				if retry != null: dungeon = retry
+			var junction := _bridge_junction(dungeon)
+			if junction != Vector2i(-1, -1): dungeon.player_spawn = junction
+			else: push_warning("No bridge T-junction found in 60 layouts; using the normal start.")
 		print("ELEVATION FLOOR: ", TestDungeonFactory.last_statistics, " | room heights=", dungeon.room_elevations, " | ramps=", dungeon.ramp_segments)
 
-	if not dungeon_renderer.render_dungeon(dungeon, use_elevation_test or benchmark != null or GameModeConfig.is_arena(game_mode, floor_number)):
+	if _loading_animated: await _loading_progress("Building the dungeon", 0.2)
+	dungeon_renderer.floor_number = floor_number
+	var preserve_terrain := use_elevation_test or benchmark != null or GameModeConfig.is_arena(game_mode, floor_number)
+	var rendered: bool
+	if _loading_animated: rendered = await dungeon_renderer.render_dungeon_staged(dungeon, preserve_terrain, _loading_progress)
+	else: rendered = dungeon_renderer.render_dungeon(dungeon, preserve_terrain)
+	if not rendered:
 		# Keep the existing introduction/input lock authoritative if visual structure
 		# cannot be validated even after the structure-only fallback.
 		push_error("Floor presentation blocked by unresolved environmental geometry.")
 		return
+	var lighting := get_node_or_null("LightingPresets") as DungeonLighting
+	if lighting != null: lighting.set_winter(dungeon_renderer.out_of_bounds_scenery != null and dungeon_renderer.floor_season() == OutOfBoundsFoliage.Season.WINTER)
 	spawn_test_enemies()
 
 	player.setup(
@@ -344,10 +399,13 @@ func spawn_test_enemies() -> void:
 		enemy.free()
 	enemies.clear()
 
-	for spawn_position: Vector2i in dungeon.enemy_spawns:
-		var enemy := _spawn_regular_enemy(spawn_position, preload("res://scenes/enemies/bidoof.tscn") if tutorial_mode else null)
-		if tutorial_mode:
-			enemy.movement_bounds = dungeon.rooms[1]
+	# Regular enemies can be switched off for testing scenes (no_enemies_spawn.tscn);
+	# the tutorial always spawns its Bidoof.
+	if regular_enemies_enabled or tutorial_mode:
+		for spawn_position: Vector2i in dungeon.enemy_spawns:
+			var enemy := _spawn_regular_enemy(spawn_position, preload("res://scenes/enemies/bidoof.tscn") if tutorial_mode else null)
+			if tutorial_mode:
+				enemy.movement_bounds = dungeon.rooms[1]
 	if game_mode == GameModeConfig.Mode.DEMO and floor_number == GameModeConfig.DRAPION_FLOOR and not use_elevation_test:
 		boss = BOSS_SCENE.instantiate()
 		entities.add_child(boss)
@@ -1054,17 +1112,25 @@ func _begin_floor_introduction(advancing: bool) -> void:
 		if token != transition_generation or floor_introduction.disposed:
 			return
 		floor_number += 1
-	load_test_floor()
+	var animated := _use_animated_loading()
+	if animated: await _load_floor_with_screen(token)
+	else: load_test_floor()
 	if token != transition_generation or loading_floor:
 		return
 	if tutorial_mode:
+		if animated: await floor_introduction.fade_out_loading()
+		if token != transition_generation: return
 		floor_introduction.hide()
 		tutorial_controller = preload("res://scripts/core/tutorial_controller.gd").new()
 		add_child(tutorial_controller)
 		tutorial_controller.start(self)
 		return
-	var hold_override := final_floor_text_hold_duration if GameModeConfig.is_arena(game_mode, floor_number) and not use_elevation_test else -1.0
-	await floor_introduction.reveal(dungeon_name, floor_number, str(floor_subtitles.get(floor_number, "")), hold_override)
+	if animated:
+		# The loading screen already named the floor: fade straight to it.
+		await floor_introduction.fade_out_loading()
+	else:
+		var hold_override := final_floor_text_hold_duration if GameModeConfig.is_arena(game_mode, floor_number) and not use_elevation_test else -1.0
+		await floor_introduction.reveal(dungeon_name, floor_number, str(floor_subtitles.get(floor_number, "")), hold_override)
 	if token != transition_generation or floor_introduction.disposed or game_over or victory:
 		return
 	# Keep the introduction lock through Drapion's non-damaging demonstration.
@@ -1076,6 +1142,50 @@ func _begin_floor_introduction(advancing: bool) -> void:
 	player.transition_locked = false
 	if learned_move_pending != null:
 		show_move_learning()
+
+
+func _use_animated_loading() -> bool:
+	return force_animated_loading or (animated_loading and DisplayServer.get_name() != "headless")
+
+
+## Loads the floor behind the loading screen: the screen is drawn first, the
+## load pauses between stages so it animates, then it stays up for two more
+## frames (the GPU takes the new floor then) and at least loading_minimum_seconds.
+func _load_floor_with_screen(token: int) -> void:
+	var screen := floor_introduction.loading
+	floor_introduction.cover_immediately()
+	screen.start(loading_caption())
+	_loading_screen_active = true
+	_loading_animated = true
+	await get_tree().process_frame
+	if token == transition_generation:
+		await load_test_floor()
+	_loading_animated = false
+	if token == transition_generation and not loading_floor:
+		screen.set_progress("Ready", 1.0)
+		# The floor is complete: presentation (camera, visibility) updates again
+		# behind the screen, so the GPU takes the new view before the fade.
+		_loading_screen_active = false
+		for i in range(2): await get_tree().process_frame
+		while token == transition_generation and screen.elapsed() < loading_minimum_seconds:
+			await get_tree().process_frame
+	else:
+		screen.stop()
+	_loading_screen_active = false
+
+
+## Text under the loading screen's bar: "Floor 3", "Floor 5 - Cavern Depths"
+## (from floor_subtitles), or "Tutorial".
+func loading_caption() -> String:
+	if tutorial_mode: return "Tutorial"
+	var subtitle := str(floor_subtitles.get(floor_number, "")).strip_edges()
+	return "Floor %d - %s" % [floor_number, subtitle] if not subtitle.is_empty() else "Floor %d" % floor_number
+
+
+## One loading-screen step: show the stage, then give the screen a frame.
+func _loading_progress(stage: String, fraction: float) -> void:
+	floor_introduction.loading.set_progress(stage, fraction)
+	await get_tree().process_frame
 
 
 func _set_action_speed(speed: float) -> void:
