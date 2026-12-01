@@ -19,6 +19,11 @@ uniform vec3 deep : source_color = vec3(0.11, 0.34, 0.58);
 uniform vec3 foam_color : source_color = vec3(0.95, 0.98, 1.0);
 uniform vec3 band_depths = vec3(0.16, 0.5, 1.05);
 uniform vec3 shade : source_color = vec3(1.0);
+// Currents: thin, lighter wavy strokes in two crossing diagonal sets (as in
+// Stardew Valley's water), drifting slowly. Spacing in world units.
+uniform float current_spacing = 0.55;
+uniform float current_speed = 0.08;
+uniform float current_strength = 0.16;
 varying vec3 wp;
 
 float ground(vec2 xz) {
@@ -58,9 +63,19 @@ void fragment() {
 	// Foam: a bright leading edge on the sand, and a fainter line just behind it.
 	float edge = 1.0 - step(0.025 + 0.02 * s, depth);
 	float second = step(abs(depth - (0.09 + 0.05 * swash(wp.xz, 0.9))), 0.008) * 0.45;
-	// Small sparkles drifting on open water.
-	float sparkle = step(0.86, texture(macro_noise, wp.xz * 1.7 + vec2(TIME * 0.02, TIME * 0.013)).r) * step(band_depths.x, d) * 0.35;
-	color = mix(color, foam_color, clamp(edge + second + sparkle, 0.0, 1.0));
+	// Currents: two sets of wavy diagonal strokes drifting with the water. Each
+	// stroke is a thin crisp line along one diagonal, bent by a sine along it.
+	vec2 p = wp.xz / current_spacing;
+	vec2 a = vec2(p.x + p.y, p.x - p.y) * 0.7071;
+	float drift = TIME * current_speed / current_spacing;
+	float wave1 = a.x + 0.22 * sin(a.y * 2.1 + drift * 1.3) + drift;
+	float wave2 = a.y + 0.22 * sin(a.x * 2.1 - drift * 1.1) - drift * 0.7;
+	// Short dashes rather than endless lines: a slow mask breaks each stroke up.
+	float dash1 = step(0.45, fract(a.y * 0.35 + floor(wave1) * 0.37));
+	float dash2 = step(0.45, fract(a.x * 0.35 + floor(wave2) * 0.53));
+	float lines = max(step(0.93, fract(wave1)) * dash1, step(0.93, fract(wave2)) * dash2);
+	color = mix(color, min(color * 1.35 + 0.05, vec3(1.0)), lines * current_strength / 0.16 * 0.5);
+	color = mix(color, foam_color, clamp(edge + second, 0.0, 1.0));
 	ALBEDO = color * mix(shade, vec3(1.0), 0.55);
 	ROUGHNESS = 0.3;
 	SPECULAR = 0.35;

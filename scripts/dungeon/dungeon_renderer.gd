@@ -128,7 +128,7 @@ var terrain_fill_cells: Dictionary = {}
 @export_subgroup("Beach")
 ## Typical distance in tiles from the dungeon edge to the shoreline on beach
 ## floors (the coast wanders in and out around it). New floors only.
-@export_range(2.0, 15.0, 0.1) var beach_width: float = 6.4
+@export_range(2.0, 15.0, 0.1) var beach_width: float = 8.0
 ## Seconds for one wave to wash up the sand and back.
 @export_range(1.0, 10.0, 0.1) var beach_wave_period: float = 3.5
 ## How far up the sand the waves reach (height; larger reaches further).
