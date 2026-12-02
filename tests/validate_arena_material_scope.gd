@@ -64,7 +64,8 @@ func run() -> void:
 			RenderingServer.force_draw(false)
 			root.get_texture().get_image().save_png("res://.godot/arena-material-%d.png" % floor_index)
 		print("Arena ",floor_index,": ",floors," floors, ",surrounds," stone surround visuals")
-	# The purple reveal must also leave walkable surfaces completely untextured.
+	# The purple reveal restores the historical cave-stone maps, while keeping
+	# the new beige limestone floor shader disabled.
 	var fixture := Fixture.new()
 	fixture.dungeon = FinalFloorFactory.create_spiritomb_arena()
 	fixture.dungeon_renderer = renderer
@@ -96,13 +97,26 @@ func run() -> void:
 	var surround := FinalCorridorEnvironment.new()
 	var style := SpiritombRoomStyle.new()
 	style.apply(fixture,surround)
+	fixture.dungeon.update_fog(fixture.dungeon.player_spawn)
 	renderer.apply_fog()
 	for visual in renderer.fog_visuals:
 		if visual.wall or visual.get("filler",false): continue
 		assert(not visual.get("stone_floor",false))
 		for states: Array in visual.materials:
 			for material: StandardMaterial3D in states:
-				assert(material.albedo_texture == null and material.normal_texture == null and material.roughness_texture == null)
+				assert(material.albedo_texture == CaveStoneMaterial.detail())
+				assert(material.normal_enabled and material.normal_texture == CaveStoneMaterial.normal_texture)
+				assert(material.roughness_texture == CaveStoneMaterial.roughness_texture)
+				assert(material.uv1_world_triplanar and material.uv1_scale == Vector3.ONE*0.6)
+				assert(is_equal_approx(material.normal_scale,0.3))
+				assert(is_equal_approx(material.roughness,0.92))
+	if DisplayServer.get_name() != "headless":
+		camera.environment = fixture.presentation_camera.environment
+		camera.position = Vector3(13,0.8,10)+Vector3(0,7.34536,10.4903)*1.5
+		light.hide()
+		for frame in range(10): await process_frame
+		RenderingServer.force_draw(false)
+		root.get_texture().get_image().save_png("res://.godot/spiritomb-restored-stone.png")
 	style.free()
 	surround.free()
 	atmosphere.mesh_effect.free()

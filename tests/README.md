@@ -166,7 +166,7 @@ Loose bridge rail grain: `godot --headless --path . --script tests/validate_loos
 
 
 Arena material and bridge fog checks (Godot 4.4.1):
-- `--path . --script tests/validate_arena_material_scope.gd`: Floor 5 surround mapping, untextured Floor 6 surfaces and boss-room-only shaft suppression. Normal runs capture `.godot/arena-material-{5,6}.png`.
+- `--path . --script tests/validate_arena_material_scope.gd`: Floor 5 surround mapping, untextured Floor 6 approach surfaces, historical cave-stone Spiritomb surfaces and boss-room-only shaft suppression. Normal runs capture `.godot/arena-material-{5,6}.png`.
 - `--path . --script tests/validate_bridge_fog_states.gd`: 850 bridge material bindings across movement/fog/fade transitions, winter lighting and GroundMist. Normal runs capture `.godot/bridge-fog-states.png`.
 Both support `--headless` for material assertions; normal Forward+ verifies rendering. These are focused checks, not a full suite.
 

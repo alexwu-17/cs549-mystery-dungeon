@@ -29,8 +29,8 @@ func apply(main: Node3D, surround: FinalCorridorEnvironment) -> void:
 	atmosphere = main.get_node("SunlightAtmosphere")
 	original_mode = atmosphere.selected_mode
 	atmosphere.apply_mode(SunlightAtmosphere.Mode.ORIGINAL)
-	# Keep the authored floor relief untextured; only the surrounding rock
-	# receives stone mapping. Fog and occlusion remain renderer-owned.
+	# Restore the room-local cave-stone mapping from Final-Gameplay-Systems.
+	# The newer beige limestone floor treatment remains disabled in this room.
 	var renderer: DungeonRenderer = main.dungeon_renderer
 	for visual in renderer.fog_visuals:
 		var tint: Color = STONE_TINT if visual.wall or visual.get("filler",false) else FLOOR_TINT
@@ -39,13 +39,7 @@ func apply(main: Node3D, surround: FinalCorridorEnvironment) -> void:
 			var replacements: Array[Material] = []
 			for index in range(states.size()):
 				var material: StandardMaterial3D = states[index].duplicate()
-				if visual.wall or visual.get("filler",false):
-					CaveStoneMaterial.configure(material)
-				else:
-					material.albedo_texture = null
-					material.normal_enabled = false
-					material.normal_texture = null
-					material.roughness_texture = null
+				CaveStoneMaterial.configure(material)
 				material.albedo_color = tint * (Color.WHITE if index == 0 else renderer.dim_material.albedo_color if index == 1 else renderer.other_elevation_material.albedo_color)
 				replacements.append(material)
 			surfaces.append(replacements)
