@@ -8,6 +8,8 @@ const SIZE := 256
 const LAYERS := 3
 static var layers: Texture2DArray
 static var macro: ImageTexture
+## Retain the CPU source for foliage sampling; do not read it back from the GPU.
+static var macro_image: Image
 
 
 static func ensure() -> void:
@@ -18,7 +20,8 @@ static func ensure() -> void:
 		images.append(_pack(heights[index], [2.5, 4.0, 1.5][index]))
 	layers = Texture2DArray.new()
 	layers.create_from_images(images)
-	macro = ImageTexture.create_from_image(_macro())
+	macro_image = _macro()
+	macro = ImageTexture.create_from_image(macro_image)
 
 
 static func _noise_heights(noise: FastNoiseLite) -> PackedFloat32Array:

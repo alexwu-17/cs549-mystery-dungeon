@@ -81,12 +81,18 @@ static func refine_boundaries(data: DungeonData, elements: Array, visual_seed: i
 ## external_from_y: cells outside `kept` (default: the map) are kept only at or
 ## below this row (the out-of-bounds terrain owns the others). The default keeps all of them.
 static func plan(data: DungeonData, covered: Dictionary, visual_seed: int = 0, blending: bool = true, variation: bool = true, border_width: int = 0, external_from_y: int = -(1 << 30), kept: Dictionary = {}) -> Dictionary:
+	# No budget means no suspension; retain the synchronous public planning API.
+	return plan_staged.call(data, covered, visual_seed, blending, variation, border_width, external_from_y, kept, null)
+
+
+static func plan_staged(data: DungeonData, covered: Dictionary, visual_seed: int, blending: bool, variation: bool, border_width: int, external_from_y: int, kept: Dictionary, budget: RefCounted) -> Dictionary:
 	var records: Array[Dictionary] = []
 	var visual_bounds := data.map_bounds.grow(maxi(0,border_width))
 	var rules := ground_rules(data, covered, visual_bounds)
 	var stats := {"nonwalkable": 0, "existing_terrain": 0, "protected_voids": 0, "background_cells": 0, "underlays": 0, "blended": 0, "varied_full": 0, "varied_half": 0, "mesh_nodes": 0, "violations": []}
 	stats["border_cells"] = 0
 	for y in range(visual_bounds.position.y, visual_bounds.end.y):
+		if budget != null and not await budget.checkpoint(): return {}
 		for x in range(visual_bounds.position.x, visual_bounds.end.x):
 			var tile := Vector2i(x, y)
 			var external := not data.map_bounds.has_point(tile)
@@ -146,8 +152,10 @@ func batch(mesh: Mesh, material: StandardMaterial3D, count: int) -> MultiMeshIns
 	return result
 
 func setup(data: DungeonData, covered: Dictionary, renderer: DungeonRenderer) -> void:
-	var planned := plan(data, covered, renderer.floor_visual_seed, renderer.cave_ground_blending_enabled, renderer.cave_ground_height_variation_enabled, renderer.cave_scenery_border_width, data.map_bounds.end.y if renderer.out_of_bounds_owns_sides() else -(1 << 30), renderer.kept_cells_for(data))
+	var planned := await plan_staged(data, covered, renderer.floor_visual_seed, renderer.cave_ground_blending_enabled, renderer.cave_ground_height_variation_enabled and not renderer.geometry_plan.get("options", {}).get("cliffs", false), renderer.cave_scenery_border_width, data.map_bounds.end.y if renderer.out_of_bounds_owns_sides() else -(1 << 30), renderer.kept_cells_for(data), renderer.background_build)
+	if planned.is_empty(): return
 	records = planned.records
+	if renderer.open_field_environment_active: records.clear()
 	diagnostics = planned.diagnostics
 	set_meta("geometry_purpose", "bounded_cave_background")
 	set_meta("geometry_bounds", planned.visual_bounds)
@@ -161,7 +169,8 @@ func setup(data: DungeonData, covered: Dictionary, renderer: DungeonRenderer) ->
 			if renderer.cave_ceiling_variation_enabled: tint += (float(posmod(hash_value / 4, 9)) / 4.0 - 1.0) * renderer.cave_ceiling_color_variation
 			records[index]["tint"] = tint
 		ground_surface = CaveGroundSurface.new()
-		ground_surface.setup(self,records,planned.visual_bounds,renderer)
+		await ground_surface.setup(self,records,planned.visual_bounds,renderer)
+		if renderer.background_build != null and renderer.background_build.cancelled: return
 		diagnostics.mesh_nodes = ground_surface.chunks.size()
 		diagnostics["surface"] = ground_surface.stats
 		setup_apron(data,planned.visual_bounds,renderer)

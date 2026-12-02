@@ -97,7 +97,7 @@ func check_orientation(direction: Vector2i) -> void:
 			slope = visual.mesh
 	assert(terrain_count == 5) # Four floors and one continuous slope, plus boundary walls.
 	assert(slope != null)
-	assert(slope.mesh == ModularDungeonVisuals.ramp_mesh(3))
+	assert(slope.mesh == (StairStoneVisuals.mesh(3,true,renderer.stair_moss_active()) if renderer.stair_stone_finish_enabled and renderer.stair_seams_enabled else ModularDungeonVisuals.ramp_mesh(3,renderer.stair_seams_enabled)))
 	var bounds := slope.get_aabb()
 	var lower_edge := slope.transform * Vector3(bounds.position.x, 0, bounds.get_center().z)
 	var upper_edge := slope.transform * Vector3(bounds.end.x, bounds.end.y, bounds.get_center().z)

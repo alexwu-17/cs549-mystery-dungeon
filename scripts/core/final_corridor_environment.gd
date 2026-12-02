@@ -11,6 +11,12 @@ var torch_anchors: Array[Vector3] = []
 var bounds: Rect2i
 var approach_active: bool = true
 
+static func stone_material(source: StandardMaterial3D = null) -> StandardMaterial3D:
+	var stone: StandardMaterial3D = source.duplicate() if source != null else StandardMaterial3D.new()
+	if source == null: stone.albedo_color = ModularDungeonVisuals.WALL_COLOR
+	CaveStoneMaterial.configure(stone)
+	return stone
+
 func build(data: DungeonData, renderer: DungeonRenderer, approach: bool = true) -> void:
 	approach_active = approach
 	for child in get_children(): child.free()
@@ -22,9 +28,7 @@ func build(data: DungeonData, renderer: DungeonRenderer, approach: bool = true) 
 	for visual in renderer.fog_visuals:
 		if (approach and visual.wall) or visual.get("filler", false):
 			visual.mesh.layers = 0
-	var stone := StandardMaterial3D.new()
-	stone.albedo_color = ModularDungeonVisuals.WALL_COLOR
-	CaveStoneMaterial.configure(stone)
+	var stone := stone_material()
 	var open_cells := data.tiles.duplicate()
 	# A rendering-only bay behind spawn keeps the two-tile chase camera out of
 	# solid fill. The authoritative corridor still begins at row1.

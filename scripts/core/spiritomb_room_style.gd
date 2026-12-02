@@ -29,8 +29,8 @@ func apply(main: Node3D, surround: FinalCorridorEnvironment) -> void:
 	atmosphere = main.get_node("SunlightAtmosphere")
 	original_mode = atmosphere.selected_mode
 	atmosphere.apply_mode(SunlightAtmosphere.Mode.ORIGINAL)
-	# Replace only these floor instances' fog palettes. Preserve texture detail,
-	# independent fog states and renderer-owned occlusion material selection.
+	# Keep the authored floor relief untextured; only the surrounding rock
+	# receives stone mapping. Fog and occlusion remain renderer-owned.
 	var renderer: DungeonRenderer = main.dungeon_renderer
 	for visual in renderer.fog_visuals:
 		var tint: Color = STONE_TINT if visual.wall or visual.get("filler",false) else FLOOR_TINT
@@ -39,11 +39,18 @@ func apply(main: Node3D, surround: FinalCorridorEnvironment) -> void:
 			var replacements: Array[Material] = []
 			for index in range(states.size()):
 				var material: StandardMaterial3D = states[index].duplicate()
-				CaveStoneMaterial.configure(material)
+				if visual.wall or visual.get("filler",false):
+					CaveStoneMaterial.configure(material)
+				else:
+					material.albedo_texture = null
+					material.normal_enabled = false
+					material.normal_texture = null
+					material.roughness_texture = null
 				material.albedo_color = tint * (Color.WHITE if index == 0 else renderer.dim_material.albedo_color if index == 1 else renderer.other_elevation_material.albedo_color)
 				replacements.append(material)
 			surfaces.append(replacements)
 		visual.materials = surfaces
+		if not visual.wall and not visual.get("filler",false): visual["stone_floor"] = false
 		visual.erase("binding_key")
 	for child in surround.get_children():
 		if child is GeometryInstance3D and child.material_override is StandardMaterial3D:

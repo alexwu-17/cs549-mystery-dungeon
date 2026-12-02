@@ -7,6 +7,10 @@ regressions. Do not run the full suite automatically after changes or at checkpo
 When an import is needed, let it finish before running dependent checks.
 Set `GODOT_BIN` or pass `--godot` with your installed executable path.
 
+Floor-loading performance: `godot --headless --path . --script tests/profile_floor_loading.gd` isolates CPU construction and foliage passes; `godot --path . --script tests/profile_floor_transitions.gd` measures four real 1920x1080 loads with seeded topology/enemy selection and production loading-screen/input-lock behavior. These write JSON under `.godot/`. The transition profiler loads `floor_loading_profile_main.gd` after autoload initialization. Compare the same engine, renderer and configuration; first-use resources and season changes affect timing. Recorded baseline/results: `docs/floor_loading_profile_results.json`.
+
+Foliage loading: `godot --headless --path . --script tests/validate_foliage_loading_optimization.gd` compares all placements, colors, ponds and streams with exhaustive scans at zero/default/high density on two layouts and both seasons, checks distance interpolation and preserves gameplay RNG. Use with the existing foliage and loading-screen owner checks when changing rejection bounds.
+
 ```sh
 "$GODOT_BIN" --headless --path . --editor --import --quit --log-file /tmp/dungeon-import.log
 python tests/run_validations.py --godot "$GODOT_BIN"
@@ -140,3 +144,37 @@ Recovery move: `godot --headless --path . --script tests/validate_recovery_move.
 Species editor serialization: `godot --headless --editor --path . --script tests/validate_species_editor_save.gd`. Editor mode is required to exercise non-tool Resource placeholders and catch packed-array default/serialization regressions; normal runtime loading cannot certify this path.
 
 Stairs confirmation/UI priority: `godot --headless --path . --script tests/validate_stairs_prompt.gd`. Real stair entry now requires explicit choice; fixtures intending to advance must call `main.stairs_prompt.choose(true)` before completing introduction. `validate_final_floor.gd` covers the recovery-tile notice and final-floor flow.
+
+Next-floor preparation: `validate_next_floor_preparation.gd` checks hidden renderer reuse, generation/RNG preservation, cache invalidation, disabling, restart and in-flight cancellation. `validate_enemy_defeat_pause.gd` verifies no added defeat wait for replacement moves or empty rooms, with independent sprite retirement. Run both with `godot --headless --path . --script tests/<name>.gd`. `profile_prepared_floor_transitions.gd` is a normal-render sample comparing ordinary/prepared stairs and recording the largest preparation frame gap; results go to `.godot/prepared-floor-transitions.json`. Disable Main's `next_floor_preparation_enabled` to restore ordinary loading without changing combat timing.
+
+Budgeted preparation: the preparation check also verifies combat/held-movement suspension, checkpoint cancellation, priming without geometry and identical incremental/ordinary visuals and foliage placements. Preparation defaults to a 2s startup delay, 1.5ms work target and two process-frame yields between slices; Main exposes these settings. The render profiler records preparation duration and stage labels for large frame gaps. Indivisible engine operations may exceed the target; regular traversal and combat require manual performance review.
+
+
+Floor material: `godot --headless --path . --script tests/validate_floor_material.gd` checks floor-only assignment, original mesh/UV/transform signatures, summer/winter, bridge/cliff exclusion and fog/fade/RNG preservation. Omit `--headless` for integrated A/B screenshots in `.godot/`. `godot --path . --disable-vsync --script tests/capture_floor_material.gd` captures the representative floor at gameplay FOV/pitch and reports isolated viewport GPU medians/draw calls; this is not a whole-game FPS benchmark.
+
+Pixel environment: `godot --headless --path . --script tests/validate_pixel_environment.gd` checks the single-toggle off/on/off rollback, complete foliage/stone placement hashes, geometry, gameplay RNG, floor preservation, winter shader bindings and bridge vertex colors. Omit `--headless` and add `--disable-vsync` for integrated tree/cliff/bridge A/B captures and static viewport GPU timings at gameplay camera settings. `capture_pixel_environment.gd` renders three isolated representative assets with natural lighting and the approved floor as an inspection ground. Outputs go to `.godot/pixel-*.png`; these timings are not whole-game FPS measurements. Disable DungeonRenderer.pixel_environment_enabled and reload the floor to restore the preceding appearance.
+
+Ground mist coverage: `godot --path . --script tests/validate_ground_mist_coverage.gd` requires normal rendering for the regression. It reproduces tile-shaped holes caused by alpha-terrain sorting, verifies the fixed draw order restores mist, and checks depth-prepass/transparent sprite heads, unchanged discovery data and no idle mask uploads. Writes amplified/frozen inspection frames to `.godot/mist-sort-*.png`. Headless mode checks only normal/pixel fading-material priorities.
+
+Continuous floor atmosphere: `godot --headless --path . --script tests/validate_ground_mist.gd` checks the static two-triangle layer, floor-wide coverage independent of discovery, height/ramp fields and unchanged dungeon/RNG. `validate_ground_mist_coverage.gd` normal-render regression also checks lower/upper floors and sprite compositing; its headless mode covers only material ordering. GroundMist.refresh no longer uploads a discovery mask: only the sunlight/actor visibility masks depend on discovery.
+
+Stair stone finish: `godot --headless --path . --script tests/validate_stair_stone_finish.gd` checks small support-rock envelopes/clearance, exact original sampled tread heights and bounds, cache/rollback/unsealed path, darker cobbles, four-direction binding, fog/fade and unchanged dungeon/RNG. `godot --path . --disable-vsync --script tests/capture_stair_stone_finish.gd` captures isolated four-direction A/B and winter views at gameplay camera settings, reports GPU samples, and draws the fading shader. Toggle DungeonRenderer.stair_stone_finish_enabled and reload to restore original stairs.
+
+Seasonal stairs: `godot --headless --path . --script tests/validate_stair_nature.gd` checks summer moss-only colors/geometry preservation, floor-1/2 activation, flora clearance and original-placement prefix, small irregular winter banks, walkable-ground exclusion, off/on/off rollback and unchanged dungeon/RNG. `stair_nature_enabled` controls this dressing independently of room nature. Private real-dungeon summer/winter captures are `.godot/stair-nature-*.png`.
+
+Loose bridge rail grain: `godot --headless --path . --script tests/validate_loose_bridge_grain.gd` checks the isolated authored fallen-rail surface, unchanged other bindings/source geometry and fading. Omit --headless to compare 0/90/180-degree rendered views and assert every changed pixel lies within the loose fragment's projected bounds; writes `.godot/loose-bridge-grain-*.png`.
+
+
+Arena material and bridge fog checks (Godot 4.4.1):
+- `--path . --script tests/validate_arena_material_scope.gd`: Floor 5 surround mapping, untextured Floor 6 surfaces and boss-room-only shaft suppression. Normal runs capture `.godot/arena-material-{5,6}.png`.
+- `--path . --script tests/validate_bridge_fog_states.gd`: 850 bridge material bindings across movement/fog/fade transitions, winter lighting and GroundMist. Normal runs capture `.godot/bridge-fog-states.png`.
+Both support `--headless` for material assertions; normal Forward+ verifies rendering. These are focused checks, not a full suite.
+
+
+`validate_mist_loading_context.gd` reproduces old/partial renderer height-field caching during animated floor loads, then checks delayed initialization, adjacent bridge heights, one upload per completed floor and forest-only lowland mist scaling. Supports `--headless`. `validate_loading_screen.gd` additionally checks every walkable baked height after actual animated initial/stair loads.
+
+
+`validate_loading_pikachu.gd` checks running GIF atlas timing/frame regions and loading caption/nearest filtering. Run normally for GPU assertions that every eye highlight is white, exterior remains transparent and fade modulation is preserved; captures `.godot/loading-running-{0,1,2,3}.png`. Supports headless for basic bindings.
+
+
+`validate_nature_loading_optimization.gd` compares indexed bank/snow edge queries and early stone probability rejection against the exact pre-optimization work: two seeds, summer/winter, 33,280 terrain samples and full placements/colors/counts at zero/default/high stone densities. Run with Godot 4.4.1 `--headless --path . --script tests/validate_nature_loading_optimization.gd`. CPU profiling evidence is in `docs/floor_loading_reoptimization_results.json`.

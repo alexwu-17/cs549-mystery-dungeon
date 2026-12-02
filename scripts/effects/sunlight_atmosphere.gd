@@ -11,11 +11,13 @@ var selected_mode: int = Mode.MESH
 @export_range(0.3,3.0,0.1) var beam_width: float = 1.6
 @export var beam_color := Color(1.0,0.98,0.95)
 @export var mist_color := Color(1.0,0.98,0.93)
-@export_range(0.0,3.0,0.05) var mesh_intensity: float = 1.6
+@export_range(0.0,3.0,0.05) var mesh_intensity: float = 1.156
 @export_range(0.0,0.35,0.01) var mesh_opacity: float = 0.16
 @export_range(0.0,0.1,0.005) var mist_density: float = 0.055
-@export_range(0.0,64.0,0.1) var scattering_energy: float = 48.0
+@export_range(0.0,64.0,0.1) var scattering_energy: float = 40.8
 @export var auto_place_demo: bool = true
+## Preserve forest color in the lowlands; 1 restores the previous mist strength.
+@export_range(0.0,1.0,0.05) var forest_lowland_mist_scale: float = 0.5
 @export var anchor_tile := Vector2i.ZERO
 var main: Node3D
 var lighting: DungeonLighting
@@ -78,8 +80,14 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(main) and main.get("dungeon") != null: _update_context()
 
 func _update_context() -> void:
+	if not is_instance_valid(main): return
+	# Main assigns the new data before yielding to the loading screen. The
+	# renderer still contains the old floor then, and later only partial scenery.
+	# Never cache that mixture as the new floor's permanent mist height field.
+	if main.get("loading_floor") == true: return
 	var data: DungeonData = main.dungeon
 	if data == null: return
+	if main.dungeon_renderer.dungeon_data != data: return
 	if data.get_instance_id() != _floor_id:
 		_floor_id = data.get_instance_id()
 		_room_cache.clear()
@@ -93,6 +101,9 @@ func _update_context() -> void:
 		if GameModeConfig.is_final_floor(main.game_mode, main.floor_number) and not main.use_elevation_test:
 			bounds = bounds.merge(data.map_bounds)
 		mask_bounds = bounds.grow(2) if bounds.has_area() else Rect2i(data.player_spawn-Vector2i(12,12),Vector2i(24,24))
+		var renderer: DungeonRenderer = main.dungeon_renderer
+		var forest := renderer.floor_number in [1,2] and renderer.floor_season() == OutOfBoundsFoliage.Season.SUMMER_SPRING
+		ground_mist.material.set_shader_parameter("lowland_opacity_scale",forest_lowland_mist_scale if forest else 1.0)
 		ground_mist.build(main,mask_bounds)
 		mask_image = Image.create(mask_bounds.size.x,mask_bounds.size.y,false,Image.FORMAT_L8)
 		mask_texture = ImageTexture.create_from_image(mask_image)
@@ -296,6 +307,10 @@ func refresh_visibility() -> void:
 func _update_visible() -> void:
 	var bright: bool = is_instance_valid(main) and main.get("dungeon") != null and main.dungeon.is_bright(receiver_tile)
 	bright = bright and (not auto_place_demo or _room_id >= 0)
+	# The authored final boss rooms have their own lighting. Leave the floor's
+	# ground mist and approach torches active, without a sunlight shaft.
+	if bright and GameModeConfig.is_final_floor(main.game_mode, main.floor_number) and not main.use_elevation_test and main.dungeon.get_room_id(receiver_tile) >= 0:
+		bright = false
 	mesh_effect.visible = placement_safe and bright and selected_mode == Mode.MESH
 	mist.visible = placement_safe and bright and selected_mode == Mode.VOLUMETRIC
 

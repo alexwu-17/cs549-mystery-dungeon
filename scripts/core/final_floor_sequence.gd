@@ -18,7 +18,7 @@ const ENCOUNTER_SPAWNS := {
 
 const APPROACH_MIST_MULTIPLIER: float = 5.0
 var approach_mist_material: ShaderMaterial
-var original_mist_opacity: float = 0.1275
+var original_mist_opacity: float = 0.102
 
 var main: Node3D
 var sealed: bool = false

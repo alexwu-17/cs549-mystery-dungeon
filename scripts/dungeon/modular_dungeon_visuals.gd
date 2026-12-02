@@ -155,3 +155,35 @@ static func surface_bounds(mesh: Mesh, index: int) -> AABB:
 	var bounds := AABB(vertices[0], Vector3.ZERO)
 	for vertex in vertices: bounds = bounds.expand(vertex)
 	return bounds
+
+## Only the loose fallen rail on the broken model uses this material slot.
+static var _loose_bridge_surface := -2
+static var _loose_bridge_axis := Vector3.ZERO
+static func bridge_loose_plank_surface() -> int:
+	if _loose_bridge_surface != -2: return _loose_bridge_surface
+	_loose_bridge_surface = -1
+	for surface in range(BRIDGE_BROKEN.get_surface_count()):
+		var material := BRIDGE_BROKEN.surface_get_material(surface)
+		if material != null and material.resource_name == "Material.019":
+			_loose_bridge_surface = surface
+			break
+	return _loose_bridge_surface
+static func bridge_loose_plank_axis() -> Vector3:
+	if not _loose_bridge_axis.is_zero_approx(): return _loose_bridge_axis
+	var surface := bridge_loose_plank_surface()
+	if surface < 0: return Vector3.BACK
+	var unique: Dictionary = {}
+	for point: Vector3 in BRIDGE_BROKEN.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]: unique[point] = true
+	var center := Vector3.ZERO
+	for point: Vector3 in unique: center += point/unique.size()
+	# Principal horizontal axis of the actual fallen fragment, not the deck.
+	var axis := Vector3.BACK
+	for iteration in range(8):
+		var next := Vector3.ZERO
+		for point: Vector3 in unique:
+			var offset := point-center
+			offset.y = 0.0
+			next += offset*offset.dot(axis)
+		axis = next.normalized()
+	_loose_bridge_axis = axis
+	return axis

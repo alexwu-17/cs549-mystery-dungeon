@@ -9,7 +9,7 @@ var signature: Array = []
 var stats: Dictionary = {}
 static var shared_trees: Dictionary = {}
 
-func setup(visuals: Array[Dictionary]) -> void:
+func setup(visuals: Array[Dictionary], budget: RefCounted = null) -> void:
 	records.clear()
 	cells.clear()
 	trees.clear()
@@ -18,6 +18,7 @@ func setup(visuals: Array[Dictionary]) -> void:
 	for id: int in shared_trees.keys():
 		if shared_trees[id].mesh.get_ref() == null: shared_trees.erase(id)
 	for visual in visuals:
+		if budget != null and not await budget.checkpoint(): return
 		if visual.stairs: continue # Exit marker/art, not an upper walkway.
 		var mesh: MeshInstance3D = visual.mesh
 		var id := mesh.mesh.get_instance_id()

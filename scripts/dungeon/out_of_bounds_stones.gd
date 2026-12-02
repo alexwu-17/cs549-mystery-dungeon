@@ -20,12 +20,15 @@ var placements: Array = []
 var _tops: Array[float] = [] # Per shape: highest point above its origin, in unit size.
 var _settings := {"density": 1.0, "size": 1.0, "lift": 0.06, "shade_spread": 0.28, "warmth_spread": 0.07}
 static var _ico_faces: Array = []
+var background_build: RefCounted
+var _pixel_material: ShaderMaterial
 
 
 func populate(scenery: OutOfBoundsScenery, seed_value: int, settings: Dictionary = {}) -> void:
 	name = "OutOfBoundsStones"
 	set_meta("geometry_purpose", "out_of_bounds_scenery")
 	_settings.merge(settings, true)
+	if _settings.get("pixel_assets",false): _pixel_material = PixelEnvironmentMaterial.oob_stone(scenery.material)
 	var cluster := FastNoiseLite.new()
 	cluster.seed = seed_value + 5
 	cluster.frequency = 0.28
@@ -44,20 +47,27 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, settings: Dictionary
 	var density := maxf(0.0, float(_settings.density))
 	var scale := maxf(0.1, float(_settings.size))
 	for row in range(rows):
+		if background_build != null and not await background_build.checkpoint(): return
 		for column in range(columns):
 			var h := seed_value * 7919 + column * 92821 + row * 68917
 			var x := region.position.x + (column + _rand(h, 1)) * CELL
 			var z := region.position.y + (row + _rand(h, 2)) * CELL
 			var distance := scenery.map_distance(x, z)
 			if distance < NEAR or distance > FAR: continue
-			var normal := _normal(scenery, x, z)
-			var steep := 1.0 - normal.y
 			var gather := clampf((cluster.get_noise_2d(x, z) + 1.0) * 0.5, 0.0, 1.0)
 			# Scree collects at the foot of the plateau rim, about a tile out.
 			var foot := 1.0 - smoothstep(0.4, 1.6, absf(distance - 1.0))
+			var roll := _rand(h, 3)
+			var falloff := (1.0 - smoothstep(5.0, FAR, distance)) * density
+			# The slope multiplier is at most one. Reject impossible candidates
+			# before the four expensive bank/snow height samples for their normal.
+			var maximum_chance := (0.03 + 0.5 * gather + 0.22 * foot * gather) * falloff
+			if roll >= maximum_chance: continue
+			var normal := _normal(scenery, x, z)
+			var steep := 1.0 - normal.y
 			var chance := 0.03 + 0.5 * gather * smoothstep(0.08, 0.4, steep) + 0.22 * foot * gather
-			chance *= (1.0 - smoothstep(5.0, FAR, distance)) * density
-			if _rand(h, 3) >= chance: continue
+			chance *= falloff
+			if roll >= chance: continue
 			var size := (0.14 + 0.32 * pow(_rand(h, 4), 2.0)) * scale
 			_place(scenery, buckets, x, z, size, normal, h)
 			counts.boulders += 1
@@ -77,13 +87,14 @@ func populate(scenery: OutOfBoundsScenery, seed_value: int, settings: Dictionary
 		multimesh.mesh = meshes[v]
 		multimesh.instance_count = buckets[v].size()
 		for i in range(buckets[v].size()):
+			if background_build != null and i % 32 == 0 and not await background_build.checkpoint(): return
 			multimesh.set_instance_transform(i, buckets[v][i][0])
 			multimesh.set_instance_color(i, buckets[v][i][1])
 		var node := MultiMeshInstance3D.new()
 		node.name = "Stones_%d" % v
 		node.multimesh = multimesh
 		# Shared terrain material: fog shade and lighting follow the ground.
-		node.material_override = scenery.material
+		node.material_override = _pixel_material if _pixel_material != null else scenery.material
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if scenery.shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.set_meta("geometry_purpose", "out_of_bounds_scenery")
 		add_child(node)
@@ -170,3 +181,8 @@ func _place(scenery: OutOfBoundsScenery, buckets: Array, x: float, z: float, siz
 	var placed := Transform3D(basis, Vector3(x, y - size * 0.3, z))
 	buckets[variant].append([placed, tint])
 	placements.append([placed, tint, variant])
+
+func apply_shade(shade: Color, snow: Variant) -> void:
+	if _pixel_material == null: return
+	_pixel_material.set_shader_parameter("fog_shade",Vector3(shade.r,shade.g,shade.b))
+	_pixel_material.set_shader_parameter("snow_amount",snow if snow != null else 0.0)

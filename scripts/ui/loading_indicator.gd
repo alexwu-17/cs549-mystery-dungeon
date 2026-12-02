@@ -1,23 +1,27 @@
 class_name LoadingIndicator
 extends Control
 ## Loading screen shown on the floor introduction's black overlay while a floor
-## is generated: Pikachu's head looking around (the eight poses of its Head
-## animation, cycled), a progress bar and the floor being loaded ("Floor 3",
+## is generated: running Pikachu, a progress bar and the floor being loaded ("Floor 3",
 ## "Floor 5 - Cavern Depths", "Tutorial"). It replaces the floor title card.
 ## Main drives it through start(), set_progress() and stop(); it animates
 ## whenever the main thread gets a frame (between load stages).
 ## Presentation only: no gameplay, input or generation effect.
 
-const HEAD := preload("res://assets/sprites/pokemon/Pikachu/Head-Anim.png")
-const FRAME_SIZE := Vector2i(24, 48)
-const POSES := 8
-## Seconds per head pose (real time, independent of Engine.time_scale).
-const POSE_SECONDS := 0.11
-const HEAD_SCALE := 5.0
+const RUNNING := preload("res://assets/ui/loading/pikachu_running.png")
+const EYE_SHADER := preload("res://shaders/loading_pikachu.gdshader")
+const FRAME_SIZE := Vector2i(450, 321)
+const POSES := 4
+## Twice the GIF's original speed, in real time independently of Engine.time_scale.
+const POSE_SECONDS := 0.035
+const RUNNING_SCALE := 0.5
+## Exact enclosed transparent eye highlights in each source GIF frame.
+const EYE_RECTS := [Rect2i(371,197,6,6), Rect2i(382,163,6,6), Rect2i(399,146,6,6), Rect2i(382,191,6,6)]
 const BAR_SIZE := Vector2(320, 8)
 
 var _frames: Array[AtlasTexture] = []
 var _head: TextureRect
+var _eye_material: ShaderMaterial
+var _pose := -1
 var _caption: Label
 var _bar_fill: ColorRect
 var _target := 0.0
@@ -29,17 +33,12 @@ func _ready() -> void:
 	name = "LoadingIndicator"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# One crop for every pose: the union of their opaque pixels, so the head
-	# turns in place instead of jumping around.
-	var image := HEAD.get_image()
-	var crop := Rect2i()
-	for pose in range(POSES):
-		var used := image.get_region(Rect2i(0, pose * FRAME_SIZE.y, FRAME_SIZE.x, FRAME_SIZE.y)).get_used_rect()
-		crop = used if crop.size == Vector2i.ZERO else crop.merge(used)
+	# Keep the GIF's shared canvas/origin: per-frame tight crops would make the
+	# run cycle jump around. Godot imports the unpacked atlas, not the GIF.
 	for pose in range(POSES):
 		var frame := AtlasTexture.new()
-		frame.atlas = HEAD
-		frame.region = Rect2(crop.position + Vector2i(0, pose * FRAME_SIZE.y), crop.size)
+		frame.atlas = RUNNING
+		frame.region = Rect2(Vector2i(pose * FRAME_SIZE.x, 0), FRAME_SIZE)
 		_frames.append(frame)
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -52,10 +51,13 @@ func _ready() -> void:
 	center.add_child(column)
 	_head = TextureRect.new()
 	_head.texture = _frames[0]
+	_eye_material = ShaderMaterial.new()
+	_eye_material.shader = EYE_SHADER
+	_head.material = _eye_material
 	_head.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_head.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_head.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_head.custom_minimum_size = Vector2(crop.size) * HEAD_SCALE
+	_head.custom_minimum_size = (Vector2(FRAME_SIZE) * RUNNING_SCALE).round()
 	_head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(_head)
 	var bar := ColorRect.new()
@@ -88,6 +90,7 @@ func start(caption: String) -> void:
 	_target = 0.0
 	_shown = 0.0
 	_started_msec = Time.get_ticks_msec()
+	_pose = -1
 	_caption.text = caption
 	show()
 	set_process(true)
@@ -118,7 +121,16 @@ func progress() -> float:
 
 func _process(_delta: float) -> void:
 	var seconds := elapsed()
-	_head.texture = _frames[int(seconds / POSE_SECONDS) % POSES]
+	_set_pose(int(seconds / POSE_SECONDS) % POSES)
 	# Ease the bar toward its target; frames can be far apart while loading.
 	_shown = lerpf(_shown, _target, 0.5) if absf(_target - _shown) > 0.002 else _target
 	_bar_fill.size = Vector2(BAR_SIZE.x * _shown, BAR_SIZE.y)
+
+
+func _set_pose(pose: int) -> void:
+	if pose == _pose: return
+	_pose = pose
+	_head.texture = _frames[pose]
+	var eye: Rect2i = EYE_RECTS[pose]
+	eye.position.x += pose * FRAME_SIZE.x
+	_eye_material.set_shader_parameter("eye_white_rect",Vector4(eye.position.x,eye.position.y,eye.end.x,eye.end.y))

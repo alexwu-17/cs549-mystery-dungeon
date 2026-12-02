@@ -20,6 +20,13 @@ var dim_material: StandardMaterial3D
 var other_elevation_material: StandardMaterial3D
 @export var other_elevation_fog_color: Color = Color(0.07, 0.07, 0.07)
 @export_range(0.5, 1.0, 0.25) var conventional_wall_height_scale: float = 0.5
+## Shared world-aligned beige stone. Reload floor after changing.
+@export var floor_stone_material_enabled: bool = true
+var _authored_final_floor: bool = false
+var _arena_stone_surround: bool = false
+var _arena_stone_materials: Dictionary = {}
+## Optional pixel surface materials for environmental objects. Reload floor to compare.
+@export var pixel_environment_enabled: bool = true
 @export var floor_variation_enabled: bool = true
 @export var floor_quarter_turns_enabled: bool = true
 @export var upper_floor_quarter_turns_enabled: bool = true
@@ -27,9 +34,25 @@ var other_elevation_material: StandardMaterial3D
 @export var floor_visual_seed: int = 0
 @export_range(0.0, 1.0) var obstructing_wall_opacity: float = 0.2
 @export var stair_seams_enabled: bool = true
+## Small rock support faces and dark cobblestone steps; reload floor to compare.
+@export var stair_stone_finish_enabled: bool = true
+## Summer stair moss/plants and lower winter snow banks. Reload floor to compare.
+@export var stair_nature_enabled: bool = true
 @export var terrain_fill_enabled: bool = true
 @export_range(0, 8) var terrain_fill_margin: int = 3
 @export var upper_elevation_open_platforms: bool = true
+## Experimental solid, faceted rocks. Disable and reload to restore layered cliffs.
+@export var procedural_rock_cliffs_enabled: bool = true
+@export var blended_rock_corners_enabled: bool = true
+## Wider upper support and tile-blending stone shoulder. Zero restores the lip.
+@export_range(0.0, 0.4, 0.01) var rock_upper_expansion: float = 0.36
+## Summer ground clumps and low crevice plants on the rock cliffs; next render.
+## Base drifts only; individual stones remain bare in winter.
+@export var winter_cliff_snow_enabled: bool = true
+@export var summer_cliff_banks_enabled: bool = true
+@export var mossy_cliff_bases_enabled: bool = true
+@export var cliff_base_flora_enabled: bool = true
+@export_range(0.0, 2.0, 0.1) var cliff_base_flora_density: float = 1.0
 @export_range(0.0, 3.0, 0.05) var upper_corridor_support_height: float = 1.0
 ## Straight elevated corridor tiles become wooden bridge tiles with railings and
 ## no stone support below (validated geometry only).
@@ -56,6 +79,14 @@ var geometry_diagnostics: Dictionary = {}
 var geometry_box_meshes: Dictionary = {}
 var validated_geometry_active: bool = false
 var terrain_fill_cells: Dictionary = {}
+## Reversible exploration presentation: no lower walls/filler; landscape below bridges.
+## Disable and reload the floor to restore the previous cliff-and-wall rendering.
+@export var open_field_environment_enabled: bool = true
+## Height and horizontal reach of the earthen bank below exploration floors.
+## Applied on the next floor render; floors and gameplay elevations never move.
+@export_range(0.2, 1.5, 0.05) var open_field_bank_height: float = 0.8
+@export_range(0.4, 2.0, 0.05) var open_field_bank_width: float = 0.85
+var open_field_environment_active := false
 @export var cave_fill_enabled: bool = true
 @export var cave_ceiling_variation_enabled: bool = true
 @export_range(0.0, 0.1, 0.01) var cave_ceiling_color_variation: float = 0.03
@@ -213,40 +244,16 @@ func is_terrain_owned_cell(data: DungeonData, cell: Vector2i) -> bool:
 	return out_of_bounds_owns_sides() and cell.y < data.map_bounds.end.y and not kept_cells_for(data).has(cell)
 
 
-## Map cells that stay cave rock: within one tile of the walkable extent of their
-## row band (west/east) and no further north than one tile above the topmost
-## walkable tile of their column band, plus every row south of the layout. Where
-## no walkable tile lies further west, east or north, the cell belongs to the
-## out-of-bounds terrain. Read-only; gameplay data is unchanged.
+## Retain only a local rock buffer. Interior pockets belong to the same
+## seasonal landscape as the outside, rather than a row/column envelope.
 static func layout_cells(data: DungeonData, margin: int = 1) -> Dictionary:
-	var row_min: Dictionary = {}
-	var row_max: Dictionary = {}
-	var column_top: Dictionary = {}
-	var bottom := -(1 << 30)
+	var kept: Dictionary = {}
 	for tile: Vector2i in data.tiles:
 		if not data.is_walkable(tile): continue
-		row_min[tile.y] = mini(int(row_min.get(tile.y, tile.x)), tile.x)
-		row_max[tile.y] = maxi(int(row_max.get(tile.y, tile.x)), tile.x)
-		column_top[tile.x] = mini(int(column_top.get(tile.x, tile.y)), tile.y)
-		bottom = maxi(bottom, tile.y)
-	var kept: Dictionary = {}
-	var bounds := data.map_bounds
-	for y in range(bounds.position.y, bounds.end.y):
-		var low := 1 << 30
-		var high := -(1 << 30)
-		for band in range(y - margin, y + margin + 1):
-			if row_min.has(band):
-				low = mini(low, row_min[band])
-				high = maxi(high, row_max[band])
-		for x in range(bounds.position.x, bounds.end.x):
-			if y > bottom + 1 or row_min.is_empty():
-				kept[Vector2i(x, y)] = true
-				continue
-			if x < low - margin or x > high + margin: continue
-			var top := 1 << 30
-			for band in range(x - margin, x + margin + 1):
-				if column_top.has(band): top = mini(top, column_top[band])
-			if y >= top - margin: kept[Vector2i(x, y)] = true
+		for y in range(-margin, margin + 1):
+			for x in range(-margin, margin + 1):
+				var cell := tile + Vector2i(x, y)
+				if data.map_bounds.has_point(cell): kept[cell] = true
 	return kept
 
 
@@ -289,9 +296,13 @@ func floor_season() -> OutOfBoundsFoliage.Season:
 ## Set while Main's loading screen is up (see render_dungeon_staged); called
 ## between stages as load_progress.call(stage_text, fraction) and awaited.
 var load_progress: Callable
+## Null for ordinary loading; shared by the hidden floor's incremental builders.
+var background_build: RefCounted
+var background_structure_planned := false
 
 
 func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure_only: bool = false) -> bool:
+	assert(background_build == null, "Hidden incremental renderers must use render_dungeon_staged")
 	var early: Variant = _render_structure(data, preserve_terrain, structure_only)
 	if early != null: return early
 	if cave_fill_active:
@@ -309,31 +320,36 @@ func render_dungeon(data: DungeonData, preserve_terrain: bool = false, structure
 
 ## Same result as render_dungeon(), but pauses between stages (and between
 ## foliage passes) through `progress`, awaited, so a loading screen can animate.
-## Used only by Main's floor loading; everything else renders in one go.
+## Main's loading screen and hidden next-floor preparation share these stages.
+## background_build adds finer checkpoints; ordinary loading has no budget.
 func render_dungeon_staged(data: DungeonData, preserve_terrain: bool, progress: Callable) -> bool:
 	load_progress = progress
-	var early: Variant = _render_structure(data, preserve_terrain, false)
+	var early: Variant = await _render_structure_staged(data, preserve_terrain, false)
 	if early != null:
 		load_progress = Callable()
 		return early
 	await progress.call("Shaping the land", 0.45)
 	if cave_fill_active:
-		if not _render_cave_background(data):
+		if not await _render_cave_background_staged(data):
 			load_progress = Callable()
 			return false
-		if _render_out_of_bounds_terrain(data):
+		if await _render_out_of_bounds_terrain_staged(data):
 			await progress.call("Placing stones", 0.55)
-			_render_stones(data)
+			await _render_stones(data)
+			if background_build != null and background_build.cancelled: return false
 			var foliage := _foliage_for_floor()
 			if foliage != null:
 				await progress.call("Growing trees and plants", 0.6)
 				foliage.load_progress = progress
+				foliage.background_build = background_build
 				await foliage.populate(out_of_bounds_scenery, _foliage_seed(data), floor_season(), _foliage_settings())
 				foliage.load_progress = Callable()
+				if background_build != null and background_build.cancelled: return false
 				out_of_bounds_scenery.diagnostics["foliage"] = foliage.counts
 			_render_finish_out_of_bounds()
+	if background_build != null and background_build.cancelled: return false
 	await progress.call("Finishing up", 0.92)
-	_render_finish()
+	await _render_finish()
 	load_progress = Callable()
 	return true
 
@@ -341,7 +357,10 @@ func render_dungeon_staged(data: DungeonData, preserve_terrain: bool, progress: 
 ## Dungeon geometry (tiles, walls, terraces, fill). Returns null to continue
 ## with the scenery stages, or the final result when it already finished
 ## (a validation failure, or the structure-only fallback render).
-func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only: bool) -> Variant:
+func _plan_structure(data: DungeonData, preserve_terrain: bool, structure_only: bool) -> Variant:
+	_authored_final_floor = preserve_terrain and floor_number == GameModeConfig.DEMO_FINAL_FLOOR
+	_arena_stone_surround = preserve_terrain and floor_number == GameModeConfig.DRAPION_FLOOR
+	_arena_stone_materials.clear()
 	_using_player_occlusion = false
 	_visibility_materials = TerrainVisibilityMaterial.new()
 	_occlusion_context.clear()
@@ -359,11 +378,18 @@ func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only
 	validated_geometry_active = geometry_validation_enabled and terrain_fill_enabled and upper_elevation_open_platforms and upper_terrain_mode != UpperTerrainVisuals.Mode.UNLIMITED and not preserve_terrain and not data.legacy_ramp and data.room_elevations.has(1) and not data.room_elevations.has(-1)
 	var flat_ground := geometry_validation_enabled and terrain_fill_enabled and upper_elevation_open_platforms and upper_terrain_mode != UpperTerrainVisuals.Mode.UNLIMITED and not preserve_terrain and not data.legacy_ramp and not data.room_elevations.has(1) and not data.room_elevations.has(-1)
 	cave_fill_active = cave_fill_enabled and (validated_geometry_active or flat_ground) and data.map_bounds.has_area()
+	open_field_environment_active = open_field_environment_enabled and out_of_bounds_owns_sides()
 	terrain_kept = layout_cells(data, out_of_bounds_layout_margin) if out_of_bounds_owns_sides() else {}
+	if open_field_environment_active:
+		terrain_kept = {}
+		for tile: Vector2i in data.tiles:
+			if not data.is_walkable(tile): continue
+			if upper_corridor_bridges_enabled and EnvironmentGeometryPlan.any_bridge_tile(data, tile): continue
+			terrain_kept[tile] = true
 	if validated_geometry_active:
 		var original := TerrainFillVisuals.layout(data, terrain_fill_margin)
-		var options := {"support_height": upper_corridor_support_height, "maximum": upper_filler_max_distance, "width": terrace_band_width,
-			"irregular": terrace_irregular_edges, "clearance": terrace_protected_clearance, "pitch": 35.0, "mode": upper_terrain_mode, "wall_scale": conventional_wall_height_scale, "cave_caps": cave_fill_active, "bridges": upper_corridor_bridges_enabled}
+		var options := {"support_height": upper_corridor_support_height, "maximum": 0 if cave_fill_active else upper_filler_max_distance, "width": terrace_band_width,
+			"irregular": terrace_irregular_edges, "clearance": terrace_protected_clearance, "pitch": 35.0, "mode": upper_terrain_mode, "wall_scale": conventional_wall_height_scale, "cave_caps": cave_fill_active, "bridges": upper_corridor_bridges_enabled, "cliffs": cave_fill_active, "open_field": open_field_environment_active, "rocks": cave_fill_active and procedural_rock_cliffs_enabled}
 		var camera := get_viewport().get_camera_3d()
 		if camera != null and camera.get("pitch_degrees") != null: options.pitch = float(camera.get("pitch_degrees"))
 		geometry_plan = EnvironmentGeometryPlan.build(data, original, options, structure_only)
@@ -376,12 +402,14 @@ func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only
 		for element in geometry_plan.elements:
 			if not is_terrain_owned_cell(data, element.cell): kept.append(element)
 		geometry_plan.elements = kept
-		if cave_fill_active:
+		if options.rocks: RockCliffs.prepare(geometry_plan.elements,data)
+		elif cave_fill_active: CliffFoundation.prepare(geometry_plan.elements)
+		if cave_fill_active and not options.cliffs:
 			CaveTerrainBackdrop.refine_boundaries(data, geometry_plan.elements, floor_visual_seed, cave_ground_height_variation_enabled)
 		geometry_diagnostics.active = true
 		geometry_diagnostics.repairs = checked.repairs
 		var applied_depth := clampf(upper_corridor_support_height, 0.1, ELEVATION_HEIGHT / 3.0)
-		if not is_equal_approx(applied_depth, upper_corridor_support_height):
+		if not options.cliffs and not is_equal_approx(applied_depth, upper_corridor_support_height):
 			geometry_diagnostics.repairs.append({"code": "clamped_walkway_depth", "requested": upper_corridor_support_height, "applied": applied_depth})
 		geometry_diagnostics.unresolved = checked.unresolved
 		if not checked.unresolved.is_empty():
@@ -393,7 +421,7 @@ func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only
 				return restored
 			push_error("Environmental structure could not be validated: " + str(checked.unresolved))
 			return false
-	if cave_fill_active and cave_continuous_ground_enabled and cave_weathered_edges_enabled:
+	if cave_fill_active and cave_continuous_ground_enabled and cave_weathered_edges_enabled and not geometry_plan.get("options", {}).get("cliffs", false):
 		cave_rock_profiles = CaveRockSlopes.prepare(data,geometry_plan.get("elements",[]),self)
 	if normal_material == null:
 		normal_material = StandardMaterial3D.new()
@@ -401,11 +429,27 @@ func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only
 		dim_material.albedo_color = Color(0.22, 0.22, 0.22)
 		other_elevation_material = StandardMaterial3D.new()
 	other_elevation_material.albedo_color = other_elevation_fog_color
+	return null
+
+
+func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only: bool) -> Variant:
+	# Callable.call permits a synchronous result from the conditional coroutine.
+	# No checkpoint can suspend when background_build is null.
+	assert(background_build == null)
+	return _render_structure_staged.call(data, preserve_terrain, structure_only)
+
+
+func _render_structure_staged(data: DungeonData, preserve_terrain: bool, structure_only: bool) -> Variant:
+	if not background_structure_planned:
+		var early: Variant = _plan_structure(data, preserve_terrain, structure_only)
+		if early != null: return early
+	background_structure_planned = false
 
 	for child in get_children():
 		child.free()
 
 	for grid_position: Vector2i in dungeon_data.tiles:
+		if background_build != null and not await background_build.checkpoint(): return false
 		var tile_type: DungeonData.TileType = dungeon_data.get_tile(grid_position)
 
 		if tile_type == DungeonData.TileType.VOID:
@@ -424,8 +468,11 @@ func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only
 		else:
 			create_floor_tile(grid_position)
 	if validated_geometry_active:
-		for record in geometry_plan.elements: create_planned_element(record)
+		for record in geometry_plan.elements:
+			if background_build != null and not await background_build.checkpoint(): return false
+			create_planned_element(record)
 		if not verify_environment_geometry():
+			if background_build != null: return false
 			if not structure_only:
 				var reasons: Array = geometry_diagnostics.unresolved.duplicate(true)
 				push_warning("Environmental instances rejected; rebuilding structure-only visual fallback: " + str(reasons))
@@ -442,6 +489,11 @@ func _render_structure(data: DungeonData, preserve_terrain: bool, structure_only
 ## Cave rock backing around the layout (cave fill floors only). False on an
 ## invalid backdrop.
 func _render_cave_background(data: DungeonData) -> bool:
+	assert(background_build == null)
+	return _render_cave_background_staged.call(data)
+
+
+func _render_cave_background_staged(data: DungeonData) -> bool:
 	var covered: Dictionary = {}
 	for record in geometry_plan.get("elements", []):
 		if record.purpose in [EnvironmentGeometryPlan.BOUNDARY, EnvironmentGeometryPlan.TERRACE]: covered[record.cell] = record
@@ -452,7 +504,8 @@ func _render_cave_background(data: DungeonData) -> bool:
 	cave_background = CaveTerrainBackdrop.new()
 	cave_background.name = "CaveBackground"
 	add_child(cave_background)
-	cave_background.setup(data, covered, self)
+	await cave_background.setup(data, covered, self)
+	if background_build != null and background_build.cancelled: return false
 	geometry_diagnostics["cave_background"] = cave_background.diagnostics
 	if not cave_background.diagnostics.violations.is_empty():
 		push_error("Invalid bounded cave background: " + str(cave_background.diagnostics.violations))
@@ -464,12 +517,18 @@ func _render_cave_background(data: DungeonData) -> bool:
 ## The out-of-bounds terrain around the kept layout. False when this floor has
 ## none (disabled, no border, or no cave backing records).
 func _render_out_of_bounds_terrain(data: DungeonData) -> bool:
-	if not (out_of_bounds_scenery_enabled and cave_scenery_border_width > 0 and not cave_background.records.is_empty()):
+	assert(background_build == null)
+	return _render_out_of_bounds_terrain_staged.call(data)
+
+
+func _render_out_of_bounds_terrain_staged(data: DungeonData) -> bool:
+	if not (out_of_bounds_scenery_enabled and cave_scenery_border_width > 0 and (open_field_environment_active or not cave_background.records.is_empty())):
 		return false
 	out_of_bounds_scenery = OutOfBoundsScenery.new()
 	out_of_bounds_scenery.name = "OutOfBoundsScenery"
 	add_child(out_of_bounds_scenery)
-	out_of_bounds_scenery.setup(data, cave_background, self)
+	await out_of_bounds_scenery.setup(data, cave_background, self)
+	if background_build != null and background_build.cancelled: return false
 	return true
 
 
@@ -477,9 +536,10 @@ func _render_stones(data: DungeonData) -> void:
 	if out_of_bounds_stones_enabled:
 		var stones := OutOfBoundsStones.new()
 		out_of_bounds_scenery.add_child(stones)
-		stones.populate(out_of_bounds_scenery, floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data), {
+		stones.background_build = background_build
+		await stones.populate(out_of_bounds_scenery, floor_visual_seed * 31 + OutOfBoundsScenery.layout_key(data), {
 			"density": out_of_bounds_stone_density, "size": out_of_bounds_stone_size, "lift": out_of_bounds_stone_lift,
-			"shade_spread": out_of_bounds_stone_shade_spread, "warmth_spread": out_of_bounds_stone_warmth_spread})
+			"pixel_assets": pixel_environment_enabled, "shade_spread": out_of_bounds_stone_shade_spread, "warmth_spread": out_of_bounds_stone_warmth_spread})
 		out_of_bounds_scenery.diagnostics["stones"] = stones.counts
 
 
@@ -498,7 +558,8 @@ func _foliage_settings() -> Dictionary:
 		"trees": out_of_bounds_tree_density, "bushes": out_of_bounds_bush_density, "plants": out_of_bounds_plant_density,
 		"flowers": out_of_bounds_flower_density, "grass": out_of_bounds_grass_density, "wood": out_of_bounds_wood_density,
 		"meadow": out_of_bounds_meadow_amount, "snow": out_of_bounds_snow_amount,
-		"ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
+		"pixel_assets": pixel_environment_enabled, "ice": frozen_pond_settings(), "pine_snow": winter_pine_snow_cover,
+		"stair_flora": stair_stone_finish_enabled and stair_moss_active(), "cliff_flora": cliff_base_flora_enabled, "cliff_density": cliff_base_flora_density,
 		"tree_min": winter_tree_min_height, "tree_max": winter_tree_max_height}
 
 
@@ -513,8 +574,19 @@ func _render_finish_out_of_bounds() -> void:
 
 func _render_finish() -> void:
 	_update_snowfall()
-	_terrain_occlusion.setup(fog_visuals)
-	_visibility_materials.warm_up(self, fog_visuals)
+	await _terrain_occlusion.setup(fog_visuals, background_build)
+	if background_build != null and background_build.cancelled: return
+	# Pipeline warmup draws proxies under the active camera. Keep it behind the
+	# loading screen rather than introducing shader compilation during gameplay.
+	if background_build == null: _visibility_materials.warm_up(self, fog_visuals, pixel_environment_enabled, stair_stone_finish_enabled)
+
+
+func activate_prepared_floor() -> void:
+	background_build = null
+	process_mode = Node.PROCESS_MODE_INHERIT
+	show()
+	_update_snowfall()
+	_visibility_materials.warm_up(self, fog_visuals, pixel_environment_enabled, stair_stone_finish_enabled)
 
 
 func create_planned_element(record: Dictionary) -> void:
@@ -522,8 +594,24 @@ func create_planned_element(record: Dictionary) -> void:
 	var mesh := MeshInstance3D.new()
 	mesh.name = record.purpose
 	var tint := ModularDungeonVisuals.FILL_COLOR
-	var ceiling: bool = cave_fill_active and record.purpose in [EnvironmentGeometryPlan.BOUNDARY, EnvironmentGeometryPlan.TERRACE]
-	if record.purpose == EnvironmentGeometryPlan.BOUNDARY or ceiling:
+	var cliff: bool = geometry_plan.get("options", {}).get("cliffs", false) and record.purpose in [EnvironmentGeometryPlan.FOUNDATION, EnvironmentGeometryPlan.WALKWAY, EnvironmentGeometryPlan.TERRACE]
+	var rocks: bool = cliff and geometry_plan.options.get("rocks", false)
+	var ceiling: bool = not cliff and cave_fill_active and record.purpose in [EnvironmentGeometryPlan.BOUNDARY, EnvironmentGeometryPlan.TERRACE]
+	if rocks:
+		var moss := mossy_cliff_bases_enabled and floor_season() == OutOfBoundsFoliage.Season.SUMMER_SPRING
+		var shape: Array = ["rocks", record.id, floor_visual_seed, moss, blended_rock_corners_enabled, rock_upper_expansion]
+		if not _rock_meshes.has(shape): _rock_meshes[shape] = RockCliffs.mesh(record, floor_visual_seed, moss, blended_rock_corners_enabled, rock_upper_expansion)
+		mesh.mesh = _rock_meshes[shape]
+		record["visual_bounds"] = AABB(mesh.mesh.get_aabb().position+bounds.get_center(),mesh.mesh.get_aabb().size)
+		record["upper_expansion"] = rock_upper_expansion
+		mesh.position = bounds.get_center()
+		tint = Color.WHITE
+	elif cliff:
+		var shape: Array = [bounds.size, record.cliff_offsets]
+		if not _rock_meshes.has(shape): _rock_meshes[shape] = CliffFoundation.mesh(record)
+		mesh.mesh = _rock_meshes[shape]
+		mesh.position = bounds.get_center()
+	elif record.purpose == EnvironmentGeometryPlan.BOUNDARY or ceiling:
 		if record.has("rock_profile"):
 			var shape := CaveRockSlopes.shape_key(record)
 			if not _rock_meshes.has(shape): _rock_meshes[shape] = CaveRockSlopes.mesh(record)
@@ -544,7 +632,9 @@ func create_planned_element(record: Dictionary) -> void:
 		if record.purpose == EnvironmentGeometryPlan.FOUNDATION:
 			tint = tint.darkened([0.14, 0.02, 0.09][record.layer])
 	add_child(mesh)
-	register_fog_visual(mesh, [Vector2i(record.cell)], false, true)
+	var covered: Array[Vector2i] = []
+	covered.assign(record.get("cells", [Vector2i(record.cell)]))
+	register_fog_visual(mesh, covered, false, true)
 	var visual: Dictionary = fog_visuals.back()
 	visual["purpose"] = record.purpose
 	visual["plan_id"] = record.id
@@ -559,7 +649,7 @@ func create_planned_element(record: Dictionary) -> void:
 		visual.materials[1] = ModularDungeonVisuals.materials(mesh.mesh.surface_get_material(1), dim_material.albedo_color, other_elevation_material.albedo_color, ModularDungeonVisuals.FILL_COLOR * Color(factor, factor, factor, 1))
 	# Keep the existing three fog states and selective transparency ownership.
 	# Duplicate cached variants before adding optional world-space stone detail.
-	if cave_stone_mapping_enabled and record.purpose != EnvironmentGeometryPlan.WALKWAY:
+	if cave_stone_mapping_enabled and not rocks and record.purpose != EnvironmentGeometryPlan.WALKWAY:
 		for surface in range(visual.materials.size()):
 			for state in range(visual.materials[surface].size()):
 				var original: StandardMaterial3D = visual.materials[surface][state]
@@ -633,6 +723,7 @@ func verify_environment_geometry() -> bool:
 
 
 func create_terrain_fill(preserve_terrain: bool = false) -> void:
+	if open_field_environment_active: return
 	var layout := TerrainFillVisuals.layout(dungeon_data, terrain_fill_margin)
 	var mode := upper_terrain_mode if upper_elevation_open_platforms and not preserve_terrain else UpperTerrainVisuals.Mode.UNLIMITED
 	var pitch := 35.0
@@ -659,7 +750,10 @@ func create_terrain_fill(preserve_terrain: bool = false) -> void:
 				top = CaveTerrainBackdrop.varied_top(tile, floor_visual_seed)
 		var fill := MeshInstance3D.new()
 		fill.name = "TerrainFill"
-		fill.mesh = TerrainFillVisuals.mesh(top - float(layout.base), entry.distance == 1 and not open_platform and not entry.get("decorative", false))
+		# Drapion's entire surround uses the authored Blender FLOOR relief,
+		# like Floor 6's AuthoredStoneCaps, rather than flat distant boxes.
+		var detailed_cap: bool = _arena_stone_surround or (entry.distance == 1 and not open_platform and not entry.get("decorative", false))
+		fill.mesh = TerrainFillVisuals.mesh(top - float(layout.base), detailed_cap)
 		fill.position = Vector3(tile.x * TILE_SIZE, top, tile.y * TILE_SIZE)
 		add_child(fill)
 		register_fog_visual(fill, [tile], false, true)
@@ -715,6 +809,11 @@ func create_floor_tile(grid_position: Vector2i) -> void:
 			create_upper_corridor_support(grid_position)
 		return
 	var edges: Array[Vector2i] = []
+	if open_field_environment_active and dungeon_data.get_elevation(grid_position) == 0:
+		for index in range(ModularDungeonVisuals.FLOOR.get_surface_count()):
+			var angle := float(posmod(floor_hash(grid_position), 4)) * PI / 2.0 if index == 0 and can_vary_floor(grid_position) and floor_quarter_turns_enabled else 0.0
+			create_asset_surface(grid_position, ModularDungeonVisuals.surface_mesh(ModularDungeonVisuals.FLOOR, index), angle, false)
+		return
 	for direction: Vector2i in DungeonData.CARDINALS:
 		if dungeon_data.get_tile(grid_position + direction) in [DungeonData.TileType.WALL, DungeonData.TileType.VOID]:
 			edges.append(direction)
@@ -782,6 +881,8 @@ func create_bridge_tile(tile: Vector2i) -> void:
 		add_child(visual)
 		register_fog_visual(visual, [tile], false, true)
 		var registered: Dictionary = fog_visuals.back()
+		if broken and index == ModularDungeonVisuals.bridge_loose_plank_surface():
+			registered["bridge_grain_axis"] = ModularDungeonVisuals.bridge_loose_plank_axis()
 		var source: Material = mesh.surface_get_material(0)
 		# The OBJ's Kd is Blender's linear color; Godot reads it as sRGB, which
 		# renders the wood near black. Convert so it matches the authored look.
@@ -935,6 +1036,7 @@ func create_asset_surface(tile: Vector2i, mesh: Mesh, angle: float, wall: bool) 
 	visual.position.y += FLOOR_THICKNESS / 2.0 - ModularDungeonVisuals.FLOOR_TOP * visual.scale.y
 	add_child(visual)
 	register_fog_visual(visual, [tile], false, true, wall)
+	fog_visuals.back()["stone_floor"] = not wall and floor_stone_material_enabled and not _authored_final_floor
 	if not wall and can_vary_floor(tile):
 		var bucket := posmod(floor_hash(tile) / 4, 9)
 		var factor := 1.0 + (float(bucket) / 4.0 - 1.0) * floor_color_variation
@@ -950,10 +1052,14 @@ func create_ramp_segment(segment: Dictionary) -> void:
 	create_slope(segment.lower_buffer + segment.direction, segment.direction, segment.lower, 3)
 
 
+func stair_moss_active() -> bool:
+	return stair_nature_enabled and floor_number in [1,2] and floor_season() == OutOfBoundsFoliage.Season.SUMMER_SPRING
+
 func create_slope(first_tile: Vector2i, uphill: Vector2i, lower: int, tile_count: int) -> void:
 	# Each rising tile gets one complete stair asset, stacked along +X.
 	var mesh_instance: MeshInstance3D = RAMP_VISUAL.instantiate()
-	mesh_instance.mesh = ModularDungeonVisuals.ramp_mesh(tile_count, stair_seams_enabled)
+	var stone_finish := stair_stone_finish_enabled and stair_seams_enabled
+	mesh_instance.mesh = StairStoneVisuals.mesh(tile_count,stair_seams_enabled,stair_moss_active()) if stone_finish else ModularDungeonVisuals.ramp_mesh(tile_count, stair_seams_enabled)
 	mesh_instance.basis = Basis(Vector3.UP, -atan2(float(uphill.y), float(uphill.x)))
 	var origin := grid_to_world(first_tile, lower) - Vector3(uphill.x, 0, uphill.y) * TILE_SIZE / 2.0
 	origin.y += FLOOR_THICKNESS / 2.0
@@ -963,6 +1069,7 @@ func create_slope(first_tile: Vector2i, uphill: Vector2i, lower: int, tile_count
 	for index in range(tile_count):
 		covered.append(first_tile + uphill * index)
 	register_fog_visual(mesh_instance, covered, false, true)
+	fog_visuals.back()["stair_finish"] = stone_finish
 	ModularDungeonVisuals.tread_fraction(0, 1)
 
 
@@ -1064,7 +1171,30 @@ func _apply_rounded_wall(visual: Dictionary) -> void:
 	var base_materials: Array = [normal_material, dim_material, other_elevation_material]
 	var count: int = visual.materials.size() if visual.asset else 1
 	var wall: bool = visual.wall or visual.get("filler", false)
-	var key: Array = [visual.fog_state, rounded, visual.get("round_shadow", 1), fade, obstructing_wall_opacity]
+	var stone_floor: bool = visual.get("stone_floor", false)
+	# Reuse the final approach's stone mapping for every Drapion wall/fill,
+	# including distant authored caps. Outer fill matches Floor 6's fixed stone
+	# palette; walkable floors and room walls retain their existing fog behavior.
+	if _arena_stone_surround and wall:
+		for states: Array in visual.materials:
+			for state_index in range(states.size()):
+				var source: StandardMaterial3D = states[state_index]
+				if source.has_meta("arena_stone"): continue
+				var id := "%d:%s" % [source.get_instance_id(),visual.get("filler",false)]
+				if not _arena_stone_materials.has(id):
+					var copy := FinalCorridorEnvironment.stone_material(source)
+					if visual.get("filler",false): copy.albedo_color = ModularDungeonVisuals.WALL_COLOR
+					copy.set_meta("arena_stone", true)
+					_arena_stone_materials[id] = copy
+				states[state_index] = _arena_stone_materials[id]
+	var pixel_kind := 0
+	if pixel_environment_enabled and not stone_floor:
+		if visual.get("purpose", "") == EnvironmentGeometryPlan.BRIDGE_RAIL or (not visual.tiles.is_empty() and EnvironmentGeometryPlan.any_bridge_tile(dungeon_data,visual.tiles[0]) and visual.get("plan_id", "").is_empty()):
+			pixel_kind = 4
+		elif not visual.get("plan_id", "").is_empty() and visual.materials[0][0].has_meta("rock_vertex_tint"):
+			pixel_kind = 3
+	var grain_axis: Vector3 = visual.get("bridge_grain_axis",Vector3.RIGHT)
+	var key: Array = [grain_axis, pixel_kind, stone_floor, visual.fog_state, rounded, visual.get("round_shadow", 1), fade, obstructing_wall_opacity]
 	if visual.get("binding_key", []) == key:
 		if fade: mesh.transparency = 0.0
 		return
@@ -1074,8 +1204,13 @@ func _apply_rounded_wall(visual: Dictionary) -> void:
 		var source: StandardMaterial3D = states[visual.fog_state]
 		var shadow: StandardMaterial3D = states[visual.get("round_shadow", 1)] if rounded else source
 		var material: Material = source
-		if rounded or fade:
-			material = _visibility_materials.get_material(source, shadow, rounded, fade, obstructing_wall_opacity if wall else 0.0)
+		# Rock vertex tint must use the same colour path in lit rooms and fog.
+		if visual.get("stair_finish",false):
+			material = _visibility_materials.get_stair_material(source,shadow,rounded,fade,obstructing_wall_opacity if wall else 0.0,index == 0)
+		elif pixel_kind > 0:
+			material = _visibility_materials.get_pixel_material(source,shadow,rounded,fade,obstructing_wall_opacity if wall else 0.0,pixel_kind,grain_axis)
+		elif stone_floor or rounded or fade or source.has_meta("rock_vertex_tint"):
+			material = _visibility_materials.get_material(source, shadow, rounded, fade, obstructing_wall_opacity if wall else 0.0, stone_floor)
 		if visual.asset:
 			mesh.material_override = null
 			if mesh.get_surface_override_material(index) != material: mesh.set_surface_override_material(index, material)

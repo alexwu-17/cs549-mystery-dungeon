@@ -34,7 +34,7 @@ func validate() -> void:
 			var ramp: Dictionary
 			for visual in renderer.fog_visuals:
 				if visual.tiles.size() == 3: ramp = visual
-			assert(ramp.asset and ramp.mesh.mesh == ModularDungeonVisuals.ramp_mesh(3))
+			assert(ramp.asset and ramp.mesh.mesh == (StairStoneVisuals.mesh(3,true,renderer.stair_moss_active()) if renderer.stair_stone_finish_enabled and renderer.stair_seams_enabled else ModularDungeonVisuals.ramp_mesh(3,renderer.stair_seams_enabled)))
 			var mesh: MeshInstance3D = ramp.mesh
 			var bounds := mesh.get_aabb()
 			var start := mesh.transform * Vector3(bounds.position.x, 0, bounds.get_center().z)

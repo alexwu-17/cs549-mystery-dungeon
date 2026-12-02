@@ -38,6 +38,7 @@ func setup(parent: Node3D, records: Array[Dictionary], visual_bounds: Rect2i, re
 		if not groups.has(chunk): groups[chunk] = []
 		groups[chunk].append(tile)
 	for key in groups:
+		if renderer.background_build != null and not await renderer.background_build.checkpoint(): return
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var available: Dictionary = {}
@@ -46,6 +47,7 @@ func setup(parent: Node3D, records: Array[Dictionary], visual_bounds: Rect2i, re
 		# Greedy coplanar rectangles stop at chunk boundaries. Fog is independent
 		# of triangulation, sampled from the exact owning cell in the shader.
 		for tile: Vector2i in groups[key]:
+			if renderer.background_build != null and not await renderer.background_build.checkpoint(): return
 			if available.has(tile):
 				var width := 1
 				var height := 1

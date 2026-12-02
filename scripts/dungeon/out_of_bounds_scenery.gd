@@ -28,6 +28,12 @@ const TUCK_DROP := 1.5
 const RIM_SINK := 0.06
 const PEAK_SHARPNESS := 1.4
 
+# Per query-cell lists of nearby half-tile segments. Height samples vastly
+# outnumber edges; avoid rebuilding the same nine-cell search for each sample.
+var _lower_edge_index: Dictionary = {}
+var _cliff_edge_index: Dictionary = {}
+var _stair_edge_index: Dictionary = {}
+
 var material: ShaderMaterial
 var chunks: Array[MeshInstance3D] = []
 var diagnostics := {"vertices": 0, "triangles": 0, "mesh_nodes": 0, "max_height": 0.0}
@@ -35,6 +41,20 @@ var shade_lift: float = 0.0
 var region: Rect2 # World-space XZ extent of the terrain grid.
 var map_rect: Rect2 # World-space XZ edge of the logical map.
 var kept: Dictionary = {} # Map cells the layout keeps as cave rock; no terrain over them.
+var _open_field := false
+var field_shoulder_height: float = 0.0
+var cliff_base_edges: Array = []
+var stair_base_edges: Array = []
+var _stair_edge_lookup: Dictionary = {}
+var winter_stair_drifts := false
+var winter_cliff_drifts := false
+var summer_cliff_banks := false
+var _cliff_edge_lookup: Dictionary = {}
+var cliff_growth_sites: Array = []
+var _walkable_tiles: Dictionary = {}
+var _lower_tiles: Dictionary = {}
+var _lower_edges: Dictionary = {}
+var _foliage_distance := PackedFloat32Array()
 var _distance := PackedFloat32Array() # Per cell: distance from its centre to the nearest kept cell centre.
 var _distance_origin := Vector2i.ZERO
 var _distance_size := Vector2i.ZERO
@@ -51,9 +71,16 @@ var _rolling := FastNoiseLite.new()
 var _ridged := FastNoiseLite.new()
 var _settings: Dictionary = {}
 var shadows: bool = true
+var background_build: RefCounted
 
 
 func setup(data: DungeonData, backdrop: CaveTerrainBackdrop, renderer: DungeonRenderer) -> void:
+	background_build = renderer.background_build
+	_open_field = renderer.open_field_environment_active
+	summer_cliff_banks = _open_field and renderer.summer_cliff_banks_enabled and renderer.floor_season() == OutOfBoundsFoliage.Season.SUMMER_SPRING
+	winter_stair_drifts = _open_field and renderer.stair_nature_enabled and renderer.stair_stone_finish_enabled and renderer.floor_season() == OutOfBoundsFoliage.Season.WINTER and renderer.out_of_bounds_snow_amount > 0.0
+	winter_cliff_drifts = _open_field and renderer.winter_cliff_snow_enabled and renderer.out_of_bounds_snow_amount > 0.0 and renderer.floor_season() == OutOfBoundsFoliage.Season.WINTER
+	field_shoulder_height = EnvironmentGeometryPlan.floor_bottom() - DungeonData.ELEVATION_HEIGHT + 0.005
 	set_meta("geometry_purpose", "out_of_bounds_scenery")
 	shade_lift = renderer.out_of_bounds_shade_lift
 	material = ShaderMaterial.new()
@@ -69,16 +96,67 @@ func setup(data: DungeonData, backdrop: CaveTerrainBackdrop, renderer: DungeonRe
 		"south_fade": maxf(0.5, renderer.out_of_bounds_south_fade),
 		"ledge": maxf(0.0, renderer.out_of_bounds_ledge_width),
 	}
+	if renderer.open_field_environment_active:
+		# A shallow field below the unchanged floor plane, rather than a rocky rim.
+		_settings.depth = renderer.open_field_bank_height
+		_settings["bank_width"] = renderer.open_field_bank_width
+		_settings.mountain = 0.3
+		_settings.rim = 2.5
+		_settings.rise = 3.0
+		_settings.ledge = 0.0
 	_configure_noise(renderer, layout_key(data))
-	ground_level = TerrainFillVisuals.wall_top_offset(0.1, 0.5)
+	ground_level = -0.12 if renderer.open_field_environment_active else TerrainFillVisuals.wall_top_offset(0.1, 0.5)
 	# Valley floors darken toward the lowland; crests lighten toward the map rim.
 	material.set_shader_parameter("height_low", lowland_level())
 	material.set_shader_parameter("height_high", ground_level + 0.1)
 	shadows = renderer.out_of_bounds_cast_shadows
 	map_rect = Rect2(Vector2(data.map_bounds.position) - Vector2.ONE * 0.5, Vector2(data.map_bounds.size))
 	kept = renderer.kept_cells_for(data)
+	for tile: Vector2i in data.tiles:
+		if data.is_walkable(tile): _walkable_tiles[tile] = true
+	if _open_field and renderer.stair_nature_enabled and renderer.stair_stone_finish_enabled:
+		for tile: Vector2i in data.tiles:
+			if data.get_tile(tile) != DungeonData.TileType.RAMP: continue
+			var axis := Vector2i.RIGHT
+			if data.ramp_tiles.has(tile): axis = data.ramp_segments[data.ramp_tiles[tile].segment].direction
+			for direction: Vector2i in DungeonData.CARDINALS:
+				if direction.x*axis.x+direction.y*axis.y != 0 or _walkable_tiles.has(tile+direction): continue
+				stair_base_edges.append([tile,direction])
+				if not _stair_edge_lookup.has(tile): _stair_edge_lookup[tile] = []
+				_stair_edge_lookup[tile].append(direction)
+	var rock_columns: Dictionary = {}
+	for record in renderer.geometry_plan.get("elements", []):
+		if record.has("columns"): rock_columns.merge(record.columns)
+	for cell: Vector2i in rock_columns:
+		for direction: Vector2i in DungeonData.CARDINALS:
+			if _walkable_tiles.has(cell+direction): continue
+			cliff_base_edges.append([cell,direction])
+			if not _cliff_edge_lookup.has(cell): _cliff_edge_lookup[cell] = []
+			_cliff_edge_lookup[cell].append(direction)
+	for visual in renderer.fog_visuals:
+		var instance: MeshInstance3D = visual.mesh
+		if not instance.mesh.has_meta("plant_sites"): continue
+		for site in instance.mesh.get_meta("plant_sites"):
+			var position: Vector3 = instance.transform * site[0]
+			var normal: Vector3 = site[1]
+			var outside := Vector2i(floori(position.x+normal.x*0.65+0.5),floori(position.z+normal.z*0.65+0.5))
+			if not _walkable_tiles.has(outside): cliff_growth_sites.append([position,normal,site[2]])
+	if _open_field:
+		for tile: Vector2i in data.tiles:
+			if data.is_walkable(tile) and data.get_elevation(tile) == 0 and data.get_tile(tile) != DungeonData.TileType.RAMP:
+				_lower_tiles[tile] = true
+		for tile: Vector2i in _lower_tiles:
+			var edges: Array[Vector2i] = []
+			for direction: Vector2i in DungeonData.CARDINALS:
+				if not kept.has(tile + direction): edges.append(direction)
+			if not edges.is_empty(): _lower_edges[tile] = edges
+	_lower_edge_index = await _index_edge_segments(_lower_edges,background_build)
+	_cliff_edge_index = await _index_edge_segments(_cliff_edge_lookup,background_build)
+	_stair_edge_index = await _index_edge_segments(_stair_edge_lookup,background_build) if winter_stair_drifts else {}
+	if background_build != null and background_build.cancelled: return
 	south_cut = map_rect.end.y
 	var extent := float(renderer.out_of_bounds_extent)
+	if renderer.open_field_environment_active: south_cut += extent
 	region = Rect2(map_rect.position - Vector2.ONE * extent, Vector2(map_rect.size.x + 2.0 * extent, south_cut - (map_rect.position.y - extent)))
 	# Only the south border rocks remain; where the terrain fades back to map
 	# level near the southern edge it must sit on or above them. Each cell corner
@@ -90,14 +168,29 @@ func setup(data: DungeonData, backdrop: CaveTerrainBackdrop, renderer: DungeonRe
 		var cell: Vector2i = record.cell
 		for corner in [cell, cell + Vector2i.RIGHT, cell + Vector2i.DOWN, cell + Vector2i.ONE]:
 			_floor_corners[corner] = maxf(float(_floor_corners.get(corner, ground_level)), float(record.top))
-	_build_distance()
+	await _build_distance()
+	if renderer.open_field_environment_active:
+		# Terrain passes under bridges, but foliage still respects their footprint.
+		var terrain_distance := _distance
+		_distance = PackedFloat32Array() # The second build must not overwrite the terrain mask.
+		var terrain_cells := kept
+		kept = kept.duplicate()
+		for tile: Vector2i in data.tiles:
+			if data.is_walkable(tile): kept[tile] = true
+		await _build_distance()
+		_foliage_distance = _distance
+		_distance = terrain_distance
+		kept = terrain_cells
+	if background_build != null and background_build.cancelled: return
 	_columns = roundi(region.size.x / SPACING) + 1
 	_rows = roundi(region.size.y / SPACING) + 1
 	_heights.resize(_columns * _rows)
 	_surface_heights.resize(_columns * _rows)
-	_fill_heights()
-	_mark_quads()
-	_build_chunks()
+	await _fill_heights()
+	if background_build != null and background_build.cancelled: return
+	await _mark_quads()
+	if background_build != null and background_build.cancelled: return
+	await _build_chunks()
 	set_meta("geometry_bounds", Rect2i(Vector2i(region.position.ceil()), Vector2i(region.size.floor())))
 
 
@@ -138,15 +231,18 @@ func _build_distance() -> void:
 	_distance.resize(w * _distance_size.y)
 	var far := 1e6 if not kept.is_empty() else 0.0
 	for y in range(_distance_size.y):
+		if background_build != null and not await background_build.checkpoint(): return
 		for x in range(w):
 			_distance[y * w + x] = 0.0 if kept.has(_distance_origin + Vector2i(x, y)) else far
 	if kept.is_empty(): return
 	var forward := [[-1, 0, 1.0], [0, -1, 1.0], [-1, -1, 1.41421356], [1, -1, 1.41421356]]
 	for y in range(_distance_size.y):
+		if background_build != null and not await background_build.checkpoint(): return
 		for x in range(w):
 			_relax(x, y, forward)
 	var backward := [[1, 0, 1.0], [0, 1, 1.0], [1, 1, 1.41421356], [-1, 1, 1.41421356]]
 	for y in range(_distance_size.y - 1, -1, -1):
+		if background_build != null and not await background_build.checkpoint(): return
 		for x in range(w - 1, -1, -1):
 			_relax(x, y, backward)
 
@@ -169,14 +265,28 @@ func _cell_distance(cell: Vector2i) -> float:
 
 ## Distance from a world XZ point to the edge of the kept layout cells.
 func map_distance(x: float, z: float) -> float:
+	return _sample_distance(x, z, _distance)
+
+
+func foliage_distance(x: float, z: float) -> float:
+	return _sample_distance(x, z, _foliage_distance if not _foliage_distance.is_empty() else _distance)
+
+
+func _sample_distance(x: float, z: float, field: PackedFloat32Array) -> float:
 	var cx := floori(x)
 	var cz := floori(z)
 	var tx := x - cx
 	var tz := z - cz
-	var a := _cell_distance(Vector2i(cx, cz))
-	var b := _cell_distance(Vector2i(cx + 1, cz))
-	var c := _cell_distance(Vector2i(cx, cz + 1))
-	var d := _cell_distance(Vector2i(cx + 1, cz + 1))
+	# This is sampled repeatedly while dressing the terrain. Share the axis
+	# indices instead of constructing/clamping four Vector2i coordinates.
+	var x0 := clampi(cx - _distance_origin.x, 0, _distance_size.x - 1)
+	var x1 := clampi(cx + 1 - _distance_origin.x, 0, _distance_size.x - 1)
+	var z0 := clampi(cz - _distance_origin.y, 0, _distance_size.y - 1) * _distance_size.x
+	var z1 := clampi(cz + 1 - _distance_origin.y, 0, _distance_size.y - 1) * _distance_size.x
+	var a := field[z0 + x0]
+	var b := field[z0 + x1]
+	var c := field[z1 + x0]
+	var d := field[z1 + x1]
 	return maxf(0.0, lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz) - 0.5)
 
 
@@ -212,7 +322,7 @@ func _local_z(cell_z: int) -> int:
 ## with the per-axis cell lookups hoisted out of the inner loop.
 func _fill_heights() -> void:
 	var ledge := float(_settings.ledge)
-	var tucking := not kept.is_empty()
+	var tucking := not _open_field and not kept.is_empty()
 	var cx0 := PackedInt32Array(); var cx1 := PackedInt32Array(); var tx := PackedFloat32Array()
 	var ux0 := PackedInt32Array(); var ux1 := PackedInt32Array()
 	for column in range(_columns):
@@ -225,6 +335,7 @@ func _fill_heights() -> void:
 		ux0.append(_local_x(roundi(edge) - 1 if on_edge else floori(edge)))
 		ux1.append(_local_x(roundi(edge) if on_edge else floori(edge)))
 	for row in range(_rows):
+		if background_build != null and not await background_build.checkpoint(): return
 		var z := region.position.y + row * SPACING
 		var cell_z := floori(z)
 		var z0 := _local_z(cell_z)
@@ -258,13 +369,14 @@ func _mark_quads() -> void:
 	var quad_columns := _columns - 1
 	_quad_drawn.resize(quad_columns * (_rows - 1))
 	_quad_drawn.fill(1)
-	if kept.is_empty(): return
+	if _open_field or kept.is_empty(): return
 	var own := PackedInt32Array(); var left := PackedInt32Array(); var right := PackedInt32Array(); var fx := PackedFloat32Array()
 	for column in range(quad_columns):
 		var x := region.position.x + (column + 0.5) * SPACING + 0.5
 		var cell := floori(x)
 		own.append(_local_x(cell)); left.append(_local_x(cell - 1)); right.append(_local_x(cell + 1)); fx.append(x - cell)
 	for row in range(_rows - 1):
+		if background_build != null and not await background_build.checkpoint(): return
 		var z := region.position.y + (row + 0.5) * SPACING + 0.5
 		var cell_z := floori(z)
 		var own_z := _local_z(cell_z)
@@ -294,6 +406,24 @@ func height_at(x: float, z: float) -> float:
 
 
 func _surface(x: float, z: float, distance: float) -> float:
+	if _open_field:
+		# One continuous surface, including beneath every floor and bridge.
+		# Meet the authored floor underside with a tiny overlap, then ease
+		# into the field. Its recessed stone top lies below the 0.1 peaks.
+		var rolling := clampf((_rolling.get_noise_2d(x, z) + 1.0) * 0.5, 0.0, 1.0)
+		var ridged := clampf((_ridged.get_noise_2d(x, z) + 1.0) * 0.5, 0.0, 1.0)
+		var shape := pow(lerpf(rolling, ridged, RIDGE_BLEND), PEAK_SHARPNESS)
+		var field: float = lowland_level() + _settings.mountain * shape
+		var height := lerpf(field_shoulder_height, field, smoothstep(0.0, float(_settings.bank_width), distance))
+		var edge := _lower_edge_distance(x, z)
+		if edge < float(_settings.bank_width):
+			var tile := Vector2i(floori(x + 0.5), floori(z + 0.5))
+			# Meet the topmost stone at the perimeter. A narrow, irregular
+			# overlap embeds only the outer rim; tile centres stay uncovered.
+			var reach := 0.23 + 0.06 * _rolling.get_noise_2d(x * 9.0, z * 9.0)
+			var blend := 1.0 - smoothstep(0.0, reach if _lower_tiles.has(tile) else float(_settings.bank_width), edge)
+			height = lerpf(height, 0.105, blend)
+		return height + _cliff_snow_drift(x,z) if winter_cliff_drifts or summer_cliff_banks or winter_stair_drifts else height
 	var south := smoothstep(south_cut - _settings.south_fade, south_cut, z)
 	# Over and at the edge of kept cells: the rock buffer's height, no noise needed.
 	# Just under the rock tops, so the terrain edge never shows as a lip above them.
@@ -312,6 +442,62 @@ func _surface(x: float, z: float, distance: float) -> float:
 	var height := lerpf(rim, lowland_level() + mountains, drop)
 	if south <= 0.0: return height # Floor lookups only matter near the southern edge.
 	return lerpf(height, maxf(floor_at(x, z) + CLEARANCE, ground_level), south)
+
+
+func _cliff_snow_drift(x: float, z: float) -> float:
+	var cell := Vector2i(floori(x+0.5),floori(z+0.5))
+	if _walkable_tiles.has(cell) or not map_rect.grow(1.5).has_point(Vector2(x,z)): return 0.0
+	var nearest := _nearest_segment(x,z,_cliff_edge_index.get(cell,[]))
+	var stair_nearest := _nearest_segment(x,z,_stair_edge_index.get(cell,[])) if winter_stair_drifts else INF
+	var drift := 0.0
+	if nearest < 1.1 and (winter_cliff_drifts or summer_cliff_banks):
+		var variation := 0.42+0.2*(_rolling.get_noise_2d(x*3.0,z*3.0)+1.0)*0.5
+		drift = variation*(1.0-smoothstep(0.0,1.1,nearest))
+	if winter_stair_drifts and stair_nearest < 0.9:
+		var lumps := (_rolling.get_noise_2d(x*4.0,z*4.0)+1.0)*0.5
+		var reach := 0.65+0.22*lumps
+		var small := (0.12+0.08*lumps)*(1.0-smoothstep(0.0,reach,stair_nearest))
+		drift = maxf(drift,small)
+	return drift
+
+
+## Exact distance to the exposed lower-floor perimeter, including around
+## corners. Local lookup only; upper foundations and bridge decks get no fringe.
+func _lower_edge_distance(x: float, z: float) -> float:
+	if not map_rect.grow(1.5).has_point(Vector2(x, z)): return INF
+	var cell := Vector2i(floori(x + 0.5), floori(z + 0.5))
+	return _nearest_segment(x,z,_lower_edge_index.get(cell,[]))
+
+
+static func _index_edge_segments(edges: Dictionary, budget: RefCounted = null) -> Dictionary:
+	var result: Dictionary = {}
+	var work := 0
+	for tile: Vector2i in edges:
+		if budget != null and work % 16 == 0 and not await budget.checkpoint(): return {}
+		work += 1
+		for dz in range(-1,2):
+			for dx in range(-1,2): result[tile+Vector2i(dx,dz)] = []
+	for cell: Vector2i in result:
+		if budget != null and work % 16 == 0 and not await budget.checkpoint(): return {}
+		work += 1
+		var segments: Array[Vector3] = []
+		# Preserve the former candidate order and exact half-integer positions.
+		for dz in range(-1,2):
+			for dx in range(-1,2):
+				var tile := cell+Vector2i(dx,dz)
+				for direction: Vector2i in edges.get(tile,[]):
+					segments.append(Vector3(tile.x+direction.x*0.5,tile.y+direction.y*0.5,1.0 if direction.x != 0 else 0.0))
+		result[cell] = segments
+	return result
+
+
+static func _nearest_segment(x: float, z: float, segments: Array) -> float:
+	var nearest := INF
+	for segment: Vector3 in segments:
+		var across := absf(x-segment.x) if segment.z != 0.0 else absf(z-segment.y)
+		var along := maxf(0.0,absf(z-segment.y)-0.5) if segment.z != 0.0 else maxf(0.0,absf(x-segment.x)-0.5)
+		nearest = minf(nearest,sqrt(across*across+along*along))
+	return nearest
 
 
 func _grid_height(column: int, row: int) -> float:
@@ -349,6 +535,7 @@ func _build_chunks() -> void:
 	var grid_normals := PackedVector3Array()
 	grid_normals.resize(_columns * _rows)
 	for row in range(_rows):
+		if background_build != null and not await background_build.checkpoint(): return
 		var up := maxi(row - 1, 0) * _columns
 		var down := mini(row + 1, _rows - 1) * _columns
 		var row_span := float(mini(row + 1, _rows - 1) - maxi(row - 1, 0)) * SPACING
@@ -363,6 +550,7 @@ func _build_chunks() -> void:
 	# Quads over kept layout cells are skipped (see _mark_quads).
 	for rows in row_ranges:
 		for columns in column_ranges:
+			if background_build != null and not await background_build.checkpoint(): return
 			# Every grid vertex of the block, row by row; quads inside the map are
 			# simply not indexed, so their vertices are never drawn.
 			var width: int = columns.y - columns.x + 1
@@ -372,6 +560,7 @@ func _build_chunks() -> void:
 			vertices.resize(width * height)
 			normals.resize(width * height)
 			for r in range(height):
+				if background_build != null and not await background_build.checkpoint(): return
 				var row: int = rows.x + r
 				var z := region.position.y + row * SPACING
 				for c in range(width):
@@ -382,6 +571,7 @@ func _build_chunks() -> void:
 			indices.resize((width - 1) * (height - 1) * 6)
 			var count := 0
 			for r in range(height - 1):
+				if background_build != null and not await background_build.checkpoint(): return
 				for c in range(width - 1):
 					if _quad_drawn[(rows.x + r) * (_columns - 1) + columns.x + c] == 0: continue
 					var a := r * width + c
@@ -453,6 +643,7 @@ func apply_shade(shade: Color) -> void:
 	material.set_shader_parameter("fog_shade", Vector3(_shade.r, _shade.g, _shade.b))
 	for child in get_children():
 		if child is OutOfBoundsFoliage: child.apply_shade(_shade)
+		if child is OutOfBoundsStones: child.apply_shade(_shade,material.get_shader_parameter("snow_amount"))
 
 
 func current_shade() -> Color:

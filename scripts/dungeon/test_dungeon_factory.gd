@@ -281,7 +281,23 @@ static func place_spawns(dungeon: DungeonData, reachable: Dictionary, skeleton_l
 			candidates.append(position)
 	if skeleton_limit > candidates.size():
 		push_warning("Requested %d skeletons; only %d unique room spawn tiles are available." % [skeleton_limit, candidates.size()])
-	for i in range(mini(skeleton_limit, candidates.size())):
+	# Spread the first four enemies across distinct rooms, then allow random
+	# room tiles for the remainder. Small/fallback layouts use all eligible rooms.
+	var room_candidates: Dictionary = {}
+	for position in candidates:
+		var room_id := dungeon.get_room_id(position)
+		if not room_candidates.has(room_id): room_candidates[room_id] = []
+		room_candidates[room_id].append(position)
+	var available_rooms := room_candidates.keys()
+	var distinct_count := mini(mini(4, skeleton_limit), available_rooms.size())
+	for i in range(distinct_count):
+		var room_choice := rng.randi_range(0, available_rooms.size() - 1)
+		var tiles: Array = room_candidates[available_rooms[room_choice]]
+		var position: Vector2i = tiles[rng.randi_range(0, tiles.size() - 1)]
+		dungeon.enemy_spawns.append(position)
+		candidates.erase(position)
+		available_rooms.remove_at(room_choice)
+	for i in range(mini(skeleton_limit - distinct_count, candidates.size())):
 		var choice := rng.randi_range(0, candidates.size() - 1)
 		dungeon.enemy_spawns.append(candidates[choice])
 		candidates.remove_at(choice)

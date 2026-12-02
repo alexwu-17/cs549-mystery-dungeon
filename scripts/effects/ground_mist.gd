@@ -1,62 +1,74 @@
 class_name GroundMist
 extends MeshInstance3D
-## Floor-owned, batched low wisps. No lights, environment overrides or gameplay writes.
+## One continuous floor-owned atmosphere layer. No gameplay writes or runtime scans.
 const SHADER = preload("res://shaders/ground_mist.gdshader")
 var coverage: Image
 var coverage_texture: ImageTexture
 var bounds: Rect2i
 var uploads: int = 0
 var material := ShaderMaterial.new()
+var surface: Image
+var surface_texture: ImageTexture
 
 func _init() -> void:
 	name = "GroundMist"
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material.shader = SHADER
+	# After fading terrain (-2), before transparent sprites/effects (0 and up).
+	material.render_priority = -1
 	material_override = material
 
 func build(main: Node3D, area: Rect2i) -> void:
 	bounds = area
 	coverage = Image.create(bounds.size.x,bounds.size.y,false,Image.FORMAT_L8)
+	# Cosmetic atmosphere covers the floor independently of discovery tiles.
+	# Feather only the outside of the floor-owned rectangle.
+	for y in range(bounds.size.y):
+		for x in range(bounds.size.x):
+			var edge := minf(minf(x+0.5,bounds.size.x-x-0.5),minf(y+0.5,bounds.size.y-y-0.5))
+			var amount := smoothstep(0.0,1.5,edge)
+			coverage.set_pixel(x,y,Color(amount,amount,amount))
 	coverage_texture = ImageTexture.create_from_image(coverage)
 	material.set_shader_parameter("coverage_mask",coverage_texture)
 	material.set_shader_parameter("mask_origin",Vector2(bounds.position))
 	material.set_shader_parameter("mask_size",Vector2(bounds.size))
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for y in range(bounds.position.y,bounds.end.y):
-		for x in range(bounds.position.x,bounds.end.x):
-			var tile := Vector2i(x,y)
-			var center := Vector3(x,0.1,y)
+	# R = local ground height, G/B = ramp slope in X/Z. One texel per tile;
+	# the shader evaluates the ramp continuously inside that tile.
+	surface = Image.create(bounds.size.x,bounds.size.y,false,Image.FORMAT_RGBAF)
+	var low := 0.0
+	var high := 0.0
+	var renderer: DungeonRenderer = main.dungeon_renderer
+	for y in range(bounds.size.y):
+		for x in range(bounds.size.x):
+			var tile := bounds.position+Vector2i(x,y)
+			var height := 0.1
+			var slope := Vector2.ZERO
 			if main.dungeon.is_walkable(tile):
-				center = main.dungeon_renderer.get_entity_world_position(tile)
-			else:
-				var backdrop: CaveTerrainBackdrop = main.dungeon_renderer.cave_background
-				if is_instance_valid(backdrop) and backdrop.ground_surface != null and backdrop.ground_surface.cells.has(tile):
-					center.y = backdrop.ground_surface.plateau_height(tile)
-			for layer in range(3):
-				var height := 0.18+layer*0.25
-				var corners := [Vector3(-0.5,height,-0.5),Vector3(0.5,height,-0.5),Vector3(0.5,height,0.5),Vector3(-0.5,height,0.5)]
-				for index in [0,1,2,0,2,3]:
-					tool.set_color(Color(1,1,1,1.0-layer*0.25))
-					tool.add_vertex(center+corners[index])
-	mesh = tool.commit()
-
-func refresh(data: DungeonData) -> void:
-	if coverage == null: return
-	var pixels := PackedByteArray()
-	pixels.resize(bounds.size.x*bounds.size.y)
-	# One mask upload per discovery change; no image readbacks or per-frame scans.
-	for tile: Vector2i in data.bright_tiles:
-		for dy in range(-4,5):
-			for dx in range(-4,5):
-				var p := tile+Vector2i(dx,dy)
-				if not bounds.has_point(p): continue
-				var pixel := p-bounds.position
-				var index := pixel.y*bounds.size.x+pixel.x
-				if pixels[index] == 255: continue
-				var strength := maxf(0.0,1.0-Vector2(dx,dy).length()/4.5)
-				if data.is_walkable(p): strength = 1.0 if data.is_bright(p) else (0.25 if data.discovered_tiles.has(p) else 0.0)
-				pixels[index] = maxi(pixels[index],roundi(strength*255.0))
-	coverage.set_data(bounds.size.x,bounds.size.y,false,Image.FORMAT_L8,pixels)
-	coverage_texture.update(coverage)
+				height = renderer.get_entity_world_position(tile).y
+				if main.dungeon.ramp_tiles.has(tile):
+					var ramp: Dictionary = main.dungeon.ramp_tiles[tile]
+					var direction: Vector2i = main.dungeon.ramp_segments[ramp.segment].direction
+					slope = Vector2(direction)*DungeonData.ELEVATION_HEIGHT/3.0
+				elif main.dungeon.legacy_ramp and main.dungeon.get_tile(tile) == DungeonData.TileType.RAMP:
+					slope = Vector2(DungeonData.ELEVATION_HEIGHT,0)
+			elif is_instance_valid(renderer.out_of_bounds_scenery):
+				height = renderer.out_of_bounds_scenery.height_at(tile.x,tile.y)
+			elif is_instance_valid(renderer.cave_background) and renderer.cave_background.ground_surface != null and renderer.cave_background.ground_surface.cells.has(tile):
+				height = renderer.cave_background.ground_surface.plateau_height(tile)
+			surface.set_pixel(x,y,Color(height,slope.x,slope.y,1))
+			low = minf(low,height)
+			high = maxf(high,height)
+	surface_texture = ImageTexture.create_from_image(surface)
+	material.set_shader_parameter("surface_field",surface_texture)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2,2)
+	mesh = quad
+	# Clip-space vertices cover the view. World bounds keep normal frustum culling
+	# valid while the camera follows the dungeon; no per-frame CPU updates.
+	custom_aabb = AABB(Vector3(bounds.position.x-0.5,low-2,bounds.position.y-0.5),Vector3(bounds.size.x,high-low+5,bounds.size.y))
 	uploads += 1
+
+func refresh(_data: DungeonData) -> void:
+	# Kept for SunlightAtmosphere's visibility refresh contract. Atmospheric fog
+	# no longer changes by discovery tile, so the static field needs no upload.
+	pass

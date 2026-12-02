@@ -1,46 +1,44 @@
 extends SceneTree
-const Helper = preload("res://tests/round_test_helper.gd")
 const Snapshots = preload("res://tests/validate_terraces.gd")
+class Fixture extends Node3D:
+	var dungeon: DungeonData
+	var dungeon_renderer: DungeonRenderer
 func _initialize() -> void: call_deferred("run")
 func run() -> void:
-	TestDungeonFactory.rng.seed = 4
-	var main = load("res://scenes/demos/sunlight_demo.tscn").instantiate()
-	root.add_child(main)
-	Helper.complete_introduction(main)
-	await process_frame
-	await process_frame
-	var effect = main.get_node("SunlightAtmosphere")
-	var ground = effect.ground_mist
-	var data: DungeonData = main.dungeon
-	var snapshot = Snapshots.snapshot(data)
+	var fixture := Fixture.new()
+	fixture.dungeon = DungeonData.new()
+	fixture.dungeon_renderer = DungeonRenderer.new()
+	fixture.dungeon_renderer.dungeon_data = fixture.dungeon
+	root.add_child(fixture)
+	fixture.add_child(fixture.dungeon_renderer)
+	var data := fixture.dungeon
+	for y in range(-4,5):
+		for x in range(-4,5): data.set_tile(Vector2i(x,y),DungeonData.TileType.FLOOR,1 if x > 0 else 0)
+	data.add_ramp(Vector2i(-2,0),Vector2i.RIGHT,0)
+	data.update_fog(Vector2i(-4,-4))
+	var snapshot := Snapshots.snapshot(data)
 	var state: int = TestDungeonFactory.rng.state
-	assert(ground.visible and ground.mesh.get_surface_count() == 1)
-	assert(ground.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	var started := Time.get_ticks_usec()
-	ground.refresh(data)
-	print("GROUND MIST refresh ms=",(Time.get_ticks_usec()-started)/1000.0)
-	var outside := 0
-	for y in range(ground.bounds.position.y,ground.bounds.end.y):
-		for x in range(ground.bounds.position.x,ground.bounds.end.x):
-			var tile := Vector2i(x,y)
-			var value: float = ground.coverage.get_pixelv(tile-ground.bounds.position).r
-			if data.is_bright(tile): assert(value > 0.99)
-			elif data.is_walkable(tile) and not data.discovered_tiles.has(tile): assert(value == 0.0)
-			elif not data.is_walkable(tile) and value > 0.0: outside += 1
-	assert(outside > 0)
-	var uploads: int = ground.uploads
-	var mesh_id: int = ground.mesh.get_instance_id()
-	for i in range(4): effect._update_context()
-	assert(ground.uploads == uploads and ground.mesh.get_instance_id() == mesh_id)
-	assert(Snapshots.snapshot(data) == snapshot and TestDungeonFactory.rng.state == state)
-	# Room/corridor movement updates mist independently of the sunlight visibility.
+	var mist := GroundMist.new()
+	fixture.add_child(mist)
+	mist.build(fixture,Rect2i(-6,-6,13,13))
+	assert(mist.mesh.get_faces().size() == 6 and mist.mesh.get_surface_count() == 1)
+	assert(mist.material.render_priority > TerrainVisibilityMaterial.FADE_RENDER_PRIORITY and mist.material.render_priority < 0)
+	assert(mist.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for tile: Vector2i in data.tiles:
-		if data.get_room_id(tile) >= 0 or not data.is_walkable(tile): continue
-		main.player.setup(tile,data,main.dungeon_renderer)
-		main.refresh_fog()
-		effect._update_context()
-		assert(ground.visible and ground.coverage.get_pixelv(tile-ground.bounds.position).r > 0.99)
-		break
-	main.free()
-	print("PASS: batched floor mist, outside coverage, undiscovered path protection, idle reuse, corridor coverage and unchanged topology/RNG")
+		assert(mist.coverage.get_pixelv(tile-mist.bounds.position).r > 0.99,"Fog must cover both known and unknown floor")
+		var value := mist.surface.get_pixelv(tile-mist.bounds.position)
+		assert(is_equal_approx(value.r,fixture.dungeon_renderer.get_entity_world_position(tile).y))
+		if data.ramp_tiles.has(tile): assert(is_equal_approx(value.g,1.0) and value.b == 0.0)
+		else: assert(value.g == 0.0 and value.b == 0.0)
+	var mask := mist.coverage.get_data()
+	var uploads := mist.uploads
+	var mesh_id := mist.mesh.get_instance_id()
+	for i in range(4): mist.refresh(data)
+	assert(mist.uploads == uploads and mist.mesh.get_instance_id() == mesh_id)
+	assert(Snapshots.snapshot(data) == snapshot and state == TestDungeonFactory.rng.state)
+	data.update_fog(Vector2i(4,4))
+	mist.refresh(data)
+	assert(mask == mist.coverage.get_data() and uploads == mist.uploads,"Discovery must not cut atmospheric fog into grid patches")
+	fixture.free()
+	print("PASS: continuous two-triangle mist, floor-wide known/unknown coverage, lower/upper/ramp field, static reuse, unchanged gameplay/RNG")
 	quit()

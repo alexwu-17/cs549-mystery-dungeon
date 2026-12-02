@@ -56,6 +56,7 @@ func validate() -> void:
 	assert(main.transition_generation == token and main._loading_screen_active)
 	var start_msec := Time.get_ticks_msec()
 	check_load(await watch_load(main))
+	check_mist_context(main)
 	assert(not main.loading_floor)
 	assert((Time.get_ticks_msec() - start_msec) / 1000.0 >= main.loading_minimum_seconds - 0.05)
 	# No title card: the loading screen itself fades to the floor.
@@ -76,6 +77,7 @@ func validate() -> void:
 		await process_frame
 	assert(main._loading_screen_active and screen._caption.text == "Floor 2")
 	check_load(await watch_load(main))
+	check_mist_context(main)
 	Helper.complete_introduction(main)
 	assert(main.floor_number == 2 and not main.player.transition_locked and not screen.visible)
 	# Captions: a floor subtitle is added after the number; the tutorial says so.
@@ -100,3 +102,13 @@ func signature(renderer: DungeonRenderer) -> Dictionary:
 			result.foliage = child.placements.size()
 			result.first = child.placements[0] if not child.placements.is_empty() else null
 	return result
+
+
+func check_mist_context(main: Node3D) -> void:
+	var atmosphere: SunlightAtmosphere = main.get_node("SunlightAtmosphere")
+	var mist: GroundMist = atmosphere.ground_mist
+	assert(atmosphere._floor_id == main.dungeon.get_instance_id())
+	for tile: Vector2i in main.dungeon.tiles:
+		if not main.dungeon.is_walkable(tile): continue
+		var baked_height := mist.surface.get_pixelv(tile-mist.bounds.position).r
+		assert(is_equal_approx(baked_height,main.dungeon_renderer.get_entity_world_position(tile).y),"Mist used stale floor heights during staged loading")

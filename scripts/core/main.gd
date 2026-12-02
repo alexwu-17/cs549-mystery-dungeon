@@ -49,6 +49,7 @@ var round_generation: int = 0
 var turn_rng := RandomNumberGenerator.new()
 var resolving_turn: bool = false
 var loading_floor: bool = false
+var last_player_action_usec: int = 0
 ## Loading screen (Pikachu looking around, progress bar) while a floor is
 ## generated. Headless runs (tests) load in one go unless forced.
 @export var animated_loading: bool = true
@@ -58,6 +59,14 @@ var loading_floor: bool = false
 var force_animated_loading: bool = false
 var _loading_screen_active: bool = false
 var _loading_animated: bool = false
+## Experimental: build one hidden exploration floor between gameplay actions.
+## Disable to restore ordinary on-demand loading (and release the spare floor).
+@export var next_floor_preparation_enabled: bool = true
+@export_range(0.5, 10.0, 0.5) var next_floor_preparation_start_delay: float = 2.0
+@export_range(0.5, 5.0, 0.25) var next_floor_preparation_budget_ms: float = 1.5
+@export_range(1, 8, 1) var next_floor_preparation_rest_frames: int = 2
+var next_floor_preparation: Node
+var _used_prepared_floor := false
 # Only the player/floor determines terrain fog; actors still refresh every action.
 var _fog_context: Array = []
 var floor_number: int = 1
@@ -191,6 +200,7 @@ func _request_starter_selection() -> bool:
 
 
 func start_new_run() -> void:
+	if is_instance_valid(next_floor_preparation): next_floor_preparation.cancel()
 	if is_instance_valid(tutorial_controller):
 		tutorial_controller.free()
 		tutorial_controller = null
@@ -226,6 +236,8 @@ func start_new_run() -> void:
 
 
 func _process(_delta: float) -> void:
+	if not next_floor_preparation_enabled and is_instance_valid(next_floor_preparation) and next_floor_preparation.destination >= 0:
+		next_floor_preparation.cancel()
 	# While the loading screen is up the floor is half built; it is hidden
 	# behind the screen anyway.
 	if _loading_screen_active: return
@@ -281,7 +293,15 @@ func load_test_floor() -> void:
 	final_approach_music_triggered = false
 	player.acceleration_enabled = not GameModeConfig.is_final_floor(game_mode, floor_number)
 	player.gameplay_enabled = false
-	if tutorial_mode:
+	var prepared: Dictionary = next_floor_preparation.take(floor_number) if is_instance_valid(next_floor_preparation) else {}
+	if is_instance_valid(next_floor_preparation) and next_floor_preparation.building:
+		# take() cancelled an unfinished cache; let its next checkpoint unwind
+		# before priming a new destination behind this same loading screen.
+		await next_floor_preparation.build_stopped
+	_used_prepared_floor = not prepared.is_empty()
+	if _used_prepared_floor:
+		dungeon = prepared.data
+	elif tutorial_mode:
 		dungeon = preload("res://scripts/dungeon/tutorial_floor_factory.gd").create_floor()
 	elif use_elevation_test:
 		dungeon = TestDungeonFactory.create_elevation_test_dungeon()
@@ -319,7 +339,17 @@ func load_test_floor() -> void:
 	dungeon_renderer.floor_number = floor_number
 	var preserve_terrain := use_elevation_test or benchmark != null or GameModeConfig.is_arena(game_mode, floor_number)
 	var rendered: bool
-	if _loading_animated: rendered = await dungeon_renderer.render_dungeon_staged(dungeon, preserve_terrain, _loading_progress)
+	if _used_prepared_floor:
+		var old_renderer := dungeon_renderer
+		remove_child(old_renderer)
+		old_renderer.queue_free()
+		dungeon_renderer = prepared.renderer
+		dungeon_renderer.reparent(self)
+		dungeon_renderer.name = "DungeonRenderer"
+		dungeon_renderer.activate_prepared_floor()
+		_fog_context.clear()
+		rendered = true
+	elif _loading_animated: rendered = await dungeon_renderer.render_dungeon_staged(dungeon, preserve_terrain, _loading_progress)
 	else: rendered = dungeon_renderer.render_dungeon(dungeon, preserve_terrain)
 	if not rendered:
 		# Keep the existing introduction/input lock authoritative if visual structure
@@ -345,6 +375,17 @@ func load_test_floor() -> void:
 		final_floor_sequence.initialize(self)
 	refresh_fog()
 	loading_floor = false
+	# Atmosphere owns a static height map: initialize it only after all staged
+	# geometry/scenery and the player's new floor context have been installed.
+	var atmosphere := get_node_or_null("SunlightAtmosphere") as SunlightAtmosphere
+	if atmosphere != null:
+		# A synchronous first load can finish before the child's deferred bind.
+		if atmosphere.main != self: atmosphere.bind_main(self)
+		else: atmosphere._update_context()
+	# Prime only while hidden: generation/planning cannot be interrupted safely.
+	if next_floor_preparation_enabled and (DisplayServer.get_name() != "headless" or force_animated_loading):
+		_ensure_next_floor_preparation()
+		next_floor_preparation.prime()
 	player.gameplay_enabled = not game_over and not victory
 	if learned_move_pending != null and not player.transition_locked:
 		show_move_learning()
@@ -872,6 +913,7 @@ func _exit_tree() -> void:
 func run_enemy_turn(peaceful: bool = false) -> void:
 	if player.transition_locked or game_over or victory or resolving_turn or loading_floor:
 		return
+	last_player_action_usec = Time.get_ticks_usec()
 	resolving_turn = true
 	if not peaceful: _reset_recovery()
 	var damage_serial := recovery_damage_serial
@@ -1114,7 +1156,7 @@ func _begin_floor_introduction(advancing: bool) -> void:
 		floor_number += 1
 	var animated := _use_animated_loading()
 	if animated: await _load_floor_with_screen(token)
-	else: load_test_floor()
+	else: await load_test_floor()
 	if token != transition_generation or loading_floor:
 		return
 	if tutorial_mode:
@@ -1142,6 +1184,7 @@ func _begin_floor_introduction(advancing: bool) -> void:
 	player.transition_locked = false
 	if learned_move_pending != null:
 		show_move_learning()
+	_schedule_next_floor()
 
 
 func _use_animated_loading() -> bool:
@@ -1167,7 +1210,8 @@ func _load_floor_with_screen(token: int) -> void:
 		# behind the screen, so the GPU takes the new view before the fade.
 		_loading_screen_active = false
 		for i in range(2): await get_tree().process_frame
-		while token == transition_generation and screen.elapsed() < loading_minimum_seconds:
+		var minimum := 0.0 if _used_prepared_floor else loading_minimum_seconds
+		while token == transition_generation and screen.elapsed() < minimum:
 			await get_tree().process_frame
 	else:
 		screen.stop()
@@ -1215,6 +1259,20 @@ func _retire_enemy(enemy: Skeleton) -> void:
 	if enemy.character_visual.disposed: return
 	entities.remove_child(enemy)
 	enemy.queue_free()
+
+
+func _schedule_next_floor() -> void:
+	# Existing headless fixtures retain synchronous floor behavior by default.
+	if not next_floor_preparation_enabled or (DisplayServer.get_name() == "headless" and not force_animated_loading): return
+	_ensure_next_floor_preparation()
+	next_floor_preparation.schedule()
+
+
+func _ensure_next_floor_preparation() -> void:
+	if not is_instance_valid(next_floor_preparation):
+		next_floor_preparation = preload("res://scripts/core/next_floor_preparation.gd").new()
+		next_floor_preparation.main = self
+		add_child(next_floor_preparation)
 
 func _clear_retiring_enemies() -> void:
 	var retired := retiring_enemies.duplicate()

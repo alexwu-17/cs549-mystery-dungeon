@@ -75,29 +75,32 @@ static func bridge_platform_tile(data: DungeonData, tile: Vector2i) -> bool:
 static func any_bridge_tile(data: DungeonData, tile: Vector2i) -> bool:
 	return bridge_tile(data, tile) or bridge_corner_tile(data, tile) or bridge_platform_tile(data, tile)
 
-static func required(data: DungeonData, support_height: float, bridges: bool = false) -> Array[Dictionary]:
+static func required(data: DungeonData, support_height: float, bridges: bool = false, cliffs: bool = false, rocks: bool = false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var top := floor_bottom()
 	var layer_height := DungeonData.ELEVATION_HEIGHT / 3.0
-	var walkway_height := clampf(support_height, 0.1, layer_height)
+	var walkway_height := DungeonData.ELEVATION_HEIGHT if cliffs else clampf(support_height, 0.1, layer_height)
 	for tile: Vector2i in data.tiles:
 		if upper_room(data, tile):
 			# Full columns inside the walkable footprint: no visibility-based holes.
-			for layer in range(3):
-				var bottom := top - DungeonData.ELEVATION_HEIGHT + layer * layer_height
-				result.append(box_record(FOUNDATION, tile, tile, bottom, bottom + layer_height, layer))
+			if rocks:
+				result.append(box_record(FOUNDATION, tile, tile, top-DungeonData.ELEVATION_HEIGHT, top))
+			else:
+				for layer in range(3):
+					var bottom := top - DungeonData.ELEVATION_HEIGHT + layer * layer_height
+					result.append(box_record(FOUNDATION, tile, tile, bottom, bottom + layer_height, layer))
 		elif data.get_tile(tile) == DungeonData.TileType.CORRIDOR and data.get_elevation(tile) == 1 and not (bridges and any_bridge_tile(data, tile)):
 			result.append(box_record(WALKWAY, tile, tile, top - walkway_height, top))
-	return result
+	return RockCliffs.sections(result, data) if rocks else result
 
-static func base_contract(data: DungeonData) -> Array[Dictionary]:
+static func base_contract(data: DungeonData, open_field: bool = false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for tile: Vector2i in data.tiles:
 		if not data.is_walkable(tile): continue
 		var purpose := "ramp" if data.get_tile(tile) == DungeonData.TileType.RAMP else "floor"
 		result.append({"purpose": purpose, "cell": tile, "owner": tile})
 		if data.get_tile(tile) == DungeonData.TileType.STAIRS: result.append({"purpose": "stairs_marker", "cell": tile, "owner": tile})
-		if purpose == "floor" and data.get_elevation(tile) == 0:
+		if purpose == "floor" and data.get_elevation(tile) == 0 and not open_field:
 			var edges: Array[Vector2i] = []
 			for direction: Vector2i in DungeonData.CARDINALS:
 				if data.get_tile(tile + direction) in [DungeonData.TileType.VOID, DungeonData.TileType.WALL]: edges.append(direction)
@@ -119,7 +122,7 @@ static func protection(data: DungeonData, clearance: int) -> Dictionary:
 	return protected
 
 static func build(data: DungeonData, original: Dictionary, options: Dictionary, structure_only: bool = false) -> Dictionary:
-	var elements := required(data, options.support_height, bool(options.get("bridges", false)))
+	var elements := required(data, options.support_height, bool(options.get("bridges", false)), bool(options.get("cliffs", false)), bool(options.get("rocks", false)))
 	var protected := protection(data, options.clearance)
 	var lower: Array[Vector2i] = []
 	var upper: Dictionary = {}
@@ -129,6 +132,7 @@ static func build(data: DungeonData, original: Dictionary, options: Dictionary, 
 	# Keep the existing lower dungeon backing. Ramp-height ownership and upper
 	# nearest-source filler are not valid reasons to create raised stone blocks.
 	for cell: Vector2i in original.cells:
+		if options.get("open_field", false): continue
 		var entry: Dictionary = original.cells[cell]
 		if data.get_elevation(entry.owner) != 0 or data.get_tile(entry.owner) == DungeonData.TileType.RAMP: continue
 		var top := TerrainFillVisuals.wall_top_offset(0.1, float(options.get("wall_scale", 1.0)))
@@ -172,7 +176,7 @@ static func build(data: DungeonData, original: Dictionary, options: Dictionary, 
 			distance[cell] = d
 			owner[cell] = owner[tile]
 			queue.append(cell)
-	return {"elements": elements, "surfaces": base_contract(data), "options": options.duplicate(true), "structure_only": structure_only}
+	return {"elements": elements, "surfaces": base_contract(data, bool(options.get("open_field", false))), "options": options.duplicate(true), "structure_only": structure_only}
 
 static func issue(code: String, record: Dictionary) -> Dictionary:
 	return {"code": code, "id": record.get("id", "?"), "cell": record.get("cell", Vector2i.ZERO), "owner": record.get("owner", Vector2i.ZERO)}
@@ -182,9 +186,9 @@ static func same_bounds(a: AABB, b: AABB) -> bool:
 
 static func validate(plan: Dictionary, data: DungeonData) -> Array[Dictionary]:
 	var problems: Array[Dictionary] = []
-	if plan.get("surfaces", []) != base_contract(data): problems.append(issue("invalid_surface_contract", {}))
+	if plan.get("surfaces", []) != base_contract(data, bool(plan.options.get("open_field", false))): problems.append(issue("invalid_surface_contract", {}))
 	var expected: Dictionary = {}
-	for record in required(data, plan.options.support_height, bool(plan.options.get("bridges", false))): expected[record.id] = record
+	for record in required(data, plan.options.support_height, bool(plan.options.get("bridges", false)), bool(plan.options.get("cliffs", false)), bool(plan.options.get("rocks", false))): expected[record.id] = record
 	var seen: Dictionary = {}
 	var terraces: Dictionary = {}
 	var protected := protection(data, plan.options.clearance)
@@ -197,7 +201,7 @@ static func validate(plan: Dictionary, data: DungeonData) -> Array[Dictionary]:
 		var bounds: AABB = record.bounds
 		if bounds.size.x <= 0 or bounds.size.y <= 0 or bounds.size.z <= 0: problems.append(issue("invalid_bounds", record))
 		if record.purpose in [FOUNDATION, WALKWAY]:
-			if not expected.has(record.id) or not same_bounds(bounds, expected[record.id].bounds) or record.owner != record.cell:
+			if not expected.has(record.id) or not same_bounds(bounds, expected[record.id].bounds) or record.owner != record.cell or record.get("cells", []) != expected[record.id].get("cells", []) or record.get("columns", {}) != expected[record.id].get("columns", {}):
 				problems.append(issue("invalid_required_support", record))
 		elif record.purpose == TERRACE:
 			terraces[record.cell] = record
@@ -253,10 +257,14 @@ static func inspect_instances(plan: Dictionary, data: DungeonData, visuals: Arra
 			if seen.has(id): problems.append(issue("duplicate_instance", record))
 			seen[id] = true
 			var actual: AABB = mesh.transform * mesh.get_aabb()
-			var cap_mesh: bool = record.purpose == TERRACE and plan.options.get("cave_caps", false)
-			var wrong_type: bool = not mesh.mesh is BoxMesh and record.purpose != BOUNDARY and not cap_mesh
+			var cliff: bool = plan.options.get("cliffs", false) and record.purpose in [FOUNDATION, WALKWAY, TERRACE]
+			var cap_mesh: bool = not cliff and record.purpose == TERRACE and plan.options.get("cave_caps", false)
+			var wrong_type: bool = not mesh.mesh is BoxMesh and record.purpose != BOUNDARY and not cap_mesh and not cliff
+			if cliff and (not mesh.mesh is ArrayMesh or mesh.mesh.get_surface_count() != 1): wrong_type = true
 			if cap_mesh and (not mesh.mesh is ArrayMesh or mesh.mesh.get_surface_count() != 2): wrong_type = true
-			if not same_bounds(actual, record.bounds) or visual.owner != record.owner or visual.purpose != record.purpose or wrong_type: problems.append(issue("misplaced_instance", record))
+			var expected_bounds: AABB = record.get("visual_bounds",record.bounds)
+			if record.has("visual_bounds") and not RockCliffs.expansion_envelope(record,float(record.get("upper_expansion",0.0))).grow(0.0001).encloses(expected_bounds): wrong_type = true
+			if not same_bounds(actual, expected_bounds) or visual.owner != record.owner or visual.purpose != record.purpose or wrong_type: problems.append(issue("misplaced_instance", record))
 		elif visual.get("purpose", "") == BRIDGE_RAIL:
 			# Railing posts of a bridge deck: decorative, on their own bridge tile only.
 			if not bool(plan.options.get("bridges", false)) or not any_bridge_tile(data, visual.tiles[0]):
@@ -280,6 +288,6 @@ static func inspect_instances(plan: Dictionary, data: DungeonData, visuals: Arra
 			problems.append(invalid)
 	for record in plan.elements:
 		if not seen.has(record.id): problems.append(issue("missing_instance", record))
-	for record in base_contract(data):
+	for record in base_contract(data, bool(plan.options.get("open_field", false))):
 		if not coverage.has("%s:%s" % [record.purpose, record.cell]): problems.append(issue("missing_" + str(record.purpose), record))
 	return problems

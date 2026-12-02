@@ -1,0 +1,674 @@
+{
+  "engine": "Godot 4.4.1",
+  "date": "2026-12-02",
+  "method": "Headless CPU stage construction, one before/after process each, Demo renderer settings and identical seeds 5492026/5492027 alternating. All current visual detail retained. These samples exclude loading fades, actors, ground-mist setup and future-floor priming; not whole-load wall-clock or FPS certification. First floor includes first-use resource/mesh costs.",
+  "summary": [
+    {
+      "floor": 1,
+      "before_cpu_ms": 3584.862,
+      "after_cpu_ms": 3172.571,
+      "saved_cpu_ms": 412.291,
+      "percent_faster": 11.5,
+      "foliage_placement_hash_equal": true,
+      "counts_equal": true
+    },
+    {
+      "floor": 2,
+      "before_cpu_ms": 2688.088,
+      "after_cpu_ms": 2274.977,
+      "saved_cpu_ms": 413.111,
+      "percent_faster": 15.37,
+      "foliage_placement_hash_equal": true,
+      "counts_equal": true
+    },
+    {
+      "floor": 3,
+      "before_cpu_ms": 1723.313,
+      "after_cpu_ms": 1421.614,
+      "saved_cpu_ms": 301.699,
+      "percent_faster": 17.51,
+      "foliage_placement_hash_equal": true,
+      "counts_equal": true
+    },
+    {
+      "floor": 4,
+      "before_cpu_ms": 1365.898,
+      "after_cpu_ms": 1124.045,
+      "saved_cpu_ms": 241.853,
+      "percent_faster": 17.71,
+      "foliage_placement_hash_equal": true,
+      "counts_equal": true
+    }
+  ],
+  "before": [
+    {
+      "background_ms": 5.018,
+      "counts": {
+        "bushes": 135,
+        "dead_trees": 0,
+        "flowers": 1948,
+        "grass": 8198,
+        "lilypads": 0,
+        "logs": 40,
+        "pebbles": 118,
+        "pines": 0,
+        "plants": 1874,
+        "ponds": 0,
+        "reeds": 10,
+        "rocks": 134,
+        "streams": 2,
+        "stumps": 43,
+        "trees": 321,
+        "willows": 0
+      },
+      "finish_ms": 618.882,
+      "floor": 1,
+      "foliage_breakdown": {
+        "meshes": 53.365,
+        "scatter_0.27": 600.99,
+        "scatter_0.4": 94.571,
+        "scatter_0.7": 32.744,
+        "scatter_0.75": 29.241,
+        "scatter_0.9": 52.308,
+        "scatter_1.0": 35.217,
+        "scatter_1.1": 0.005,
+        "scatter_1.6": 5.43,
+        "scatter_1.8": 6.056
+      },
+      "foliage_count": 12821,
+      "foliage_ms": 949.394,
+      "generation_ms": 118.465,
+      "placement_hash": 980878425,
+      "stones_ms": 218.916,
+      "structure_ms": 1054.22,
+      "terrain_ms": 619.967,
+      "two_frames_ms": 1.132
+    },
+    {
+      "background_ms": 5.602,
+      "counts": {
+        "bushes": 138,
+        "dead_trees": 0,
+        "flowers": 2152,
+        "grass": 8878,
+        "lilypads": 0,
+        "logs": 34,
+        "pebbles": 247,
+        "pines": 0,
+        "plants": 2048,
+        "ponds": 0,
+        "reeds": 15,
+        "rocks": 109,
+        "streams": 2,
+        "stumps": 34,
+        "trees": 352,
+        "willows": 0
+      },
+      "finish_ms": 241.529,
+      "floor": 2,
+      "foliage_breakdown": {
+        "meshes": 46.609,
+        "scatter_0.27": 605.551,
+        "scatter_0.4": 105.749,
+        "scatter_0.7": 20.449,
+        "scatter_0.75": 32.631,
+        "scatter_0.9": 56.948,
+        "scatter_1.0": 36.463,
+        "scatter_1.1": 0.007,
+        "scatter_1.6": 4.459,
+        "scatter_1.8": 4.829
+      },
+      "foliage_count": 14007,
+      "foliage_ms": 960.483,
+      "generation_ms": 128.207,
+      "placement_hash": 3973510324,
+      "stones_ms": 216.814,
+      "structure_ms": 681.991,
+      "terrain_ms": 453.462,
+      "two_frames_ms": 0.206
+    },
+    {
+      "background_ms": 5.237,
+      "counts": {
+        "bushes": 0,
+        "dead_trees": 116,
+        "flowers": 0,
+        "grass": 0,
+        "lilypads": 0,
+        "logs": 40,
+        "pebbles": 0,
+        "pines": 96,
+        "plants": 0,
+        "ponds": 0,
+        "reeds": 0,
+        "rocks": 0,
+        "streams": 0,
+        "stumps": 43,
+        "trees": 0,
+        "willows": 0
+      },
+      "finish_ms": 367.442,
+      "floor": 3,
+      "foliage_breakdown": {
+        "meshes": 17.601,
+        "scatter_0.75": 0.003,
+        "scatter_1.0": 0.006,
+        "scatter_1.1": 30.308,
+        "scatter_1.6": 3.718,
+        "scatter_1.8": 4.124
+      },
+      "foliage_count": 295,
+      "foliage_ms": 75.442,
+      "generation_ms": 121.259,
+      "placement_hash": 1889923387,
+      "stones_ms": 237.083,
+      "structure_ms": 404.483,
+      "terrain_ms": 512.367,
+      "two_frames_ms": 0.374
+    },
+    {
+      "background_ms": 4.941,
+      "counts": {
+        "bushes": 0,
+        "dead_trees": 125,
+        "flowers": 0,
+        "grass": 0,
+        "lilypads": 0,
+        "logs": 34,
+        "pebbles": 0,
+        "pines": 96,
+        "plants": 0,
+        "ponds": 0,
+        "reeds": 0,
+        "rocks": 0,
+        "streams": 0,
+        "stumps": 34,
+        "trees": 0,
+        "willows": 0
+      },
+      "finish_ms": 91.059,
+      "floor": 4,
+      "foliage_breakdown": {
+        "meshes": 14.794,
+        "scatter_0.75": 0.003,
+        "scatter_1.0": 0.006,
+        "scatter_1.1": 27.385,
+        "scatter_1.6": 3.497,
+        "scatter_1.8": 3.633
+      },
+      "foliage_count": 289,
+      "foliage_ms": 72.983,
+      "generation_ms": 125.757,
+      "placement_hash": 312291665,
+      "stones_ms": 246.635,
+      "structure_ms": 344.495,
+      "terrain_ms": 480.028,
+      "two_frames_ms": 0.302
+    }
+  ],
+  "after": [
+    {
+      "background_ms": 5.027,
+      "counts": {
+        "bushes": 135,
+        "dead_trees": 0,
+        "flowers": 1948,
+        "grass": 8198,
+        "lilypads": 0,
+        "logs": 40,
+        "pebbles": 118,
+        "pines": 0,
+        "plants": 1874,
+        "ponds": 0,
+        "reeds": 10,
+        "rocks": 134,
+        "streams": 2,
+        "stumps": 43,
+        "trees": 321,
+        "willows": 0
+      },
+      "finish_ms": 538.462,
+      "floor": 1,
+      "foliage_breakdown": {
+        "meshes": 46.878,
+        "scatter_0.27": 477.323,
+        "scatter_0.4": 82.71,
+        "scatter_0.7": 19.541,
+        "scatter_0.75": 25.588,
+        "scatter_0.9": 48.019,
+        "scatter_1.0": 32.048,
+        "scatter_1.1": 0.004,
+        "scatter_1.6": 4.942,
+        "scatter_1.8": 4.605
+      },
+      "foliage_count": 12821,
+      "foliage_ms": 773.101,
+      "generation_ms": 117.189,
+      "placement_hash": 980878425,
+      "stones_ms": 107.589,
+      "structure_ms": 1094.343,
+      "terrain_ms": 536.86,
+      "two_frames_ms": 0.78
+    },
+    {
+      "background_ms": 5.423,
+      "counts": {
+        "bushes": 138,
+        "dead_trees": 0,
+        "flowers": 2152,
+        "grass": 8878,
+        "lilypads": 0,
+        "logs": 34,
+        "pebbles": 247,
+        "pines": 0,
+        "plants": 2048,
+        "ponds": 0,
+        "reeds": 15,
+        "rocks": 109,
+        "streams": 2,
+        "stumps": 34,
+        "trees": 352,
+        "willows": 0
+      },
+      "finish_ms": 241.63,
+      "floor": 2,
+      "foliage_breakdown": {
+        "meshes": 44.586,
+        "scatter_0.27": 492.476,
+        "scatter_0.4": 86.117,
+        "scatter_0.7": 18.436,
+        "scatter_0.75": 27.045,
+        "scatter_0.9": 50.171,
+        "scatter_1.0": 32.137,
+        "scatter_1.1": 0.007,
+        "scatter_1.6": 3.801,
+        "scatter_1.8": 4.706
+      },
+      "foliage_count": 14007,
+      "foliage_ms": 793.707,
+      "generation_ms": 125.128,
+      "placement_hash": 3973510324,
+      "stones_ms": 101.12,
+      "structure_ms": 638.408,
+      "terrain_ms": 369.561,
+      "two_frames_ms": 0.242
+    },
+    {
+      "background_ms": 5.561,
+      "counts": {
+        "bushes": 0,
+        "dead_trees": 116,
+        "flowers": 0,
+        "grass": 0,
+        "lilypads": 0,
+        "logs": 40,
+        "pebbles": 0,
+        "pines": 96,
+        "plants": 0,
+        "ponds": 0,
+        "reeds": 0,
+        "rocks": 0,
+        "streams": 0,
+        "stumps": 43,
+        "trees": 0,
+        "willows": 0
+      },
+      "finish_ms": 360.235,
+      "floor": 3,
+      "foliage_breakdown": {
+        "meshes": 17.026,
+        "scatter_0.75": 0.003,
+        "scatter_1.0": 0.006,
+        "scatter_1.1": 28.212,
+        "scatter_1.6": 3.161,
+        "scatter_1.8": 3.426
+      },
+      "foliage_count": 295,
+      "foliage_ms": 64.177,
+      "generation_ms": 123.601,
+      "placement_hash": 1889923387,
+      "stones_ms": 104.865,
+      "structure_ms": 385.955,
+      "terrain_ms": 377.22,
+      "two_frames_ms": 0.322
+    },
+    {
+      "background_ms": 5.586,
+      "counts": {
+        "bushes": 0,
+        "dead_trees": 125,
+        "flowers": 0,
+        "grass": 0,
+        "lilypads": 0,
+        "logs": 34,
+        "pebbles": 0,
+        "pines": 96,
+        "plants": 0,
+        "ponds": 0,
+        "reeds": 0,
+        "rocks": 0,
+        "streams": 0,
+        "stumps": 34,
+        "trees": 0,
+        "willows": 0
+      },
+      "finish_ms": 84.314,
+      "floor": 4,
+      "foliage_breakdown": {
+        "meshes": 14.796,
+        "scatter_0.75": 0.003,
+        "scatter_1.0": 0.005,
+        "scatter_1.1": 26.175,
+        "scatter_1.6": 3.005,
+        "scatter_1.8": 3.222
+      },
+      "foliage_count": 289,
+      "foliage_ms": 63.2,
+      "generation_ms": 139.82,
+      "placement_hash": 312291665,
+      "stones_ms": 102.431,
+      "structure_ms": 349.574,
+      "terrain_ms": 379.12,
+      "two_frames_ms": 0.304
+    }
+  ],
+  "rendered_after_method": "One sequential Forward+ Vulkan RX 6800 XT run at 1920x1080 with production loading screen, actors/fog, fades/input locks and default next-floor preparation; immediate stair transitions. No matching rendered before run, so these wall-clock values are post-change diagnostics only.",
+  "rendered_after": [
+    {
+      "actor_timings": {
+        "enemies_ms": 292.595,
+        "fog_ms": 11.884
+      },
+      "floor": 1,
+      "stages": [
+        {
+          "ms": 117.986,
+          "through": "Building the dungeon"
+        },
+        {
+          "ms": 1252.218,
+          "through": "Shaping the land"
+        },
+        {
+          "ms": 555.705,
+          "through": "Placing stones"
+        },
+        {
+          "ms": 105.061,
+          "through": "Growing trees and plants"
+        },
+        {
+          "ms": 105.674,
+          "through": ""
+        },
+        {
+          "ms": 1.853,
+          "through": ""
+        },
+        {
+          "ms": 6.13,
+          "through": ""
+        },
+        {
+          "ms": 38.755,
+          "through": ""
+        },
+        {
+          "ms": 86.378,
+          "through": ""
+        },
+        {
+          "ms": 60.602,
+          "through": ""
+        },
+        {
+          "ms": 452.754,
+          "through": ""
+        },
+        {
+          "ms": 34.924,
+          "through": ""
+        },
+        {
+          "ms": 23.107,
+          "through": ""
+        },
+        {
+          "ms": 22.162,
+          "through": ""
+        },
+        {
+          "ms": 16.422,
+          "through": "Finishing up"
+        },
+        {
+          "ms": 1062.584,
+          "through": "actors_and_fog"
+        }
+      ],
+      "total_ms": 4422.661
+    },
+    {
+      "actor_timings": {
+        "enemies_ms": 1.825,
+        "fog_ms": 10.808
+      },
+      "floor": 2,
+      "stages": [
+        {
+          "ms": 119.661,
+          "through": "Building the dungeon"
+        },
+        {
+          "ms": 597.646,
+          "through": "Shaping the land"
+        },
+        {
+          "ms": 362.668,
+          "through": "Placing stones"
+        },
+        {
+          "ms": 105.774,
+          "through": "Growing trees and plants"
+        },
+        {
+          "ms": 117.45,
+          "through": ""
+        },
+        {
+          "ms": 5.093,
+          "through": ""
+        },
+        {
+          "ms": 11.018,
+          "through": ""
+        },
+        {
+          "ms": 31.834,
+          "through": ""
+        },
+        {
+          "ms": 88.111,
+          "through": ""
+        },
+        {
+          "ms": 64.215,
+          "through": ""
+        },
+        {
+          "ms": 482.76,
+          "through": ""
+        },
+        {
+          "ms": 37.832,
+          "through": ""
+        },
+        {
+          "ms": 22.893,
+          "through": ""
+        },
+        {
+          "ms": 24.33,
+          "through": ""
+        },
+        {
+          "ms": 14.608,
+          "through": "Finishing up"
+        },
+        {
+          "ms": 479.621,
+          "through": "actors_and_fog"
+        }
+      ],
+      "total_ms": 3078.896
+    },
+    {
+      "actor_timings": {
+        "enemies_ms": 294.359,
+        "fog_ms": 11.995
+      },
+      "floor": 3,
+      "stages": [
+        {
+          "ms": 118.075,
+          "through": "Building the dungeon"
+        },
+        {
+          "ms": 448.357,
+          "through": "Shaping the land"
+        },
+        {
+          "ms": 389.414,
+          "through": "Placing stones"
+        },
+        {
+          "ms": 110.72,
+          "through": "Growing trees and plants"
+        },
+        {
+          "ms": 31.119,
+          "through": ""
+        },
+        {
+          "ms": 36.419,
+          "through": ""
+        },
+        {
+          "ms": 25.662,
+          "through": ""
+        },
+        {
+          "ms": 1.422,
+          "through": ""
+        },
+        {
+          "ms": 8.254,
+          "through": ""
+        },
+        {
+          "ms": 8.859,
+          "through": ""
+        },
+        {
+          "ms": 4.276,
+          "through": ""
+        },
+        {
+          "ms": 6.04,
+          "through": ""
+        },
+        {
+          "ms": 31.759,
+          "through": ""
+        },
+        {
+          "ms": 0.959,
+          "through": ""
+        },
+        {
+          "ms": 18.911,
+          "through": "Finishing up"
+        },
+        {
+          "ms": 863.07,
+          "through": "actors_and_fog"
+        }
+      ],
+      "total_ms": 2637.891
+    },
+    {
+      "actor_timings": {
+        "enemies_ms": 347.655,
+        "fog_ms": 11.152
+      },
+      "floor": 4,
+      "stages": [
+        {
+          "ms": 119.473,
+          "through": "Building the dungeon"
+        },
+        {
+          "ms": 336.942,
+          "through": "Shaping the land"
+        },
+        {
+          "ms": 374.339,
+          "through": "Placing stones"
+        },
+        {
+          "ms": 110.918,
+          "through": "Growing trees and plants"
+        },
+        {
+          "ms": 31.937,
+          "through": ""
+        },
+        {
+          "ms": 76.629,
+          "through": ""
+        },
+        {
+          "ms": 20.575,
+          "through": ""
+        },
+        {
+          "ms": 1.194,
+          "through": ""
+        },
+        {
+          "ms": 12.358,
+          "through": ""
+        },
+        {
+          "ms": 1.523,
+          "through": ""
+        },
+        {
+          "ms": 3.886,
+          "through": ""
+        },
+        {
+          "ms": 10.263,
+          "through": ""
+        },
+        {
+          "ms": 24.531,
+          "through": ""
+        },
+        {
+          "ms": 0.85,
+          "through": ""
+        },
+        {
+          "ms": 17.945,
+          "through": "Finishing up"
+        },
+        {
+          "ms": 452.324,
+          "through": "actors_and_fog"
+        }
+      ],
+      "total_ms": 2121.925
+    }
+  ]
+}
