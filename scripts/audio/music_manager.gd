@@ -1,6 +1,6 @@
 extends Node
 
-var dungeon_track: AudioStreamOggVorbis = preload("res://assets/audio/music/temporal_tower_dungeon.ogg")
+var dungeon_track: AudioStreamOggVorbis = preload("res://assets/audio/music/Craggy_Coast_orchestral.ogg")
 var boss_track: AudioStreamOggVorbis = preload("res://assets/audio/music/Boss_Battle_Orchestral.ogg")
 
 var player: AudioStreamPlayer
@@ -9,7 +9,7 @@ var playback_owner: WeakRef
 func _ready() -> void:
 	# Match the authored Ogg import; begin fresh playback at zero, then loop here.
 	dungeon_track.loop = true
-	dungeon_track.loop_offset = 17.450
+	dungeon_track.loop_offset = 92.167
 	boss_track.loop = true
 	boss_track.loop_offset = 22.540
 	player = AudioStreamPlayer.new()

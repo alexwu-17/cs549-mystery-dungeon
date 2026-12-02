@@ -68,7 +68,7 @@ func prime() -> void:
 	private_rng.state = rng_before
 	TestDungeonFactory.rng = private_rng
 	var started := Time.get_ticks_usec()
-	data = TestDungeonFactory.create_test_dungeon() if main.generation_config == null else TestDungeonFactory.create_configured_dungeon(main.generation_config)
+	data = TestDungeonFactory.create_test_dungeon(-1,Vector2i.ZERO,main.generation_config,destination)
 	rng_after = private_rng.state
 	statistics = TestDungeonFactory.last_statistics.duplicate(true)
 	TestDungeonFactory.rng = live_rng

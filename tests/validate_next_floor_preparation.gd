@@ -47,6 +47,12 @@ func validate() -> void:
 	# Settings changes invalidate the cache and restore ordinary construction.
 	await prep.prepare()
 	assert(prep.is_prepared)
+	assert(prep.destination == 3 and prep.data.enemy_spawns.size() == 7)
+	var live_state: int = TestDungeonFactory.rng.state
+	var expected_winter := TestDungeonFactory.create_test_dungeon(-1,Vector2i.ZERO,main.generation_config,3)
+	assert(expected_winter.enemy_spawns == prep.data.enemy_spawns)
+	assert(TestDungeonFactory.rng.state == prep.rng_after)
+	TestDungeonFactory.rng.state = live_state
 	main.dungeon_renderer.floor_visual_seed += 1
 	assert(not prep.matches(3))
 	assert(prep.take(3).is_empty() and not prep.is_prepared)

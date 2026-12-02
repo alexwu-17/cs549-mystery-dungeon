@@ -1,0 +1,1619 @@
+{
+	"engine": "4.4.1-stable (official)",
+	"map": "standard_generation.tres (42x32)",
+	"method": "10 randomly drawn seeds, reset generation RNG for each 5/7 comparison; identical layout/player/stairs verified. Exact initial terrain BFS path distances, including ramp traversal; no actor occupancy or simulated movement. 5 enemies: four distinct rooms plus one random; 7: five distinct rooms plus two random. Lists sorted nearest to farthest.",
+	"rows": [
+		{
+			"distances_sorted": [
+				7,
+				27,
+				69,
+				95,
+				110
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				26,
+				13
+			],
+			"rooms": 6,
+			"seed": 1259393342,
+			"spawns": [
+				{
+					"distance": 69,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 3,
+					"tile": [
+						15,
+						13
+					]
+				},
+				{
+					"distance": 110,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 5,
+					"tile": [
+						37,
+						14
+					]
+				},
+				{
+					"distance": 7,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						22,
+						10
+					]
+				},
+				{
+					"distance": 27,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 1,
+					"tile": [
+						7,
+						7
+					]
+				},
+				{
+					"distance": 95,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 4,
+					"tile": [
+						29,
+						21
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				7,
+				25,
+				27,
+				28,
+				69,
+				93,
+				110
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				26,
+				13
+			],
+			"rooms": 6,
+			"seed": 1259393342,
+			"spawns": [
+				{
+					"distance": 69,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 3,
+					"tile": [
+						15,
+						13
+					]
+				},
+				{
+					"distance": 110,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 5,
+					"tile": [
+						37,
+						14
+					]
+				},
+				{
+					"distance": 7,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						22,
+						10
+					]
+				},
+				{
+					"distance": 27,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 1,
+					"tile": [
+						7,
+						7
+					]
+				},
+				{
+					"distance": 93,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 4,
+					"tile": [
+						28,
+						24
+					]
+				},
+				{
+					"distance": 25,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 1,
+					"tile": [
+						9,
+						5
+					]
+				},
+				{
+					"distance": 28,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 1,
+					"tile": [
+						6,
+						7
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				4,
+				6,
+				14,
+				21,
+				32
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				20,
+				27
+			],
+			"rooms": 6,
+			"seed": 226203769,
+			"spawns": [
+				{
+					"distance": 4,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 0,
+					"tile": [
+						18,
+						25
+					]
+				},
+				{
+					"distance": 14,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 1,
+					"tile": [
+						26,
+						19
+					]
+				},
+				{
+					"distance": 21,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 2,
+					"tile": [
+						33,
+						21
+					]
+				},
+				{
+					"distance": 32,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 4,
+					"tile": [
+						17,
+						10
+					]
+				},
+				{
+					"distance": 6,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 0,
+					"tile": [
+						23,
+						24
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				4,
+				4,
+				14,
+				21,
+				32,
+				49,
+				50
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				20,
+				27
+			],
+			"rooms": 6,
+			"seed": 226203769,
+			"spawns": [
+				{
+					"distance": 4,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 0,
+					"tile": [
+						18,
+						25
+					]
+				},
+				{
+					"distance": 14,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 1,
+					"tile": [
+						26,
+						19
+					]
+				},
+				{
+					"distance": 21,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 2,
+					"tile": [
+						33,
+						21
+					]
+				},
+				{
+					"distance": 32,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 4,
+					"tile": [
+						17,
+						10
+					]
+				},
+				{
+					"distance": 50,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 5,
+					"tile": [
+						29,
+						4
+					]
+				},
+				{
+					"distance": 4,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 0,
+					"tile": [
+						22,
+						29
+					]
+				},
+				{
+					"distance": 49,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 5,
+					"tile": [
+						27,
+						3
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				4,
+				17,
+				18,
+				22,
+				27
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				19,
+				11
+			],
+			"rooms": 8,
+			"seed": 288272300,
+			"spawns": [
+				{
+					"distance": 17,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 6,
+					"tile": [
+						7,
+						6
+					]
+				},
+				{
+					"distance": 18,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						11,
+						21
+					]
+				},
+				{
+					"distance": 4,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						21,
+						9
+					]
+				},
+				{
+					"distance": 27,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 4,
+					"tile": [
+						37,
+						2
+					]
+				},
+				{
+					"distance": 22,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 4,
+					"tile": [
+						36,
+						6
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				4,
+				11,
+				17,
+				17,
+				18,
+				25,
+				27
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				19,
+				11
+			],
+			"rooms": 8,
+			"seed": 288272300,
+			"spawns": [
+				{
+					"distance": 17,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 6,
+					"tile": [
+						7,
+						6
+					]
+				},
+				{
+					"distance": 18,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						11,
+						21
+					]
+				},
+				{
+					"distance": 4,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						21,
+						9
+					]
+				},
+				{
+					"distance": 27,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 4,
+					"tile": [
+						37,
+						2
+					]
+				},
+				{
+					"distance": 11,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 7,
+					"tile": [
+						27,
+						8
+					]
+				},
+				{
+					"distance": 25,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 1,
+					"tile": [
+						11,
+						28
+					]
+				},
+				{
+					"distance": 17,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 3,
+					"tile": [
+						11,
+						20
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				1,
+				14,
+				20,
+				21,
+				30
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				8,
+				12
+			],
+			"rooms": 7,
+			"seed": 1959192631,
+			"spawns": [
+				{
+					"distance": 21,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 2,
+					"tile": [
+						2,
+						27
+					]
+				},
+				{
+					"distance": 20,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						25,
+						15
+					]
+				},
+				{
+					"distance": 1,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						9,
+						12
+					]
+				},
+				{
+					"distance": 14,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 4,
+					"tile": [
+						16,
+						6
+					]
+				},
+				{
+					"distance": 30,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 5,
+					"tile": [
+						34,
+						8
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				1,
+				3,
+				14,
+				20,
+				21,
+				21,
+				35
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				8,
+				12
+			],
+			"rooms": 7,
+			"seed": 1959192631,
+			"spawns": [
+				{
+					"distance": 21,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 2,
+					"tile": [
+						2,
+						27
+					]
+				},
+				{
+					"distance": 20,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						25,
+						15
+					]
+				},
+				{
+					"distance": 1,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						9,
+						12
+					]
+				},
+				{
+					"distance": 14,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 4,
+					"tile": [
+						16,
+						6
+					]
+				},
+				{
+					"distance": 35,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 5,
+					"tile": [
+						36,
+						5
+					]
+				},
+				{
+					"distance": 3,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 0,
+					"tile": [
+						7,
+						10
+					]
+				},
+				{
+					"distance": 21,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 3,
+					"tile": [
+						26,
+						15
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				26,
+				38,
+				41,
+				42,
+				48
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				8,
+				11
+			],
+			"rooms": 8,
+			"seed": 2115889094,
+			"spawns": [
+				{
+					"distance": 41,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 6,
+					"tile": [
+						24,
+						6
+					]
+				},
+				{
+					"distance": 26,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 2,
+					"tile": [
+						24,
+						21
+					]
+				},
+				{
+					"distance": 48,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 5,
+					"tile": [
+						31,
+						10
+					]
+				},
+				{
+					"distance": 38,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 3,
+					"tile": [
+						32,
+						17
+					]
+				},
+				{
+					"distance": 42,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 1,
+					"tile": [
+						33,
+						28
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				26,
+				38,
+				38,
+				39,
+				41,
+				48,
+				50
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				8,
+				11
+			],
+			"rooms": 8,
+			"seed": 2115889094,
+			"spawns": [
+				{
+					"distance": 41,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 6,
+					"tile": [
+						24,
+						6
+					]
+				},
+				{
+					"distance": 26,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 2,
+					"tile": [
+						24,
+						21
+					]
+				},
+				{
+					"distance": 48,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 5,
+					"tile": [
+						31,
+						10
+					]
+				},
+				{
+					"distance": 38,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 3,
+					"tile": [
+						32,
+						17
+					]
+				},
+				{
+					"distance": 50,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 4,
+					"tile": [
+						31,
+						4
+					]
+				},
+				{
+					"distance": 38,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 6,
+					"tile": [
+						24,
+						9
+					]
+				},
+				{
+					"distance": 39,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 6,
+					"tile": [
+						17,
+						9
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				2,
+				33,
+				38,
+				39,
+				78
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				25,
+				26
+			],
+			"rooms": 7,
+			"seed": 1150014978,
+			"spawns": [
+				{
+					"distance": 33,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 4,
+					"tile": [
+						8,
+						10
+					]
+				},
+				{
+					"distance": 39,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						23,
+						15
+					]
+				},
+				{
+					"distance": 2,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						25,
+						28
+					]
+				},
+				{
+					"distance": 38,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 1,
+					"tile": [
+						10,
+						3
+					]
+				},
+				{
+					"distance": 78,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 6,
+					"tile": [
+						33,
+						20
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				2,
+				30,
+				31,
+				33,
+				38,
+				39,
+				61
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				25,
+				26
+			],
+			"rooms": 7,
+			"seed": 1150014978,
+			"spawns": [
+				{
+					"distance": 33,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 4,
+					"tile": [
+						8,
+						10
+					]
+				},
+				{
+					"distance": 39,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						23,
+						15
+					]
+				},
+				{
+					"distance": 2,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						25,
+						28
+					]
+				},
+				{
+					"distance": 38,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 1,
+					"tile": [
+						10,
+						3
+					]
+				},
+				{
+					"distance": 61,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 5,
+					"tile": [
+						36,
+						6
+					]
+				},
+				{
+					"distance": 31,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 4,
+					"tile": [
+						13,
+						13
+					]
+				},
+				{
+					"distance": 30,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 4,
+					"tile": [
+						11,
+						12
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				4,
+				16,
+				19,
+				80,
+				104
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				23,
+				17
+			],
+			"rooms": 7,
+			"seed": 24363999,
+			"spawns": [
+				{
+					"distance": 104,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 6,
+					"tile": [
+						5,
+						3
+					]
+				},
+				{
+					"distance": 16,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 1,
+					"tile": [
+						28,
+						28
+					]
+				},
+				{
+					"distance": 80,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 4,
+					"tile": [
+						10,
+						24
+					]
+				},
+				{
+					"distance": 4,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 0,
+					"tile": [
+						24,
+						14
+					]
+				},
+				{
+					"distance": 19,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 1,
+					"tile": [
+						30,
+						25
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				4,
+				5,
+				16,
+				80,
+				95,
+				100,
+				104
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				23,
+				17
+			],
+			"rooms": 7,
+			"seed": 24363999,
+			"spawns": [
+				{
+					"distance": 104,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 6,
+					"tile": [
+						5,
+						3
+					]
+				},
+				{
+					"distance": 16,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 1,
+					"tile": [
+						28,
+						28
+					]
+				},
+				{
+					"distance": 80,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 4,
+					"tile": [
+						10,
+						24
+					]
+				},
+				{
+					"distance": 4,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 0,
+					"tile": [
+						24,
+						14
+					]
+				},
+				{
+					"distance": 95,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 5,
+					"tile": [
+						7,
+						14
+					]
+				},
+				{
+					"distance": 5,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 0,
+					"tile": [
+						26,
+						15
+					]
+				},
+				{
+					"distance": 100,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 5,
+					"tile": [
+						6,
+						8
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				18,
+				22,
+				25,
+				27,
+				37
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				21,
+				3
+			],
+			"rooms": 8,
+			"seed": 834783425,
+			"spawns": [
+				{
+					"distance": 27,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 2,
+					"tile": [
+						8,
+						13
+					]
+				},
+				{
+					"distance": 22,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 6,
+					"tile": [
+						28,
+						12
+					]
+				},
+				{
+					"distance": 37,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 3,
+					"tile": [
+						7,
+						26
+					]
+				},
+				{
+					"distance": 25,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 1,
+					"tile": [
+						15,
+						22
+					]
+				},
+				{
+					"distance": 18,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 6,
+					"tile": [
+						23,
+						13
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				17,
+				19,
+				22,
+				25,
+				27,
+				33,
+				37
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				21,
+				3
+			],
+			"rooms": 8,
+			"seed": 834783425,
+			"spawns": [
+				{
+					"distance": 27,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 2,
+					"tile": [
+						8,
+						13
+					]
+				},
+				{
+					"distance": 22,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 6,
+					"tile": [
+						28,
+						12
+					]
+				},
+				{
+					"distance": 37,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 3,
+					"tile": [
+						7,
+						26
+					]
+				},
+				{
+					"distance": 25,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 1,
+					"tile": [
+						15,
+						22
+					]
+				},
+				{
+					"distance": 17,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 5,
+					"tile": [
+						8,
+						7
+					]
+				},
+				{
+					"distance": 19,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 5,
+					"tile": [
+						7,
+						6
+					]
+				},
+				{
+					"distance": 33,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 4,
+					"tile": [
+						32,
+						19
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				1,
+				22,
+				25,
+				30,
+				46
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				18,
+				4
+			],
+			"rooms": 6,
+			"seed": 1533312013,
+			"spawns": [
+				{
+					"distance": 25,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 1,
+					"tile": [
+						28,
+						13
+					]
+				},
+				{
+					"distance": 46,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						7,
+						13
+					]
+				},
+				{
+					"distance": 30,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 2,
+					"tile": [
+						31,
+						21
+					]
+				},
+				{
+					"distance": 1,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 0,
+					"tile": [
+						17,
+						4
+					]
+				},
+				{
+					"distance": 22,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 1,
+					"tile": [
+						29,
+						11
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				1,
+				2,
+				22,
+				25,
+				30,
+				46,
+				66
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				18,
+				4
+			],
+			"rooms": 6,
+			"seed": 1533312013,
+			"spawns": [
+				{
+					"distance": 25,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 1,
+					"tile": [
+						28,
+						13
+					]
+				},
+				{
+					"distance": 46,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 3,
+					"tile": [
+						7,
+						13
+					]
+				},
+				{
+					"distance": 30,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 2,
+					"tile": [
+						31,
+						21
+					]
+				},
+				{
+					"distance": 1,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 0,
+					"tile": [
+						17,
+						4
+					]
+				},
+				{
+					"distance": 66,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 5,
+					"tile": [
+						22,
+						26
+					]
+				},
+				{
+					"distance": 22,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 1,
+					"tile": [
+						30,
+						12
+					]
+				},
+				{
+					"distance": 2,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 0,
+					"tile": [
+						17,
+						5
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				2,
+				15,
+				49,
+				66,
+				84
+			],
+			"enemy_count": 5,
+			"fallback": false,
+			"player": [
+				26,
+				26
+			],
+			"rooms": 7,
+			"seed": 898363580,
+			"spawns": [
+				{
+					"distance": 49,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 3,
+					"tile": [
+						7,
+						8
+					]
+				},
+				{
+					"distance": 15,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 1,
+					"tile": [
+						36,
+						23
+					]
+				},
+				{
+					"distance": 2,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						25,
+						27
+					]
+				},
+				{
+					"distance": 84,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 6,
+					"tile": [
+						5,
+						27
+					]
+				},
+				{
+					"distance": 66,
+					"distinct_room_pass": false,
+					"order": 5,
+					"room": 4,
+					"tile": [
+						15,
+						15
+					]
+				}
+			]
+		},
+		{
+			"distances_sorted": [
+				2,
+				15,
+				18,
+				49,
+				51,
+				61,
+				84
+			],
+			"enemy_count": 7,
+			"fallback": false,
+			"player": [
+				26,
+				26
+			],
+			"rooms": 7,
+			"seed": 898363580,
+			"spawns": [
+				{
+					"distance": 49,
+					"distinct_room_pass": true,
+					"order": 1,
+					"room": 3,
+					"tile": [
+						7,
+						8
+					]
+				},
+				{
+					"distance": 15,
+					"distinct_room_pass": true,
+					"order": 2,
+					"room": 1,
+					"tile": [
+						36,
+						23
+					]
+				},
+				{
+					"distance": 2,
+					"distinct_room_pass": true,
+					"order": 3,
+					"room": 0,
+					"tile": [
+						25,
+						27
+					]
+				},
+				{
+					"distance": 84,
+					"distinct_room_pass": true,
+					"order": 4,
+					"room": 6,
+					"tile": [
+						5,
+						27
+					]
+				},
+				{
+					"distance": 18,
+					"distinct_room_pass": true,
+					"order": 5,
+					"room": 2,
+					"tile": [
+						32,
+						16
+					]
+				},
+				{
+					"distance": 51,
+					"distinct_room_pass": false,
+					"order": 6,
+					"room": 3,
+					"tile": [
+						6,
+						9
+					]
+				},
+				{
+					"distance": 61,
+					"distinct_room_pass": false,
+					"order": 7,
+					"room": 4,
+					"tile": [
+						11,
+						12
+					]
+				}
+			]
+		}
+	],
+	"seeds": [
+		1259393342,
+		226203769,
+		288272300,
+		1959192631,
+		2115889094,
+		1150014978,
+		24363999,
+		834783425,
+		1533312013,
+		898363580
+	]
+}

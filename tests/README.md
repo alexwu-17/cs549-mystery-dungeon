@@ -178,3 +178,10 @@ Both support `--headless` for material assertions; normal Forward+ verifies rend
 
 
 `validate_nature_loading_optimization.gd` compares indexed bank/snow edge queries and early stone probability rejection against the exact pre-optimization work: two seeds, summer/winter, 33,280 terrain samples and full placements/colors/counts at zero/default/high stone densities. Run with Godot 4.4.1 `--headless --path . --script tests/validate_nature_loading_optimization.gd`. CPU profiling evidence is in `docs/floor_loading_reoptimization_results.json`.
+
+
+Pursuit comparison report (no production rule changes):
+1. Godot 4.4.1 `--headless --path . --script tests/simulations/run_pursuit_comparison.gd` runs 5 maps x 2 proposed policies x 5 repetitions using Turtwig and the requested 3x5/2x7 enemy mix. `-- --maps=1 --repeats=1` runs a pilot. Writes `docs/pursuit_simulation_raw.json`.
+2. `--headless --path . --script tests/simulations/export_pursuit_maps.gd` exports ground-truth terrain for after-run diagrams only.
+3. `python tools/build_pursuit_report.py` (matplotlib + numpy) audits paths/rosters/results and builds PDF, HTML, charts, CSV and summary JSON in `docs/reports/`.
+The first trial on each map uses live fog-limited navigation; all ten follow the same verified walking path. Enemy/attack/turn-order seeds are paired across policies. Combat remains production logic; terrain rendering and presentation waits are omitted. See the report for encounter definitions and sampling limits.

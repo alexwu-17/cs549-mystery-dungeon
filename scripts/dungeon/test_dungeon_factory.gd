@@ -93,15 +93,15 @@ static func assign_heights(count: int, config: DungeonGenerationConfig = null) -
 	return result
 
 
-static func create_configured_dungeon(config: DungeonGenerationConfig) -> DungeonData:
+static func create_configured_dungeon(config: DungeonGenerationConfig, floor_number: int = 1) -> DungeonData:
 	var errors := config.validation_errors()
 	if not errors.is_empty():
 		push_error("Invalid dungeon generation configuration: " + "; ".join(errors))
 		return null
-	return create_test_dungeon(config.placement_attempts, config.map_size, config)
+	return create_test_dungeon(config.placement_attempts, config.map_size, config,floor_number)
 
 
-static func create_test_dungeon(placement_attempts: int = -1, map_size: Vector2i = Vector2i.ZERO, config: DungeonGenerationConfig = null) -> DungeonData:
+static func create_test_dungeon(placement_attempts: int = -1, map_size: Vector2i = Vector2i.ZERO, config: DungeonGenerationConfig = null, floor_number: int = 1) -> DungeonData:
 	if config == null: config = get_default_config()
 	if placement_attempts < 0: placement_attempts = config.placement_attempts
 	if map_size == Vector2i.ZERO: map_size = config.map_size
@@ -113,7 +113,8 @@ static func create_test_dungeon(placement_attempts: int = -1, map_size: Vector2i
 	last_quality_attempts = []
 	var routing_attempts := 0
 	var limit := config.layout_attempts
-	var skeletons := config.skeleton_limit
+	var skeletons := 7 if floor_number in [3,4] else config.skeleton_limit
+	var distinct_rooms := 5 if floor_number in [3,4] else 4
 	for attempt in range(limit):
 		var dungeon := try_layout(placement_attempts, map_size, config)
 		if not last_layout_quality.is_empty():
@@ -124,7 +125,7 @@ static func create_test_dungeon(placement_attempts: int = -1, map_size: Vector2i
 		if not dungeon.connections.is_empty() and validate_floor(dungeon):
 			dungeon.generation_attempts = attempt + 1
 			dungeon.routing_attempts = routing_attempts
-			finish_spawns(dungeon, map_size, skeletons)
+			finish_spawns(dungeon, map_size, skeletons,distinct_rooms)
 			last_statistics = {"layouts": attempt + 1, "routes": routing_attempts, "fallback": false, "size": map_size}
 			last_quality_report = last_layout_quality
 			if not last_quality_report.is_empty(): last_quality_report["outcome"] = "accepted"
@@ -136,7 +137,7 @@ static func create_test_dungeon(placement_attempts: int = -1, map_size: Vector2i
 	fallback.map_bounds = Rect2i(Vector2i.ZERO, map_size)
 	fallback.generation_attempts = limit
 	fallback.routing_attempts = routing_attempts
-	finish_spawns(fallback, map_size, skeletons)
+	finish_spawns(fallback, map_size, skeletons,distinct_rooms)
 	last_statistics = {"layouts": limit, "routes": routing_attempts, "fallback": true, "size": map_size}
 	last_quality_report = evaluate_quality(fallback, config)
 	if not last_quality_report.is_empty(): last_quality_report["outcome"] = "fallback"
@@ -217,7 +218,7 @@ static func validate_floor(dungeon: DungeonData) -> bool:
 	return not staircase_candidates(dungeon, reachable).is_empty()
 
 
-static func finish_spawns(dungeon: DungeonData, size: Vector2i, skeleton_limit: int = 3) -> void:
+static func finish_spawns(dungeon: DungeonData, size: Vector2i, skeleton_limit: int = 3, distinct_room_limit: int = 4) -> void:
 	grid = create_2D_array(size.y, size.x, TileType.VOID)
 	room_id_grid = create_2D_array(size.y, size.x, -2)
 	discovered = create_2D_array(size.y, size.x, false)
@@ -229,7 +230,7 @@ static func finish_spawns(dungeon: DungeonData, size: Vector2i, skeleton_limit: 
 		for y in range(room.position.y, room.end.y):
 			for x in range(room.position.x, room.end.x):
 				room_id_grid[y][x] = id
-	place_spawns(dungeon, reachable_tiles(dungeon), skeleton_limit)
+	place_spawns(dungeon, reachable_tiles(dungeon), skeleton_limit,distinct_room_limit)
 	grid[dungeon.stairs_position.y][dungeon.stairs_position.x] = TileType.STAIRS
 
 
@@ -268,7 +269,7 @@ static func reachable_tiles(dungeon: DungeonData) -> Dictionary:
 	return visited
 
 
-static func place_spawns(dungeon: DungeonData, reachable: Dictionary, skeleton_limit: int = 3) -> void:
+static func place_spawns(dungeon: DungeonData, reachable: Dictionary, skeleton_limit: int = 3, distinct_room_limit: int = 4) -> void:
 	# Any reachable room tile is eligible, including the starting room.
 	# Keep the standardized ramp and its buffers intact.
 	var stair_candidates := staircase_candidates(dungeon, reachable)
@@ -281,7 +282,7 @@ static func place_spawns(dungeon: DungeonData, reachable: Dictionary, skeleton_l
 			candidates.append(position)
 	if skeleton_limit > candidates.size():
 		push_warning("Requested %d skeletons; only %d unique room spawn tiles are available." % [skeleton_limit, candidates.size()])
-	# Spread the first four enemies across distinct rooms, then allow random
+	# Spread the requested leading enemies across distinct rooms, then allow random
 	# room tiles for the remainder. Small/fallback layouts use all eligible rooms.
 	var room_candidates: Dictionary = {}
 	for position in candidates:
@@ -289,7 +290,7 @@ static func place_spawns(dungeon: DungeonData, reachable: Dictionary, skeleton_l
 		if not room_candidates.has(room_id): room_candidates[room_id] = []
 		room_candidates[room_id].append(position)
 	var available_rooms := room_candidates.keys()
-	var distinct_count := mini(mini(4, skeleton_limit), available_rooms.size())
+	var distinct_count := mini(mini(distinct_room_limit, skeleton_limit), available_rooms.size())
 	for i in range(distinct_count):
 		var room_choice := rng.randi_range(0, available_rooms.size() - 1)
 		var tiles: Array = room_candidates[available_rooms[room_choice]]

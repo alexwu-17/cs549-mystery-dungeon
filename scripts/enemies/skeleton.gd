@@ -17,8 +17,10 @@ var active_projectile_plan: Dictionary = {}
 @export var attack_policy: EnemyAttackPolicy
 var attack_rng := RandomNumberGenerator.new()
 var movement_rng := RandomNumberGenerator.new()
-const DISTANT_STEP_THRESHOLD := 15
+const DISTANT_STEP_THRESHOLD := 40
+const CLOSE_STEP_THRESHOLD := 25
 const DISTANT_PREFERRED_CHANCE := 0.2
+const MIDRANGE_PREFERRED_CHANCE := 0.6
 var active_attack_move: PokemonMoveData
 var battle_state: PokemonBattleState = PokemonBattleState.new()
 var health: EntityHealth:
@@ -64,7 +66,7 @@ func setup(start: Vector2i, data: DungeonData, renderer: DungeonRenderer) -> voi
 	position = dungeon_renderer.get_entity_world_position(grid_position)
 
 
-func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occupied: Callable = Callable(), flow_distances: Dictionary = {}, local_flow: bool = false) -> void:
+func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occupied: Callable = Callable(), flow_distances: Dictionary = {}, local_flow: bool = false, living_enemy_count: int = -1) -> void:
 	if health.current == 0:
 		return
 	var difference := player_position - grid_position
@@ -100,8 +102,18 @@ func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occup
 		attack_leap.play(facing)
 		attack_requested.emit(attack_damage)
 		return
-	var next := local_flow_step(player_position, occupied, flow_distances) if local_flow else (flow_step_toward(player_position, occupied, flow_distances) if not flow_distances.is_empty() else next_step_toward(player_position, occupied))
-	next = distant_step(next, player_position, occupied, flow_distances)
+	# The last enemy follows an exact occupancy-aware path, even if the optional
+	# local flow field still contains distances from an earlier player position.
+	var next: Vector2i
+	if living_enemy_count == 1:
+		next = next_step_toward(player_position,occupied)
+	elif local_flow:
+		next = local_flow_step(player_position,occupied,flow_distances)
+	elif not flow_distances.is_empty():
+		next = flow_step_toward(player_position,occupied,flow_distances)
+	else:
+		next = next_step_toward(player_position,occupied)
+	next = distant_step(next, player_position, occupied, flow_distances,living_enemy_count)
 	if next == grid_position or next == player_position or occupied.has(next) or (movement_bounds.has_area() and not movement_bounds.has_point(next)):
 		return
 	print("SKELETON MOVE: ", grid_position, " -> ", next)
@@ -169,11 +181,14 @@ func receive_damage(amount: int) -> void:
 		damage_tween.tween_property($EnemyMesh, "modulate", Color.WHITE, 0.15)
 
 
-func distant_step(preferred: Vector2i, goal: Vector2i, occupied: Dictionary, distances: Dictionary) -> Vector2i:
-	# Threshold uses the chosen tile's terrain path distance, not straight-line range.
-	if preferred == grid_position or not distances.has(preferred) or int(distances[preferred]) < DISTANT_STEP_THRESHOLD:
+func distant_step(preferred: Vector2i, goal: Vector2i, occupied: Dictionary, distances: Dictionary, living_enemy_count: int = -1) -> Vector2i:
+	# Distance is measured from the enemy's current tile along terrain paths.
+	if living_enemy_count == 1 or preferred == grid_position:
 		return preferred
-	if movement_rng.randf() < DISTANT_PREFERRED_CHANCE:
+	var distance := int(distances.get(grid_position,int(distances[preferred])+1 if distances.has(preferred) else -1))
+	if distance <= CLOSE_STEP_THRESHOLD: return preferred
+	var preferred_chance := DISTANT_PREFERRED_CHANCE if distance >= DISTANT_STEP_THRESHOLD else MIDRANGE_PREFERRED_CHANCE
+	if movement_rng.randf() < preferred_chance:
 		return preferred
 	var alternatives: Array[Vector2i] = []
 	var current_distance := int(distances.get(grid_position, -1))

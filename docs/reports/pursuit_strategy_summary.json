@@ -1,0 +1,34 @@
+{
+  "progressive": {
+    "runs": 25,
+    "mean_fought": 3,
+    "mean_seen": 3.2,
+    "combat_gap": 7.763636363636364,
+    "combat_gap_count": 55,
+    "sight_gap": 8.309090909090909,
+    "same_room_runs": 10,
+    "simultaneous_room_runs": 10,
+    "mean_turns": 41.48,
+    "stairs_reached": 25,
+    "deaths": 0,
+    "mean_hp": 78.48,
+    "respawns": 0,
+    "mean_final_gap": 17.95
+  },
+  "finder_friendly": {
+    "runs": 25,
+    "mean_fought": 3.08,
+    "mean_seen": 3.36,
+    "combat_gap": 8.017543859649123,
+    "combat_gap_count": 57,
+    "sight_gap": 8.59322033898305,
+    "same_room_runs": 11,
+    "simultaneous_room_runs": 10,
+    "mean_turns": 41.6,
+    "stairs_reached": 25,
+    "deaths": 0,
+    "mean_hp": 78.32,
+    "respawns": 0,
+    "mean_final_gap": 16.6
+  }
+}

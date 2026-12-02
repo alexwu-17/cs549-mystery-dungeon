@@ -323,12 +323,12 @@ func load_test_floor() -> void:
 	else:
 		# Null uses the shared standard Resource; Inspector overrides also work in
 		# Infinite/Demo, e.g. the optional legacy three-elevation configuration.
-		dungeon = TestDungeonFactory.create_test_dungeon() if generation_config == null else TestDungeonFactory.create_configured_dungeon(generation_config)
+		dungeon = TestDungeonFactory.create_test_dungeon(-1,Vector2i.ZERO,generation_config,floor_number)
 		if dungeon == null: return
 		if test_start_on_bridge_junction:
 			for attempt in range(60):
 				if _bridge_junction(dungeon) != Vector2i(-1, -1): break
-				var retry := TestDungeonFactory.create_test_dungeon() if generation_config == null else TestDungeonFactory.create_configured_dungeon(generation_config)
+				var retry := TestDungeonFactory.create_test_dungeon(-1,Vector2i.ZERO,generation_config,floor_number)
 				if retry != null: dungeon = retry
 			var junction := _bridge_junction(dungeon)
 			if junction != Vector2i(-1, -1): dungeon.player_spawn = junction
@@ -959,7 +959,7 @@ func run_enemy_turn(peaceful: bool = false) -> void:
 		if actor is Skeleton:
 			var previous: Vector2i = actor.grid_position
 			if not is_instance_valid(tutorial_controller) or tutorial_controller.enemy_can_act():
-				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances, enemy_local_flow_enabled)
+				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances, enemy_local_flow_enabled,enemy_occupancy.size())
 			if token != round_generation:
 				return
 			enemy_occupancy.erase(previous)
