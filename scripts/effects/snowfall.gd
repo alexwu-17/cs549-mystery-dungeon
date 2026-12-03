@@ -49,6 +49,14 @@ func _process(_delta: float) -> void:
 	_anchor = camera.project_ray_origin(centre) + camera.project_ray_normal(centre) * distance
 
 
+## Reuses this world-anchored screen overlay for another effect (summer pollen
+## and fireflies): its shader takes the same `scroll` uniform.
+func set_overlay_shader(shader: Shader, node_name: String) -> void:
+	name = node_name
+	_rect.name = node_name + "Layer"
+	_material.shader = shader
+
+
 func apply(settings: Dictionary) -> void:
 	for parameter: String in settings:
 		_material.set_shader_parameter(parameter, settings[parameter])
