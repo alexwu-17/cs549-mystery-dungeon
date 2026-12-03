@@ -10,10 +10,7 @@ var _visibility_materials := TerrainVisibilityMaterial.new()
 var _visibility_center := Vector3.ZERO
 var _terrain_occlusion := TerrainOcclusion.new()
 var _using_player_occlusion := false
-const STAIRS_VISUAL: PackedScene = preload("res://scenes/environment/stairs_placeholder.tscn")
 const EXIT_STAIRS = preload("res://scripts/dungeon/exit_stairs_visual.gd")
-## Disable and reload the floor to restore the original tilted illustration.
-@export var solid_exit_stairs_enabled: bool = true
 const RAMP_VISUAL: PackedScene = preload("res://scenes/environment/up_stairs.tscn")
 
 var dungeon_data: DungeonData
@@ -1120,38 +1117,22 @@ func get_ramp_visual_offset(tile: Vector2i) -> Vector3:
 
 
 func create_stairs_tile(grid_position: Vector2i) -> void:
-	if solid_exit_stairs_enabled:
-		# A real opening in this tile's presentation lets the treads extend
-		# below the floor. Logical walkability/elevation remain unchanged.
-		_create_exit_stairs_surround(grid_position)
-		# Keep a complete ordinary floor while this room is concealed. Swap
-		# it with the cut surround; never expose the hole through fog of war.
-		for index in range(ModularDungeonVisuals.FLOOR.get_surface_count()):
-			create_asset_surface(grid_position, ModularDungeonVisuals.surface_mesh(ModularDungeonVisuals.FLOOR, index), 0.0, false)
-			fog_visuals.back()["exit_stairs_cover"] = true
-		var solid := MeshInstance3D.new()
-		solid.name = "SolidExitStairs"
-		solid.mesh = EXIT_STAIRS.mesh()
-		solid.position = grid_to_world(grid_position, dungeon_data.get_elevation(grid_position)) + Vector3.UP * (FLOOR_THICKNESS / 2.0 + 0.003)
-		solid.set_meta("geometry_purpose", "stairs_art")
-		solid.set_meta("geometry_owner", grid_position)
-		add_child(solid)
-		register_fog_visual(solid, [grid_position], true, true)
-		return
-	create_floor_tile(grid_position)
-	var marker := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(TILE_SIZE * 0.6, 0.025, TILE_SIZE * 0.6)
-	marker.mesh = box
-	marker.position = grid_to_world(grid_position, dungeon_data.get_elevation(grid_position)) + Vector3(0, 0.025, 0)
-	add_child(marker)
-	register_fog_visual(marker, [grid_position], true)
-	var illustration: Node3D = STAIRS_VISUAL.instantiate()
-	illustration.set_meta("geometry_purpose", "stairs_art")
-	illustration.set_meta("geometry_owner", grid_position)
-	illustration.position = Vector3(0, box.size.y / 2.0 + 0.005, box.size.z / 2.0)
-	illustration.scale = Vector3.ONE * TILE_SIZE
-	marker.add_child(illustration)
+	# A real opening in this tile's presentation lets the treads extend
+	# below the floor. Logical walkability/elevation remain unchanged.
+	_create_exit_stairs_surround(grid_position)
+	# Keep a complete ordinary floor while this room is concealed. Swap
+	# it with the cut surround; never expose the hole through fog of war.
+	for index in range(ModularDungeonVisuals.FLOOR.get_surface_count()):
+		create_asset_surface(grid_position, ModularDungeonVisuals.surface_mesh(ModularDungeonVisuals.FLOOR, index), 0.0, false)
+		fog_visuals.back()["exit_stairs_cover"] = true
+	var solid := MeshInstance3D.new()
+	solid.name = "SolidExitStairs"
+	solid.mesh = EXIT_STAIRS.mesh()
+	solid.position = grid_to_world(grid_position, dungeon_data.get_elevation(grid_position)) + Vector3.UP * (FLOOR_THICKNESS / 2.0 + 0.003)
+	solid.set_meta("geometry_purpose", "stairs_art")
+	solid.set_meta("geometry_owner", grid_position)
+	add_child(solid)
+	register_fog_visual(solid, [grid_position], true, true)
 
 
 func _create_exit_stairs_surround(tile: Vector2i) -> void:
