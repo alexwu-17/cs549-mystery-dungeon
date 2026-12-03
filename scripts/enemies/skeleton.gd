@@ -66,7 +66,7 @@ func setup(start: Vector2i, data: DungeonData, renderer: DungeonRenderer) -> voi
 	position = dungeon_renderer.get_entity_world_position(grid_position)
 
 
-func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occupied: Callable = Callable(), flow_distances: Dictionary = {}, local_flow: bool = false, living_enemy_count: int = -1) -> void:
+func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occupied: Callable = Callable(), flow_distances: Dictionary = {}, living_enemy_count: int = -1) -> void:
 	if health.current == 0:
 		return
 	var difference := player_position - grid_position
@@ -102,15 +102,13 @@ func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occup
 		attack_leap.play(facing)
 		attack_requested.emit(attack_damage)
 		return
-	# The last two enemies follow exact occupancy-aware paths, even if the optional
+	# The last two enemies follow exact occupancy-aware paths, even if the
 	# local flow field still contains distances from an earlier player position.
 	var next: Vector2i
 	if living_enemy_count >= 0 and living_enemy_count <= 2:
 		next = next_step_toward(player_position,occupied)
-	elif local_flow:
-		next = local_flow_step(player_position,occupied,flow_distances)
 	elif not flow_distances.is_empty():
-		next = flow_step_toward(player_position,occupied,flow_distances)
+		next = local_flow_step(player_position,occupied,flow_distances)
 	else:
 		next = next_step_toward(player_position,occupied)
 	next = distant_step(next, player_position, occupied, flow_distances,living_enemy_count)
@@ -226,32 +224,6 @@ func next_step_toward(goal: Vector2i, occupied: Dictionary) -> Vector2i:
 	while step != grid_position and previous[step] != grid_position:
 		step = previous[step]
 	return step
-
-
-func flow_step_toward(goal: Vector2i, occupied: Dictionary, distances: Dictionary) -> Vector2i:
-	if not distances.has(grid_position):
-		return grid_position
-	var current := grid_position
-	var first_step := grid_position
-	# Verify the whole preferred shortest route, not just its first tile. A
-	# blocker farther ahead can otherwise pull an enemy out of its BFS detour.
-	while current != goal:
-		var next := current
-		for direction: Vector2i in DIRECTIONS:
-			var candidate := current + direction
-			if distances.has(candidate) and int(distances[candidate]) == int(distances[current]) - 1 and dungeon_data.can_traverse(current, candidate):
-				next = candidate
-				break
-		if next == current:
-			return next_step_toward(goal, occupied)
-		if occupied.has(next):
-			return next_step_toward(goal, occupied)
-		if first_step == grid_position:
-			first_step = next
-			if movement_bounds.has_area() and not movement_bounds.has_point(first_step):
-				return next_step_toward(goal, occupied)
-		current = next
-	return first_step
 
 
 func local_flow_step(goal: Vector2i, occupied: Dictionary, distances: Dictionary) -> Vector2i:

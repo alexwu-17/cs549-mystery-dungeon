@@ -1,4 +1,5 @@
 extends SceneTree
+const HistoricalEnemy = preload("res://tests/fixtures/pathfinding/exact_flow_enemy.gd")
 
 const Flow = preload("res://scripts/enemies/enemy_flow_map.gd")
 const GOAL := Vector2i(22, 8)
@@ -28,7 +29,7 @@ func snapshots(data: DungeonData, count: int) -> Array:
 		var tile := Vector2i(1 + i % 3, 4 + i / 3)
 		positions.append(tile)
 		occupied[tile] = i
-	var actor := Skeleton.new()
+	var actor := HistoricalEnemy.new()
 	actor.dungeon_data = data
 	var frames := []
 	for round_index in range(ROUNDS):
@@ -49,7 +50,7 @@ func snapshots(data: DungeonData, count: int) -> Array:
 	return frames
 
 func measure(data: DungeonData, frames: Array, use_flow: bool) -> Array[float]:
-	var actor := Skeleton.new()
+	var actor := HistoricalEnemy.new()
 	actor.dungeon_data = data
 	var samples: Array[float] = []
 	for actions in frames:

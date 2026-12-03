@@ -1,5 +1,5 @@
 extends SceneTree
-const LocalFlow = preload("res://scripts/enemies/enemy_local_flow.gd")
+const LocalFlow = preload("res://tests/fixtures/pathfinding/original_local_flow.gd")
 const ExactFlow = preload("res://scripts/enemies/enemy_flow_map.gd")
 const LIMIT := 100
 

@@ -1,7 +1,8 @@
 extends SceneTree
+const HistoricalEnemy = preload("res://tests/fixtures/pathfinding/exact_flow_enemy.gd")
 
 const Flow = preload("res://scripts/enemies/enemy_flow_map.gd")
-const Cache = preload("res://scripts/enemies/enemy_flow_cache.gd")
+const Cache = preload("res://tests/fixtures/pathfinding/exact_flow_cache.gd")
 
 func _initialize() -> void:
 	call_deferred("validate")
@@ -14,7 +15,7 @@ func validate() -> void:
 	var goal := Vector2i(4, 1)
 	var distances: Dictionary = Flow.build(data, goal)
 	assert(distances[goal] == 0 and distances[Vector2i(0, 1)] == 4)
-	var enemy := Skeleton.new()
+	var enemy := HistoricalEnemy.new()
 	enemy.dungeon_data = data
 	enemy.grid_position = Vector2i(0, 1)
 	assert(enemy.flow_step_toward(goal, {}, distances) == Vector2i(1, 1))

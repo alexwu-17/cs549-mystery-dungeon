@@ -44,6 +44,8 @@ Read [AGENTS.md](AGENTS.md) and [current project state](docs/CURRENT_STATE.md) b
 
 `DungeonData` owns the grid/elevations/traversal and discovery. `Main` owns round/floor lifecycle and occupancy. `DungeonRenderer` and presentation helpers draw that state without changing gameplay or generation RNG. Legacy class names `Skeleton` and `Minotaur` are still active regular-enemy/Drapion code.
 
+Enemy pursuit shares a cached distance field with targeted nearby/departing-tile refresh. See [pathfinding](docs/pathfinding.md) for the accepted implementation and final 30-map edge-case comparison. Gameplay has no pathfinding strategy toggles.
+
 Run only focused checks relevant to a change; see [tests/README.md](tests/README.md). Do not automatically run the full suite. Historical checkpoint reports and test totals are not current guarantees. The target is 60 FPS at 1920x1080; sustained performance and exports need their own measurements.
 
 Asset provenance and prior cleanup records are preserved under `third_party/`, relevant asset directories and `docs/`. Original supplied art, licenses, historical reports and benchmark fixtures are retained.

@@ -1,5 +1,7 @@
 # Local-flow normal-render playtest
 
+For the current accepted implementation, see [pathfinding](pathfinding.md). This historical comparison uses retired algorithms preserved only in offline test fixtures; it is not the current gameplay strategy.
+
 Historical experiment/report. Current production pursuit odds and initial spawn counts are in [CURRENT_STATE](CURRENT_STATE.md); these recorded policies/results were not re-simulated for the accepted-state cleanup.
 
 On 2026-11-24, `tests/profile_local_flow_playtest.gd` ran ten generated Demo floors with seeds 5492026–5492035. It used Godot 4.7.2 Forward+ via Metal on an Apple M1 Pro, with a 1920×1080 root viewport. Godot 4.4.1 was not available. This is an automated normal-render exercise, not a human playthrough or a baseline comparison against BFS.

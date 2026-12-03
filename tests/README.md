@@ -60,6 +60,8 @@ appearance, shadows, transparency, GPU readback or frame rates.
 | Ten seeded generated floors, stationary and moving workloads | `benchmark_generated_pathfinding.gd -- --multi`; [report](../docs/pathfinding_ten_seed_report.md) |
 | Higher-enemy crossover comparison | `benchmark_pathfinding_crossover.gd`; [report](../docs/pathfinding_ten_seed_report.md) |
 | Experimental local flow refresh and five-enemy pursuit | `validate_local_enemy_flow`, `compare_local_pursuit.gd`; [trial report](../docs/local_flow_trial.md) |
+| Current targeted local pursuit refresh | `validate_pursuit_refresh.gd`, `validate_local_enemy_flow.gd`; [current algorithm](../docs/pathfinding.md) |
+| Final 30-map aggregate and identical-route first contact | Additional seeds 5492036-5492055 via `compare_exact_local_pursuit.gd -- --targeted --seed-start=5492036 --maps=20`; `compare_fixed_target_pursuit.gd`; `tools/build_final_pursuit_report.py`; [final report](../docs/targeted_final_30_comparison.md) |
 | Moving-player combat pursuit comparison | `compare_moving_combat_pursuit.gd`; [report](../docs/moving_combat_pursuit.md) |
 | Normal-render local-flow ten-floor exercise | `profile_local_flow_playtest.gd`; [report](../docs/local_flow_render_playtest.md) |
 | Held movement | `validate_held_movement` |

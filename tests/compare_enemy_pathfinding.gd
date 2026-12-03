@@ -1,4 +1,5 @@
 extends SceneTree
+const HistoricalEnemy = preload("res://tests/fixtures/pathfinding/exact_flow_enemy.gd")
 
 const Flow = preload("res://scripts/enemies/enemy_flow_map.gd")
 const MAX_ROUNDS := 30
@@ -28,7 +29,7 @@ func simulate(data: DungeonData, count: int, use_flow: bool) -> Dictionary:
 	var paths: Array = []
 	var moves: Array[int] = []
 	var arrival: Array[int] = []
-	var actors: Array[Skeleton] = []
+	var actors: Array[HistoricalEnemy] = []
 	var occupied := {}
 	for i in range(count):
 		positions.append(STARTS[i])
@@ -36,7 +37,7 @@ func simulate(data: DungeonData, count: int, use_flow: bool) -> Dictionary:
 		moves.append(0)
 		arrival.append(-1)
 		occupied[STARTS[i]] = i
-		var actor := Skeleton.new()
+		var actor := HistoricalEnemy.new()
 		actor.dungeon_data = data
 		actors.append(actor)
 	var elapsed_usec := 0

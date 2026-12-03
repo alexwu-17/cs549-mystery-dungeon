@@ -1,7 +1,8 @@
 extends SceneTree
+const HistoricalEnemy = preload("res://tests/fixtures/pathfinding/exact_flow_enemy.gd")
 
 const Flow = preload("res://scripts/enemies/enemy_flow_map.gd")
-const Cache = preload("res://scripts/enemies/enemy_flow_cache.gd")
+const Cache = preload("res://tests/fixtures/pathfinding/exact_flow_cache.gd")
 const SEED := 5492026
 const ORDER_SEED := 82731
 const ROUNDS := 16
@@ -18,7 +19,7 @@ func capture_states(data: DungeonData, count: int, move_interval: int = 4) -> Ar
 	var player := data.player_spawn
 	var rng := RandomNumberGenerator.new()
 	rng.seed = ORDER_SEED
-	var actor := Skeleton.new()
+	var actor := HistoricalEnemy.new()
 	actor.dungeon_data = data
 	var frames := []
 	for round_index in range(ROUNDS):
@@ -53,7 +54,7 @@ func capture_states(data: DungeonData, count: int, move_interval: int = 4) -> Ar
 	return frames
 
 func measure(data: DungeonData, frames: Array, strategy: int) -> Array[float]:
-	var actor := Skeleton.new()
+	var actor := HistoricalEnemy.new()
 	actor.dungeon_data = data
 	var cache = Cache.new()
 	var samples: Array[float] = []

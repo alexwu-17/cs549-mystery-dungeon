@@ -57,12 +57,12 @@ func validate() -> void:
 	enemy.reset_battle_state()
 	enemy.attack_policy = null
 	enemy.movement_rng.seed = seed
-	enemy.take_turn(goal,{Vector2i(41,1):true,Vector2i(40,0):true},Callable(),distances,true,3)
+	enemy.take_turn(goal,{Vector2i(41,1):true,Vector2i(40,0):true},Callable(),distances,3)
 	assert(enemy.grid_position == Vector2i(40,2))
 	# Two remaining actors still use the exact route with absent/stale flow data.
 	enemy.grid_position = Vector2i(40,1)
 	before = enemy.movement_rng.state
-	enemy.take_turn(goal,{Vector2i(40,1):enemy},Callable(),{},true,2)
+	enemy.take_turn(goal,{Vector2i(40,1):enemy},Callable(),{},2)
 	assert(enemy.grid_position == preferred and enemy.movement_rng.state == before)
 	enemy.free()
 	renderer.free()

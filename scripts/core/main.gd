@@ -82,11 +82,7 @@ const DEMO_GAMEPLAY_META := &"demo_gameplay_scene"
 ## are still generated, so layouts and generation RNG stay identical.
 @export var regular_enemies_enabled: bool = true
 @export var enemy_respawn_enabled: bool = true
-## Disable to restore the previous per-phase flow-map rebuild behavior.
-@export var enemy_flow_cache_enabled: bool = true
-var enemy_flow_cache = preload("res://scripts/enemies/enemy_flow_cache.gd").new()
-## Experimental local-update flow; disable to restore the previous exact strategy.
-@export var enemy_local_flow_enabled: bool = true
+## Targeted local refresh with cached distant values and bounded enemy searches.
 var enemy_local_flow = preload("res://scripts/enemies/enemy_local_flow.gd").new()
 ## Testing switch (T-junction.tscn): regenerate exploration floors until one has a
 ## bridge T-junction, then start the player on it. Uses the generator's own RNG.
@@ -932,10 +928,7 @@ func run_enemy_turn(peaceful: bool = false) -> void:
 	# Terrain distances can be reused; actor occupancy is always checked live.
 	var flow_distances: Dictionary = {}
 	if not enemies.is_empty():
-		if enemy_local_flow_enabled:
-			flow_distances = enemy_local_flow.get_distances(dungeon, player.grid_position)
-		else:
-			flow_distances = enemy_flow_cache.get_distances(dungeon, player.grid_position) if enemy_flow_cache_enabled else preload("res://scripts/enemies/enemy_flow_map.gd").build(dungeon, player.grid_position)
+		flow_distances = _get_enemy_flow_distances()
 	# Fisher-Yates uses independent randomness, not the generator's global RNG.
 	for index in range(order.size() - 1, 0, -1):
 		var other := turn_rng.randi_range(0, index)
@@ -959,7 +952,7 @@ func run_enemy_turn(peaceful: bool = false) -> void:
 		if actor is Skeleton:
 			var previous: Vector2i = actor.grid_position
 			if not is_instance_valid(tutorial_controller) or tutorial_controller.enemy_can_act():
-				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances, enemy_local_flow_enabled,enemy_occupancy.size())
+				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances, enemy_occupancy.size())
 			if token != round_generation:
 				return
 			enemy_occupancy.erase(previous)
@@ -1012,6 +1005,10 @@ func refresh_fog() -> void:
 	_fog_context = [dungeon.get_instance_id(), player.grid_position, player.fog_elevation]
 	refresh_entity_visibility()
 	update_presentation()
+
+
+func _get_enemy_flow_distances() -> Dictionary:
+	return enemy_local_flow.get_distances(dungeon, player.grid_position)
 
 
 func refresh_turn_visibility() -> void:

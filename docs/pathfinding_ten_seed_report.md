@@ -1,5 +1,7 @@
 # Pathfinding comparison on ten generated floors
 
+For the current accepted implementation, see [pathfinding](pathfinding.md). This historical comparison uses retired algorithms preserved only in offline test fixtures; it is not the current gameplay strategy.
+
 Historical experiment/report. Current production pursuit odds and initial spawn counts are in [CURRENT_STATE](CURRENT_STATE.md); these recorded policies/results were not re-simulated for the accepted-state cleanup.
 
 ## Result

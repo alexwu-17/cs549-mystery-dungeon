@@ -10,7 +10,6 @@ func validate() -> void:
 	var main = load("res://scenes/main/main.tscn").instantiate()
 	load("res://tests/round_test_helper.gd").use_legacy_battle_stats(main)
 	main.use_elevation_test = true
-	main.enemy_local_flow_enabled = false # This fixture also checks the exact-cache baseline.
 	root.add_child(main)
 	load("res://tests/round_test_helper.gd").complete_introduction(main)
 	var data := DungeonData.new()
@@ -63,7 +62,7 @@ func validate() -> void:
 		assert(not main.resolving_turn and not main.player.round_locked)
 		orders[str(acted.map(func(actor): return actor.grid_position))] = true
 	assert(orders.size() > 1)
-	assert(main.enemy_flow_cache.build_count == 1) # Same floor and player tile across six rounds.
+	assert(main.enemy_local_flow.full_builds == 1) # Same floor and player tile across six rounds.
 	# A scheduled enemy killed while the first animation plays must be skipped.
 	acted.clear()
 	main.player.basic_attack()

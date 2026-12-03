@@ -1,6 +1,6 @@
 extends SceneTree
 ## Deterministic grid-level experiment; see docs/moving_combat_pursuit.md.
-const LocalFlow = preload("res://scripts/enemies/enemy_local_flow.gd")
+const LocalFlow = preload("res://tests/fixtures/pathfinding/original_local_flow.gd")
 const Species = preload("res://config/species/chimchar.tres")
 const EnemySpecies = preload("res://config/species/stunky.tres")
 const Ember = preload("res://config/moves/ember.tres")

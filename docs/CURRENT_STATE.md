@@ -23,7 +23,7 @@ Infinite and Limit Testing remain supported through their inherited entry scenes
 
 `DungeonData` owns the 2D grid, elevations and traversal. `Main` coordinates rounds, occupancy and lifecycle. Rendering has no gameplay collision/navigation authority. `config/standard_generation.tres` specifies 42x32, 6-9 rooms, two elevations (0/1) and 5 base enemy spawns. Floor-specific selection raises the initial count to 7 on winter floors 3-4. Spread placement favors up to four separated rooms with five enemies and five with seven; remaining enemies are random. Preserve generator, movement, combat and species RNG ownership.
 
-Preferred pursuit move odds with more than two enemies are 100% through path distance 25, 60% at 26-39 and 20% at 40+. With two or fewer known living enemies, movement uses the exact occupancy-aware path without randomized penalties. Local flow, full-flow caching and BFS fallbacks are live implementations. Unknown count (-1) does not trigger the two-enemy override. Historical progressive/finder-friendly simulations were not adopted as production rules.
+Preferred pursuit move odds with more than two enemies are 100% through path distance 25, 60% at 26-39 and 20% at 40+. With two or fewer known living enemies, movement uses the exact occupancy-aware path without randomized penalties. The finalized 2026-12-03 implementation uses targeted local refresh as the sole standard pursuit path. Moving the player refreshes the old/new 5x5 union (30 positions cardinally, 34 diagonally); BFS may explore beyond it to obtain real distances, but only local values are replaced. Farther values stay cached until the periodic ten-phase or floor/topology rebuild. Strategy/rollback toggles are removed; historical baselines are test-only fixtures. Unknown count (-1) does not trigger the two-enemy override. Historical progressive/finder-friendly policies were not adopted. See [pathfinding](pathfinding.md) for the current algorithm and [the final 30-map comparison](targeted_final_30_comparison.md) for evidence: 89 of 90 controlled map/workload cases tied, one improved and none arrived later. This is an edge-case guidance fix, not a general speedup claim.
 
 Combat uses native species/move resources, PP, timed stat stages and existing sequential turn rules. Starter elemental moves unlock on floor 3. Peaceful recovery, delayed repopulation, wait acceleration, input acknowledgment and floor transitions retain current source values. See the actual resources/scripts for balancing; this page does not prescribe retuning.
 
@@ -52,6 +52,7 @@ Floors 1-4 use `Craggy_Coast_orchestral.ogg`, looping from 92.167 seconds. Curre
 
 ## Documentation map
 
+- [Pathfinding](pathfinding.md): accepted targeted local refresh, cached distant values, bounded pursuit and final edge-case evidence.
 - [README](../README.md): player-facing startup, controls and overview.
 - [AGENTS](../AGENTS.md): current agent constraints, source ownership and validation policy.
 - [Game modes and exports](game_modes_and_exports.md): entry scenes and export settings.

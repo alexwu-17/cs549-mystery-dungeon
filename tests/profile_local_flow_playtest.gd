@@ -20,13 +20,16 @@ func run() -> void:
 	for seed_value in range(5492026, 5492036):
 		TestDungeonFactory.rng.seed = seed_value
 		var main = load("res://scenes/main/demo_main.tscn").instantiate()
+		# Frozen benchmark baseline is injected only by this offline fixture.
+		main.enemy_local_flow = preload("res://tests/fixtures/pathfinding/original_local_flow.gd").new()
+		main.animated_loading = false
 		main.get_node("Player").species_data = Species
 		main.get_node("Player/VisualController").profile = Profile
 		main.enemy_spawn_table = null
 		main.enemy_respawn_enabled = false
 		root.add_child(main)
 		Helper.complete_introduction(main)
-		assert(main.enemies.size() == 5 and main.enemy_local_flow_enabled)
+		assert(main.enemies.size() == 5)
 		main.turn_rng.seed = 82731
 		main.player.invincible = true
 		main.player.battle_state.moves.append(Ember)

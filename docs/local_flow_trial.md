@@ -2,7 +2,7 @@
 
 Historical experiment/report. Current production pursuit odds and initial spawn counts are in [CURRENT_STATE](CURRENT_STATE.md); these recorded policies/results were not re-simulated for the accepted-state cleanup.
 
-The experimental `enemy_local_flow_enabled` Main setting defaults to true. Set it to false to restore the preceding exact flow-map/BFS fallback (`enemy_flow_cache_enabled` then selects cached versus per-phase rebuilding). This is a trial, not a demonstrated replacement for exact shortest paths.
+Historical original-local trial. The original implementation is frozen in `tests/fixtures/pathfinding/original_local_flow.gd` for these offline experiments. Current gameplay uses targeted nearby/departing-tile refresh, with no strategy toggles. See [current pathfinding](pathfinding.md) and [the final comparison](targeted_final_30_comparison.md).
 
 The field is built from the player's tile, refreshed within the 5×5 square around the player when they move, and rebuilt after ten enemy phases or immediately on dungeon/topology change. Tiles outside the local square can retain old distances until the full rebuild. Each enemy searches at most 64 nearby tiles for a reachable, unoccupied tile with a lower recorded flow distance, takes the first step, and avoids an immediate reversal. If no improving tile is found it waits, even when other legal moves exist. The search respects authoritative traversal and tutorial room bounds. No full-floor BFS fallback is used in this mode.
 
