@@ -123,7 +123,7 @@ func lighting_run() -> bool:
 	print("PASS: fixed-seed A/B/C lighting, shadow differential, unchanged gameplay/RNG, 1080p")
 	return true
 
-## Standalone Forward+ idle + real movement comparison. Never edits the project.
+## Standalone Forward+ beam off/on idle + real movement comparison. Never edits the project.
 var sunlight_results: Array = []
 var sunlight_traces: Dictionary = {}
 
@@ -133,9 +133,10 @@ func sunlight_run() -> bool:
 	root.size = Vector2i(1920,1080)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
 	for seed_value in [4,17]:
-		for mode in [0,1,2]:
+		for mode in [0,1]:
 			TestDungeonFactory.rng.seed = seed_value
 			var main = load("res://scenes/demos/sunlight_demo.tscn").instantiate()
+			main.animated_loading = false
 			root.add_child(main)
 			Helper.complete_introduction(main)
 			main.turn_rng.seed = 54903
@@ -156,7 +157,6 @@ func sunlight_run() -> bool:
 			var gpu: Array = []
 			var cpu: Array = []
 			var draws: Array = []
-			var updates := effect.mask_updates
 			var previous := Time.get_ticks_usec()
 			for i in range(180):
 				await process_frame
@@ -166,7 +166,6 @@ func sunlight_run() -> bool:
 				gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
 				cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()))
 				draws.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
-			assert(effect.mask_updates == updates)
 			Support.save(self, "res://.godot/sunlight_prototypes/%d_%d.png"%[seed_value,mode])
 			var anchor := effect.receiver
 			var moving: Array = []
@@ -203,9 +202,9 @@ func sunlight_run() -> bool:
 			print("SUNLIGHT ",seed_value," mode=",mode," idle=",result.idle_ms," GPU=",result.gpu_ms.mean," moving=",result.movement_ms)
 			main.free()
 	var file := FileAccess.open("res://.godot/sunlight_prototypes/benchmark.json",FileAccess.WRITE)
-	file.store_string(JSON.stringify({"results":sunlight_results,"engine":Engine.get_version_info(),"gpu":RenderingServer.get_video_adapter_name(),"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps,"volume_size":ProjectSettings.get_setting("rendering/environment/volumetric_fog/volume_size"),"volume_depth":ProjectSettings.get_setting("rendering/environment/volumetric_fog/volume_depth")},"\t"))
+	file.store_string(JSON.stringify({"results":sunlight_results,"engine":Engine.get_version_info(),"gpu":RenderingServer.get_video_adapter_name(),"vsync":DisplayServer.window_get_vsync_mode(),"max_fps":Engine.max_fps},"\t"))
 	file.close()
-	print("PASS: 1080p fixed-seed atmosphere comparison, idle and four native movement turns, identical gameplay/fog traces, static anchors and zero idle mask uploads")
+	print("PASS: 1080p fixed-seed atmosphere comparison, idle and four native movement turns, identical gameplay/fog traces, static anchors and unchanged gameplay")
 	return true
 
 func fog_capture() -> Image:

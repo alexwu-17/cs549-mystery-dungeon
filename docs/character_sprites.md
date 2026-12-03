@@ -1,5 +1,7 @@
 # Character sprite presentation
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 All live actors and fallback visuals use native Pokemon artwork:
 player -> Chimchar, regular enemy -> Stunky, boss -> Drapion. Starter selection
 can override the player profile with Piplup or Turtwig. Each shared scene has

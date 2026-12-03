@@ -1,5 +1,7 @@
 # Short walls and deterministic floor styles
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 All settings are on the shared DungeonRenderer. The selected initial wall-height
 scale is **0.5**. Restart/re-render to apply Inspector changes to existing meshes.
 

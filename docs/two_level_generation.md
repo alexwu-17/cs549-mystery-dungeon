@@ -1,5 +1,7 @@
 # Two-level procedural generation
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 ## Configuration
 
 Infinite and Demo exploration floors use

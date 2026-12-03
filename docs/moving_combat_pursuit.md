@@ -1,5 +1,7 @@
 # Moving-player combat pursuit comparison
 
+Historical experiment/report. Current production pursuit odds and initial spawn counts are in [CURRENT_STATE](CURRENT_STATE.md); these recorded policies/results were not re-simulated for the accepted-state cleanup.
+
 Run `godot --headless --path . --script tests/compare_moving_combat_pursuit.gd`. This experiment compares original per-enemy BFS with the experimental 5×5 local flow strategy on the ten default-generated floors, seeds 5492026–5492035. Each has its five generated enemy positions. These are deterministic grid-level simulations, not recordings of actual Godot gameplay.
 
 The player is Chimchar at its generated starting position. On each turn, if at least one enemy is cardinally adjacent, the player attacks, retaining the same adjacent target until it is defeated; otherwise the player moves to a legal, unoccupied least-visited neighboring tile, with deterministic seeded tie-breaking. The player does not step onto the stairs. If no legal move exists, that turn is a wait. Attacks and movement each consume a turn. Once all five enemies are defeated, the run stops; otherwise it stops after 400 turns.

@@ -1,9 +1,8 @@
 class_name SunlightAtmosphere
 extends Node3D
 ## One room-sized world-space shaft, reused as rooms change. No gameplay writes.
-enum Mode { ORIGINAL, MESH, VOLUMETRIC }
+enum Mode { ORIGINAL, MESH }
 const MESH_SHADER = preload("res://shaders/sunlight_mesh.gdshader")
-const FOG_SHADER = preload("res://shaders/sunlight_mist.gdshader")
 const SCREEN_FOG = preload("res://scripts/effects/screen_fog.gd")
 var screen_fog: CanvasLayer
 ## Cosmetic overlay only. Gameplay fog-of-war and beams remain independent.
@@ -15,33 +14,21 @@ var selected_mode: int = Mode.MESH
 @export_range(1.0,10.0,0.1) var beam_length: float = 6.0
 @export_range(0.3,3.0,0.1) var beam_width: float = 1.6
 @export var beam_color := Color(1.0,0.98,0.95)
-@export var mist_color := Color(1.0,0.98,0.93)
 @export_range(0.0,3.0,0.05) var mesh_intensity: float = 1.156
 @export_range(0.0,0.35,0.01) var mesh_opacity: float = 0.16
-@export_range(0.0,0.1,0.005) var mist_density: float = 0.055
-@export_range(0.0,64.0,0.1) var scattering_energy: float = 40.8
 @export var auto_place_demo: bool = true
 @export var anchor_tile := Vector2i.ZERO
 var main: Node3D
 var lighting: DungeonLighting
 var mesh_effect: MeshInstance3D
-var mist: FogVolume
 var mesh_material: ShaderMaterial
-var mist_material: ShaderMaterial
 var receiver := Vector3.ZERO
 var receiver_tile := Vector2i.ZERO
 var direction := Vector3.DOWN
 var placement_safe: bool = false
 var blocked_by: String = ""
-var mask_image: Image
-var mask_texture: ImageTexture
-var mask_bounds: Rect2i
-var mask_updates: int = 0
 var _floor_id: int = 0
 var _player_tile := Vector2i(-99999,-99999)
-var _source_environment: Environment
-var _owned_environment: Environment
-var _sun_fog_energy: float = 1.0
 var _room_id: int = -99999
 var _room_cache: Dictionary = {}
 var room_placements: int = 0
@@ -63,14 +50,7 @@ func _ready() -> void:
 	mesh_material.shader = MESH_SHADER
 	mesh_effect.material_override = mesh_material
 	add_child(mesh_effect)
-	mist = FogVolume.new()
-	mist.name = "LocalizedMist"
-	mist_material = ShaderMaterial.new()
-	mist_material.shader = FOG_SHADER
-	mist.material = mist_material
-	add_child(mist)
 	mesh_effect.hide()
-	mist.hide()
 	call_deferred("bind_main",get_parent())
 
 func bind_main(owner_main: Node3D) -> void:
@@ -87,7 +67,7 @@ func _update_context() -> void:
 	if not is_instance_valid(main): return
 	# Main assigns the new data before yielding to the loading screen. The
 	# renderer still contains the old floor then, and later only partial scenery.
-	# Never cache that mixture as the new floor's permanent mist height field.
+	# Wait before caching the new floor's beam anchors and visual bounds.
 	if main.get("loading_floor") == true: return
 	var data: DungeonData = main.dungeon
 	if data == null: return
@@ -100,20 +80,6 @@ func _update_context() -> void:
 		_room_cache.clear()
 		_room_id = -99999
 		_index_sun_bounds()
-		var bounds := data.map_bounds
-		if not bounds.has_area() and not data.rooms.is_empty():
-			bounds = data.rooms[0]
-			for room in data.rooms: bounds = bounds.merge(room)
-		# The authored final approach extends beyond the diamond room bounds.
-		if GameModeConfig.is_final_floor(main.game_mode, main.floor_number) and not main.use_elevation_test:
-			bounds = bounds.merge(data.map_bounds)
-		mask_bounds = bounds.grow(2) if bounds.has_area() else Rect2i(data.player_spawn-Vector2i(12,12),Vector2i(24,24))
-		mask_image = Image.create(mask_bounds.size.x,mask_bounds.size.y,false,Image.FORMAT_L8)
-		mask_texture = ImageTexture.create_from_image(mask_image)
-		for material in [mist_material]:
-			material.set_shader_parameter("bright_mask",mask_texture)
-			material.set_shader_parameter("mask_origin",Vector2(mask_bounds.position))
-			material.set_shader_parameter("mask_size",Vector2(mask_bounds.size))
 		if not auto_place_demo: place_at(anchor_tile)
 		_player_tile = Vector2i(-99999,-99999)
 	if main.player.grid_position != _player_tile:
@@ -190,7 +156,6 @@ func rebuild(check_clearance: bool = true) -> void:
 	var across := direction.cross(-camera.global_basis.z).normalized()
 	if across.is_zero_approx(): across = Vector3.RIGHT
 	if check_clearance: placement_safe = direction.y < -0.25 and _clear_sun_path(across)
-	var start := receiver-direction*effective_length
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_append_shaft(tool,receiver,effective_width,effective_length,across,1.0)
@@ -201,15 +166,6 @@ func rebuild(check_clearance: bool = true) -> void:
 	mesh_material.set_shader_parameter("beam_color",beam_color)
 	mesh_material.set_shader_parameter("intensity",mesh_intensity)
 	mesh_material.set_shader_parameter("opacity",mesh_opacity*(0.7 if _room_coverage else 1.0))
-	mist.position = (start+receiver)*0.5
-	mist.size = (start-receiver).abs()+Vector3.ONE*effective_width*1.5
-	mist_material.set_shader_parameter("beam_start",start)
-	mist_material.set_shader_parameter("beam_direction",direction)
-	mist_material.set_shader_parameter("beam_receiver",receiver)
-	mist_material.set_shader_parameter("beam_length",effective_length)
-	mist_material.set_shader_parameter("beam_width",effective_width)
-	mist_material.set_shader_parameter("density",mist_density)
-	mist_material.set_shader_parameter("mist_color",mist_color)
 	_update_visible()
 
 func _append_shaft(tool: SurfaceTool, target: Vector3, width: float, length: float, across: Vector3, strength: float) -> void:
@@ -310,58 +266,24 @@ func _index_sun_bounds() -> void:
 				_sun_cells[cell].append(index)
 
 func refresh_visibility() -> void:
-	if mask_image == null: return
-	mask_image.fill(Color.BLACK)
-	var data: DungeonData = main.dungeon
-	for tile: Vector2i in data.bright_tiles:
-		if mask_bounds.has_point(tile): mask_image.set_pixelv(tile-mask_bounds.position,Color.WHITE)
-		for offset in DungeonData.CARDINALS:
-			var neighbor: Vector2i = tile+offset
-			if not data.is_walkable(neighbor) and mask_bounds.has_point(neighbor): mask_image.set_pixelv(neighbor-mask_bounds.position,Color.WHITE)
-	mask_texture.update(mask_image)
-	mask_updates += 1
 	_update_visible()
 
 func _update_visible() -> void:
 	var bright: bool = is_instance_valid(main) and main.get("dungeon") != null and main.dungeon.is_bright(receiver_tile)
 	bright = bright and (not auto_place_demo or _room_id >= 0)
 	# The authored final boss rooms have their own lighting. Leave the floor's
-	# ground mist and approach torches active, without a sunlight shaft.
+	# screen fog and approach torches active, without a sunlight shaft.
 	if bright and GameModeConfig.is_final_floor(main.game_mode, main.floor_number) and not main.use_elevation_test and main.dungeon.get_room_id(receiver_tile) >= 0:
 		bright = false
 	mesh_effect.visible = placement_safe and bright and selected_mode == Mode.MESH
-	mist.visible = placement_safe and bright and selected_mode == Mode.VOLUMETRIC
 
 func apply_mode(mode: int) -> void:
-	# Retained for controlled comparison tests, not bound to gameplay input/UI.
-	assert(mode >= 0 and mode <= 2)
-	_restore_environment()
+	# Off is used by Spiritomb's room lighting; mesh beams are the normal mode.
+	assert(mode >= Mode.ORIGINAL and mode <= Mode.MESH)
 	selected_mode = mode
-	if not is_instance_valid(lighting): return
-	if mode == Mode.VOLUMETRIC:
-		_source_environment = lighting.world.environment
-		_owned_environment = _source_environment.duplicate(true)
-		_owned_environment.volumetric_fog_enabled = true
-		_owned_environment.volumetric_fog_density = 0.0
-		_owned_environment.volumetric_fog_length = 24.0
-		_owned_environment.volumetric_fog_ambient_inject = 0.0
-		_owned_environment.volumetric_fog_gi_inject = 0.0
-		_owned_environment.volumetric_fog_anisotropy = 0.35
-		_owned_environment.volumetric_fog_temporal_reprojection_amount = 0.8
-		lighting.world.environment = _owned_environment
-		_sun_fog_energy = lighting.sun.light_volumetric_fog_energy
-		lighting.sun.light_volumetric_fog_energy = scattering_energy
 	_update_visible()
 
-func _restore_environment() -> void:
-	if is_instance_valid(lighting) and _owned_environment != null:
-		if lighting.world.environment == _owned_environment: lighting.world.environment = _source_environment
-		lighting.sun.light_volumetric_fog_energy = _sun_fog_energy
-	_owned_environment = null
-	_source_environment = null
-
 func _lighting_changed(_index: int, _title: String) -> void:
-	_restore_environment()
 	_room_cache.clear()
 	# A preset can change while a new floor is being set up (winter floors switch
 	# lighting right after rendering), before _process has seen the new dungeon:
@@ -371,5 +293,3 @@ func _lighting_changed(_index: int, _title: String) -> void:
 	elif auto_place_demo and _room_id >= 0 and _room_id < main.dungeon.rooms.size(): _place_room(main.dungeon,_room_id)
 	else: rebuild()
 	apply_mode(selected_mode)
-
-func _exit_tree() -> void: _restore_environment()

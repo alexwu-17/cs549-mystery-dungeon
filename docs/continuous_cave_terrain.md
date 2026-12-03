@@ -1,5 +1,7 @@
 # Continuous cave terrain — Stages 2–4
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 Built against the `Midterm` checkpoint `60aac1a`, Godot 4.4.1 Forward+. Changes remain uncommitted. These are small reversible presentation prototypes, not a replacement for DungeonData or the environmental geometry planner.
 
 ## Configuration and rollback

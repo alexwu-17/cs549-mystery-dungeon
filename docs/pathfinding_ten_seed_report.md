@@ -1,5 +1,7 @@
 # Pathfinding comparison on ten generated floors
 
+Historical experiment/report. Current production pursuit odds and initial spawn counts are in [CURRENT_STATE](CURRENT_STATE.md); these recorded policies/results were not re-simulated for the accepted-state cleanup.
+
 ## Result
 
 The cached flow map was fastest on average when the player moved every fourth turn, but it did not consistently outperform per-enemy BFS. When the player attempted to move every turn, BFS was fastest on average. These measurements do not establish a universally best implementation or an overall game frame-rate improvement.

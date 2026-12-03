@@ -1,5 +1,7 @@
 # Enemy pursuit comparison
 
+Historical experiment/report. Current production pursuit odds and initial spawn counts are in [CURRENT_STATE](CURRENT_STATE.md); these recorded policies/results were not re-simulated for the accepted-state cleanup.
+
 This report compares the existing `Skeleton.next_step_toward()` occupancy-aware BFS with `EnemyFlowMap.build()` and `Skeleton.flow_step_toward()`, including its BFS fallback. Run the reproducible fixture with:
 
 ```sh

@@ -230,3 +230,554 @@ This section records the current design and intended roadmap, **not implemented 
 - **Dungeon length and bosses:** the final demo has no imposed time limit. Five floors are a starting playtest proposal; longer runs up to ten floors are allowed if enjoyable. Replayability and a satisfying complete run take priority over floor count. The current three-floor implementation remains until changed deliberately through shared configuration. Drapion remains the existing boss; replacing it or using it as a prelude to a larger final boss is undecided. Do not add a second boss by assumption.
 - **Implementation order:** species/move data and damage -> stat stages -> shared move execution, targeting and PP -> selection/menu/HUD -> enemy roster and move behavior -> Floor 3 unlock, recovery/waiting and run progression -> full-run regression and balancing. Establish one complete player/enemy/move path before populating the roster. Use placeholder effects during logic work; expose deterministic presentation completion/cancellation for later particles.
 - **Validation:** cover physical/special damage and type matchups, stat changes, PP spending, projectile range/blocking, enemy turns, selection and fresh-run reset, Floor 3 unlock exactly once per run, cross-floor HP/PP, waiting/recovery and restart/death/transition cancellation. Preserve single-tile boss occupancy, warning/charge/recharge and defeat lifecycle unless explicitly redesigned. Run shared-system regressions and update the handoff as systems actually ship; particle polish requires normal-render checks beyond headless logic tests.
+
+
+# Superseded AGENTS.md before accepted-state audit (2026-12-02)
+
+Historical instructions only; current AGENTS.md takes precedence. Values and status claims below may be obsolete.
+
+# AGENTS.md — Visual AI Dungeon Project
+
+## Start here
+
+This project targets Godot **4.4.1** and GDScript: a 2.5D Mystery Dungeon crawler with authoritative 2D grid gameplay and 3D presentation. Assignment 6 starts from the implemented Assignment 5 baseline. Inspect relevant source and scene overrides; historical documents can be stale.
+
+Read only the relevant sections of [docs/CODEX_HANDOFF.md](docs/CODEX_HANDOFF.md) for system details, configuration and evidence. Older checkpoints and the partially implemented Week 10 roadmap are preserved in [docs/AGENTS_CHECKPOINT_ARCHIVE.md](docs/AGENTS_CHECKPOINT_ARCHIVE.md); they are historical context, not active instructions. Follow the efficiency and testing policy below over historical testing guidance.
+
+Prioritize working, maintainable, targeted changes. Do not add unrelated systems or runtime AI services. Assignment 6 features require user direction; do not assume unfinished roadmap proposals are implemented or newly requested.
+
+## Loading screen (2026-12-01)
+
+- Floor loads take seconds (the user timed ~5.7 s per floor change), during which the screen used to sit black and still. Now every floor load that goes through `Main._begin_floor_introduction()` (stairs, R restart, starter selection, tutorial) shows `LoadingIndicator` (`scripts/ui/loading_indicator.gd`, a child of `FloorIntroduction` between its black overlay and the title): Pikachu's Head animation (8 poses of `Head-Anim.png`, one crop for all, nearest-filtered at 5x) cycled every 0.11 s of real time, a progress bar and, under it, the floor being loaded (`Main.loading_caption()`: "Floor 3", "Floor 5 - Cavern Depths" from `floor_subtitles`, or "Tutorial"). It replaces the floor title card (user request, 2026-12-01): after the load the screen itself fades to the floor (`FloorIntroduction.fade_out_loading()`, `fade_from_black_duration`), so the dungeon name and the arena title hold (`final_floor_text_hold_duration`) no longer show when the screen is used. Stage names are still passed to `set_progress()` but not displayed.
+- `load_test_floor()` pauses only while `_loading_animated`: after generation, then `DungeonRenderer.render_dungeon_staged()` (same stages as `render_dungeon()`, which is now split into `_render_structure`, `_render_cave_background`, `_render_out_of_bounds_terrain`, `_render_stones`, foliage, `_render_finish*`), with `OutOfBoundsFoliage.populate()` pausing between its placement passes through `load_progress`. Each pause updates the screen and awaits one frame. After the load, presentation updates resume behind the screen, which stays up two more frames (GPU upload of the new view hidden behind it) and at least `Main.loading_minimum_seconds` (0.8), then fades. Headless (non-animated) runs keep the old title card (`reveal()`). `render_dungeon()` and synchronous `load_test_floor()` calls behave exactly as before.
+- While the floor is loading, R is ignored (it would start a second load) and `Main._process` skips `update_presentation()` (the floor is half built). `get_entity_world_position()` returns flat ground before any floor exists (first loading frames). Headless runs load in one go unless `Main.force_animated_loading`; `Main.animated_loading` turns the screen off. Owner check `validate_loading_screen` (forced on: new run and stairs, several frames, forward-only progress, restart ignored, minimum time, staged floor identical to the one-go render). Appearance checked in a private windowed render.
+## Summer floor moods (2026-12-01)
+
+- User request, approved from private prototype renders: Floor 1 = morning, Floor 2 = golden hour (`DungeonRenderer.floor_moods`, default "morning", "golden", "", "", "", "", repeating like the seasons; `floor_mood()`). `DungeonLighting.set_floor_mood(mood, winter)` (called by Main after each floor render, replacing `set_winter`) makes preset D show `morning_preset` (`config/lighting/morning_hd2d.tres`: higher, cooler sun) or `golden_preset` (`golden_hd2d.tres`: sun rotation (-36, -50, 0), warm sun and ambient, stronger glow; a first lower-sun version read as night) or `winter_preset`; F4 cycling unchanged.
+- Particles: `shaders/summer_motes.gdshader` through a second `Snowfall` overlay (`Snowfall.set_overlay_shader()`, world-anchored, under the HUD): mode 0 pollen (sparse pale specks drifting sideways and up), mode 1 fireflies (warm dots with a soft glow, small loops, slow blink); `mood_particle_density` (live, 0 = off).
+
+- On Final-Touchups-Alex (2026-12-02): rooms no longer have walls, so the wall torches were removed (user request). Seasons stay summer, summer, winter, winter, none, none. The morning/golden presets carry Alex's lowered brightness (x0.85: 0.884 / 0.901) and the same explicit shadow, SSAO, glow, fog and far-blur values as his spring/winter presets. Like snowfall, mood particles are off on the hidden floor that `NextFloorPreparation` builds in the background (density restored in `take()`), and `activate_prepared_floor()` refreshes them.
+
+## Background and environment (merged from feature/spring-hd2d-background)
+
+- Quaternius nature pack (`assets/environment/foliage/`): Public Domain Dedication, confirmed by the user (2026-11-30). The team's own tree models and textures are used with their permission.
+- Merge validation (2026-11-30, Godot 4.4.1 headless full suite): plain `main` (fe471ec) already fails 34 of 86 scripts (e.g. `validate_floors` still expects 3 enemy spawns; many combat/HUD tests stop in `round_test_helper.complete_introduction`); the merge fails exactly those 34 and nothing else (56/90 PASS) after fixes found by the merge run: the foliage test now prints the runner's `PASS:` format; bridge plank decks are now cached per tile hash (`DungeonRenderer._bridge_deck`, so re-renders reuse the same floor meshes; `validate_upper_floor_variation`), and the water helper no longer leaks a mesh node on floors without streams/ponds (`validate_out_of_bounds_foliage`). Fixing main's 34 is separate work.
+- Floor seasons in this merged Demo (6 floors, Drapion arena on 5-6): summer, summer, winter, winter, none, none (`DungeonRenderer.out_of_bounds_floor_seasons`). Arena floors render with `preserve_terrain`, so they have no out-of-bounds scenery anyway.
+
+## Bridge tiles on elevated corridors (2026-11-23)
+
+- User asked to replace the plain side of long corridors with the groupmate bridge model (`bridge_and_oob_models.7z`; OOB tiles ignored, `bridge_broken` not imported yet). `assets/environment/bridge/bridge.{obj,mtl}` is a 2-unit source tile like the modular set (SOURCE_SCALE 0.5): deck (top y 0.10) plus four corner posts and two rails along its Z axis.
+- `EnvironmentGeometryPlan.bridge_tile()`: elevation-1 CORRIDOR, not a reserved transition, walkable on both ends of one axis and neither side of the other (straight run). With `DungeonRenderer.upper_corridor_bridges_enabled` (default true, plan option `bridges`), `required()` omits the WALKWAY support there and `create_bridge_tile()` draws the deck as the tile's "floor" surface (top exactly on the floor plane, so `misplaced_floor_surface` holds) and the posts/rails as purpose `bridge_rail`, accepted by `inspect_instances` only on bridge tiles. East-west runs rotate 90 degrees. The lower cave ground shows below. Corners, junctions, ramp ends and elevation-0 corridors are unchanged. Wood albedo is the MTL Kd converted linear-to-sRGB (as read raw it rendered near black). Rendering only; traversal/heights unchanged.
+- Broken variant (follow-up): `bridge_broken.{obj,mtl}` (same deck, sagging rail, loose plank on the deck; `is_flipped_bridge()` turns half of them 180 degrees so the damaged rail is on either side) replaces about `upper_corridor_broken_bridge_ratio` 0.09 of bridge tiles, chosen by `DungeonRenderer.is_broken_bridge()` from a coordinate/visual-seed hash (not gameplay RNG); functionally identical. `ModularDungeonVisuals.bridge_deck_surface/top(mesh)` cache per model. Owner check `validate_bridge_tiles` (decks on the floor plane, no walkway support, ratio 0/1/default, determinism, data/RNG untouched, toggle off).
+- Plank decks (follow-up, user approved from private previews): `BridgePlanks.deck()` replaces only the model's flat deck with `bridge_plank_count` 7 boards across the bridge on two stringers, with gaps. Per-board shade/length jitter; `bridge_old_plank_ratio` 0.2 greyer/sunk boards; `bridge_broken_plank_ratio` 0.1 snapped boards with a stepped break and a see-through gap. Values come from `floor_hash(tile)`, not gameplay RNG. The middle board is always whole at full height, so the deck surface stays exactly on the floor plane. Vertex-colored material; wood tone from the drawn model's own deck material (linear-to-sRGB). `bridge_planks_enabled` restores the flat deck. User judges appearance; `validate_bridge_tiles` checks both deck kinds stay on the plane.
+- Curved corners (follow-up, user approved from a standalone preview): `EnvironmentGeometryPlan.bridge_corner_tile()` is an elevation-1 CORRIDOR whose only walkable neighbors are two perpendicular elevation-1 CORRIDOR tiles (ramps/room entrances keep stone). `BridgeCorner` builds, in the bridge model's source space, an 8-plank fan around the inner corner (same old/broken plank ratios, middle plank whole so the deck top is the floor plane), two curved stringers, and rails: three model posts (`ModularDungeonVisuals.bridge_post_surface`) along an outer arc with two rail chords plus one inner post; the outer tile corner stays open. Canonical piece opens to +X/+Z and `create_bridge_corner_tile()` picks the matching quarter turn. `any_bridge_tile()` drives walkway omission and rail acceptance; `validate_wall_styles` exempts corners from the 1x1 floor check. Checked: bridge_tiles, environment_geometry, wall_styles PASS; corners found/validated on three seeds. User judges appearance.
+- Junction platforms (follow-up): `bridge_platform_tile()` is an elevation-1 CORRIDOR (not reserved) whose 3 or 4 walkable neighbors are all elevation-1 CORRIDOR. `create_bridge_platform_tile()` draws the plank deck plus the bridge model's -X railing (two posts and a rail) turned to face the one closed side of a T; crossings get no railing. Ramp transitions stay stone except the upper landing (`EnvironmentGeometryPlan.upper_landing()`: the raised flat tile at the top of the stairs, index 4 of the reserved segment), which may be any bridge kind; for corners/platforms its own top stair tile counts as a connection (user request 2026-11-24). Lower landings and stair tiles are unchanged.
+- Corner rail clearance (2026-11-24): the user saw Piplup clipping through corner fences. The outer rail had passed 0.39 source units from the tile centre (actors stand there; straight rails keep 0.8). `BridgeCorner.rail_radius()` now bulges the rail toward the open corner (`RAIL_BULGE` 0.45, minimum 0.84 from centre) in four sections, and `deck_radius()` widens the deck to match, clamped to the tile square. Transparency was suggested but rejected in favour of fixing the geometry. Checked: bridge_tiles, environment_geometry, wall_styles PASS; platforms validated on 10 of 29 seeds.
+- Corner middle post removed (2026-11-25): Chimchar still clipped slightly on corners whose curve faces away from the camera (sides W+S and S+E). The middle outer post stood closest behind the tile centre and cut the leaning billboard's arm even shortened to 70%, so the outer curve now has only its two end posts (plus the inner post); the rail sections are unchanged. Checked in private zoomed renders of all four orientations; tests not rerun.
+- Checked on Godot 4.4.1: default gameplay runner 23/23, environment_geometry, upper_platforms, cave_background, sunlight_atmosphere, rock_slopes, fog, lighting, terrain_visibility, visibility_refresh, continuous_terrain, terrain_fill PASS. Appearance from private software renders only; user judges in Forward+.
+
+### Out-of-bounds foliage and seasons (2026-11-24, foliage branch)
+
+- User-approved from private previews (several rounds). `OutOfBoundsFoliage` (child of `OutOfBoundsScenery`, after the stones) places trees, bushes, plants, flower patches, procedural grass tufts, stumps and fallen logs evenly (no distance fade; stones keep theirs) 0.5-14 tiles past the kept layout. Season per floor from `DungeonRenderer.out_of_bounds_floor_seasons` (default `summer`, `winter`, `none`, repeating past the end; Main sets `DungeonRenderer.floor_number` before each render). Summer: Quaternius-style low-poly OBJ models in `assets/environment/foliage/` (user to confirm the pack's source/licence, believed CC0), meadow paint on gentle terrain (`grass_amount`), about 240 trees, 130 bushes, 1600 plants, 1750 flowers in 3-7 flower patches of one color (cyan petals recolored white/yellow/pink/violet), 7300 grass tufts, 25 stumps, 13 logs. Winter: snowy trees/bushes/stumps/logs, no plants/flowers/grass, shader `snow_amount` (also on stone tops). None: bare terrain. Models' lavender "Snow" material is replaced by the ground snow color; MTL Kd is linear (converted to sRGB).
+- Meadow: the terrain shader blends green/dry grass where the macro noise (`grass_scale` 0.11) forms patches on ground with normal.y above ~0.72-0.9; MultiMesh instances with COLOR.a 0 (stones) never take it. The CPU reads the same macro texture (`OutOfBoundsFoliage.meadow()`), so groves, tufts and flowers stand in the painted grass and tufts follow its dry/green tone. `GrassClump` builds six tuft variants (10-18 arching blades, 3 triangles each, dark root to light tip, some straw tips) with `shaders/grass_clump.gdshader` (double-sided, normal = tuft up axis tilted with the slope). Logs lie along the slope; tufts lean 70% with it. Tufts and flowers cast no shadows.
+- Foliage is darkened by the terrain's lifted fog shade; `OutOfBoundsScenery.apply_shade()` forwards every change (it changes with the player's elevation). Near the rim (<3 tiles) nothing rises above map level (trees up to 0.25 above; shorter than 0.9 skipped). Coordinate hash of `floor_visual_seed*31 + layout_key + 77`, never generation RNG; ~0.7 s per floor in GDScript (most in grass/plant placement). Renderer settings: `out_of_bounds_foliage_enabled`, `_floor_seasons`, `_tree/_bush/_plant/_flower/_grass/_wood_density`, `_meadow_amount`, `_snow_amount`. `placements` records every instance for headless checks.
+- Follow-up (user-approved from private previews, 2026-11-24): fewer objects than the first patch but more green. Terrain meadow paint widened (`meadow_low` 0.22, slope cutoff with a noise-jittered normal.y 0.58-0.76 edge and rock bumps poking through); the CPU mirror is `ground_grass()`. Approximate counts per floor: 195 trees (kept 2.5+ tiles from the dungeon and clear of water), 110 bushes, 1160 plants in clumps of 2-5 (mostly one species; a 1.8x near-dungeon boost fades by 4.5 tiles), 1300 flowers whose 7-tile map areas each use one color pair (white/blue favored), 5600 grass tufts, ~90 Quaternius rocks (mostly mossy, near the dungeon). Summer only: up to 7 ponds in natural hollows (water level just under the hollow's rim so the shore follows the terrain; lilypads, reeds, shore flowers/plants, some willows) and up to 2 winding streams that walk downhill with a meander into a pond or hollow (level never rises downstream; Quaternius pebbles on banks and in the bed). Ponds and streams are flat transparent water meshes with their own colors, re-shaded with the terrain. No mushrooms (rejected). Not test-run at the user's request; `validate_out_of_bounds_foliage` was not updated for ponds/streams.
+- Checked: `validate_out_of_bounds_foliage`, `validate_out_of_bounds_stones` and `validate_out_of_bounds_scenery` PASS on Godot 4.4.1 (the latter now counts only terrain chunks among the scenery's children; it had failed since the stones commit added a child); appearance from private software renders only, GPU frame cost unmeasured (about 300k grass triangles). User judges appearance in Forward+. Pond and Floor 3 remain open.
+
+### Winter dead trees (2026-11-30)
+
+- User-supplied `DeadTree_1-5` (OBJ, ~3000 faces each, 9-16 model units tall) are the only trees on winter floors (kind `dead_trees`; the Quaternius snowy and dead snow trees are no longer used there, user request). Snowy bushes, stumps and logs stay. They keep their relative heights (`DEAD_TREE_SCALE` 0.19 world units per model unit, 0.8-1.15 jitter: about 1.7-3.5 tiles), stand in loose stands where the meadow pattern is strong and singly in the open, at least 2.5 tiles from the dungeon and clear of water; near-rim height limit as for trees. Their MTL named a bark texture (`C:/Bark_DeadTree.png` plus a normal map) by absolute path: those two lines were removed from the project copies so imports stay clean; the texture was supplied later and is bound in code (see Winter pines). About 80 per floor (~250k triangles). Winter has no bushes (user request); snowy stumps and logs stay.
+- Snow (2026-11-30, user asked for whiter, more powdery snow): dead trees use `shaders/snowy_bark.gdshader` (plain bark plus snow on faces with world normal.y above ~0.15-0.55, edge feathered by world-space value noise; `shade` follows the terrain fog shade with the grass tufts). Terrain snow now covers all but steep faces (world normal.y 0.42-0.72 with macro-noise jitter), color (0.95, 0.96, 0.98) shared with the models' snow, smooths the rock normal under it (85%) and takes only 40% of the border fog shade so it stays white.
+- Winter lighting and snow lumps (2026-11-30): `config/lighting/winter_hd2d.tres` (cool white sun, blue-grey ambient and fog tint, saturation 0.94) stands in for preset D on winter floors: `DungeonLighting.winter` (set by Main after each floor render from `DungeonRenderer.floor_season()`) makes `active_preset()` return `winter_preset` while D is selected; F4 cycling and presets A-C are unchanged. Crash fix (2026-11-30): switching the preset during a floor load fired `SunlightAtmosphere._lighting_changed()` before its `_process` had seen the new dungeon, so it re-placed the beam for the previous floor's room id and indexed past the new floor's `rooms` (`Out of bounds get index` at `_place_room`) whenever the new floor had fewer rooms. `_lighting_changed()` now refreshes its floor context first (and bounds-checks the room id). Reproduced on 5 of 30 seeds and fixed (0 of 30); sunlight_atmosphere, lighting_presets, lighting PASS. Snow lumps on the dead trees were tried and removed (user disliked the white blobs); the branch-top snow from `snowy_bark` stays. Checked in private renders only; `validate_lighting_presets` not rerun.
+- Frozen ponds (2026-11-30): winter floors get up to `FROZEN_PONDS` 10 ponds (user asked for about 2.5x the first 4) from the same hollow search as summer (`_make_ponds(..., limit, gap)`, gap 0.8 tiles between winter ponds), with no lilypads, reeds or shore dressing; other foliage keeps clear of them. `shaders/pond_ice.gdshader`: opaque, double-sided (pond fans face down, so the normal is forced to world up), blue-grey ice with soft frost patches; cracks were tried and removed (user disliked them). Inspector: `DungeonRenderer` Out-of-bounds scenery > Frozen ponds (`frozen_pond_ice_color`, `_frost_amount` 0.3, `_frost_strength` 0.2: user-chosen defaults); their setters push to the current floor's ice through `OutOfBoundsFoliage.apply_ice()`, so edits in the running game's remote Inspector apply at once. Checked in private renders and a headless check of the live setter.
+
+### Out-of-bounds stones (2026-11-24, foliage branch)
+
+- First foliage step, user-approved from private previews ("between A and B, closer to A, with more shade variation"). `OutOfBoundsStones` (child of `OutOfBoundsScenery`) places boulders (size 0.14-0.46 world) and 2-5 rubble stones around each on a jittered 0.5 grid, only 0.45-8 tiles past the kept layout cells (the band the gameplay camera sees): more on steep ground and at the foot of the rim, clumped by noise, thinning past 5 tiles. Near the rim (<2.5 tiles) no stone rises above `ground_level - 0.04` (exact shape reach). Six displaced-icosphere shapes, flat shaded, one MultiMesh each, sharing the terrain `ShaderMaterial` so fog shade/lighting match; per-stone MultiMesh color = shade lift 0.06 +/- 0.14 and a small warm/cool shift, read by the shader as `instance_tint` (COLOR; white for terrain). Coordinate hash of `floor_visual_seed*31 + layout_key`, never gameplay RNG. Renderer settings: `out_of_bounds_stones_enabled`, `_stone_density`, `_stone_size`, `_stone_lift`, `_stone_shade_spread`, `_stone_warmth_spread`. About 370 boulders/1200 rubble and ~0.1 s per floor. `placements` records every stone for headless checks (MultiMesh readback is unavailable headless).
+- Checked: `validate_out_of_bounds_stones` PASS on Godot 4.4.1. Other suites not rerun at the user's request (they inspect visually). Next foliage steps (bushes/trees, pond) await the user's review.
+
+### Winter pines (2026-11-30)
+
+- User-supplied `Pine_3-5` (OBJ; bark plus alpha leaf cards, 7-10 model units tall) join the dead trees on winter floors (kind `pines`, `PINE_SCALE` 0.26 world units per model unit with 0.8-1.15 jitter: about 1.5-3 tiles). About 80 per floor in loose groves where the meadow pattern is strong, 2.5+ tiles from the dungeon, clear of water; near-rim tree height limit applies. The team later supplied their textures, now in `assets/environment/foliage/textures/` (2048 px, imported VRAM-compressed with mipmaps, the normal map as a normal map): leaf cards use `shaders/snowy_pine_leaves.gdshader` with `Leaf_Pine_C.png` (color and alpha scissor) plus snow on upward-facing sprigs (normal.y 0.3-0.7) in noise clumps; the user asked for most of the needles snowed over: `DungeonRenderer.winter_pine_snow_cover` (Inspector, Out-of-bounds scenery > Winter trees, default 0.8 (user-chosen), live like the ice settings); bark uses `snowy_bark` with `textured` on (`Bark_NormalTree.png` plus its normal map, flattened under snow). The MTL texture lines (absolute `C:/` paths) stay removed; the textures are bound in code. An earlier procedural-needle stand-in was replaced. `Leaf_Pine.png` (white tint version) was not added; dead trees use the later-supplied `Bark_DeadTree.png` (pasted as a 2000 px image, saved as PNG) through `snowy_bark` with `textured`, plus `Bark_DeadTree_Normal.png`, a normal map derived from that texture's shading (blurred luminance gradients; no authored one was supplied). Checked in private renders only.
+
+### Winter tree height range (2026-11-30)
+
+- User found some winter trees too small (the models are mature trees). Dead trees and pines now take a height spread evenly between `DungeonRenderer.winter_tree_min_height` (default 2.0 tiles) and `winter_tree_max_height` (3.5), Inspector Out-of-bounds scenery > Winter trees, passed as foliage settings `tree_min`/`tree_max` (new floors only, not live). This replaces the per-model scales (`DEAD_TREE_SCALE`, `PINE_SCALE`, removed). Near the dungeon edge (<3 tiles) a tree that the rim height limit would shrink below the minimum is left out instead of shrunk (summer trees keep the 0.9 floor). Checked: seed 7 heights 2.01-3.5 (68 dead trees, 75 pines; previously 73/76), 3.0-3.0 when min = max; private renders.
+
+### Winter snowfall (2026-11-30)
+
+- Light falling snow over the screen on winter floors, modeled on Stardew Valley's drifting spring petals (user reference) at about the same frequency (~45 flakes per screen). `Snowfall` (CanvasLayer 0, child of DungeonRenderer, so it draws above the 3D scene and under the HUD, menus and floor fade) is one full-screen `ColorRect` with `shaders/snowfall.gdshader`: three depth layers of round, soft-edged flakes in varied sizes (radius ~3-11 px at 1080p, scaled with screen height), falling 28-64 px/s with a gentle sway, a pale blue-grey rim and faint shadow so they read over white ground. Each layer is a grid of cells, a hashed share of which holds one flake kept inside its cell; no CPU work per frame, no gameplay effect. `DungeonRenderer._update_snowfall()` runs at the end of every floor render (render_dungeon frees its children, so the node is recreated as needed) and shows it only on winter floors. Inspector: `DungeonRenderer` Out-of-bounds scenery > Winter snowfall (`winter_snowfall_enabled` on, `_density` 1.0, `_speed` 2.0, `_size` 1.0, `_opacity` 0.8: user-chosen defaults), live. Checked: shows on floor 2 only across 1 -> 2 -> 3 -> 2, live density update, private renders. Tests not run. World-anchored (user request): each frame `Snowfall._process()` projects last frame's screen-centre world point (camera ray at the presentation camera's `follow_distance`, i.e. the followed sprite) and accumulates its screen movement into the shader's `scroll`; layers scroll at 0.85/1.0/1.2 of it for parallax, so the snow moves with the scene as the camera follows the player. Jumps larger than half the screen (new floor) are ignored. Checked: one-tile move, middle layer scroll equals the player's tile screen motion (206 px both).
+
+### Winter floor test scene (2026-11-30)
+
+- `scenes/main/winter_floor_test.tscn` inherits `no_enemies_spawn.tscn` with `Main.test_start_floor = 3`: fresh runs (including R restarts) start on Floor 3, the first winter floor, with no regular enemies. Runs through the starter menu like the other Demo variants. Testing only; production default 1. Checked headlessly (floor 2, winter season and lighting, 0 enemies).
+
+### T-junction test scene (2026-11-24)
+
+- `scenes/main/T-junction.tscn` inherits `no_enemies_spawn.tscn` with `Main.test_start_on_bridge_junction = true`: exploration floors regenerate (up to 60 layouts, generator RNG only) until one has a bridge T-junction, and the player starts on it (`Main._bridge_junction()`; warning and normal start if none). Runs through the starter menu like the other Demo variants. Testing only; production defaults false.
+
+### Testing scene without enemies (2026-11-23; renamed 2026-12-01)
+
+- Renamed from `no_stunky_spawn.tscn` (now that several enemy species spawn); the scene keeps its uid, so scenes inheriting it are unaffected. `scenes/main/no_enemies_spawn.tscn` inherits `demo_main.tscn` with `Main.regular_enemies_enabled = false` and `enemy_respawn_enabled = false`: no regular enemies on any floor, the Floor 3 boss stays. Spawn tiles are still generated, so layouts and generation RNG match the Demo. Running it directly redirects to the starter menu like the Demo; Main stores its `scene_file_path` in Engine meta `demo_gameplay_scene`, which `demo_start.gd` instantiates instead of `demo_main.tscn`. Checked headlessly (variant 0 enemies, default Demo 3); starter_selection, repopulation, modes, music PASS.
+
+### Out-of-bounds terrain follows the layout outline (2026-11-23)
+
+- User wanted the dark filler between the layout and the 42x32 map edge gone, keeping a one-tile dark rock buffer around rooms/corridors (a flat terrain ledge and no buffer were previewed and rejected). `DungeonRenderer.layout_cells(data, out_of_bounds_layout_margin=1)` keeps map cells within one tile of the walkable extent of their row band (west/east), no further north than one tile above their column band's topmost walkable tile, plus every row south of the layout. `is_terrain_owned_cell`, `CaveTerrainBackdrop.plan(..., kept)` and `OutOfBoundsScenery` use these kept cells instead of the map rectangle; inner pockets stay cave rock (user plans to revisit). Rendering only.
+- `OutOfBoundsScenery`: chamfer distance field over cells replaces the map-rectangle distance; the rim takes the buffer rock's top (`RIM_SINK` 0.06 below it); a one-quad strip tucks under kept edge cells and drops `TUCK_DROP` so no sky crack opens at the shared edge (verified 0 background pixels in a private render). Heights/quads use hoisted array lookups; terrain build about 100-160 ms. `out_of_bounds_ledge_width` (default 0) is an optional flat terrain ledge.
+- The user reverted a follow-up that darkened terrain near the buffer (edge shading). `validate_out_of_bounds_scenery` was then updated for the outline without it (kept cells, tucked strip, rim under the buffer rock), together with two terrain fixes from that commit: near the southern edge the buffer rim still rests on the south border rocks, and normals use the surface before the tuck drop so the hidden strip does not bend lighting on the visible edge. `validate_wall_styles` exempts bridge plank decks from its 1x1 floor size check (owned by `validate_bridge_tiles`). Full suite 61/61 PASS on Godot 4.4.1 (wall_styles after the test-only exemption).
+
+### Spring depth fog off (2026-11-23)
+
+- After in-game review the user kept the plateau terrain exactly as shipped (they liked the rolling hills) and rejected the pale-green Spring depth fog as reading like toxic gas. `config/lighting/spring_hd2d.tres` now has `depth_fog_enabled = false`; its tint/density stay stored for a later revisit (assistant suggestion: pale cool blue at about half density). A gentler-hills/less-cracks/blue-haze prototype was rendered and not adopted. Glow, far blur, adjustments, filmic tonemap and SunlightAtmosphere are unchanged. `validate_lighting_presets` now follows the preset switch and proves re-enabling restores tint/density.
+
+### Plateau out-of-bounds terrain and anti-tiling rock (2026-11-18)
+
+- Supersedes the cliff profile below. Chosen from private prototype renders (scratch worktree, Xvfb + `--rendering-driver opengl3`; no repo capture tests): the user wanted whole ridged mountains visible from the gameplay camera, grey realistic rock and no visible tiling. The map is now a plateau: at the west/north/east edges the ground drops (`out_of_bounds_rim_width`0.6 tiles) to a lowland `out_of_bounds_lowland_depth`2.4 below the map floor, with small ridged mountains (`out_of_bounds_mountain_height`2.8, `out_of_bounds_feature_size`5.6, `out_of_bounds_rise_distance`1.6) whose tops stay near map level. Grid spacing 0.25 (~107k triangles, ~0.5 s per floor build; deep map-interior vertices skip noise). Terrain chunks cast shadows (`out_of_bounds_cast_shadows`). Shade lift 0.45.
+- While `DungeonRenderer.out_of_bounds_owns_sides()` (terrain enabled, border width >0, cave fill active), the renderer omits on those sides: external border records (`CaveTerrainBackdrop.plan(..., external_from_y)`), the north apron strip and the side strips above the southern edge (`CaveSceneryApron.terrain_owned_until`), and decorative geometry-plan/legacy filler outside the map (`is_terrain_owned_cell()`). Required structure lies inside the map. Disabling the terrain restores all of them. Fixtures (`preserve_terrain`) are unaffected.
+- `shaders/out_of_bounds_terrain.gdshader` + `RockTextureSet` (runtime-built once, ~0.3 s): Texture2DArray of three 256px layers (authored cave stone grain, cellular cracks, FBM grit) packing tangent normal RG, height B, albedo variation A; stochastic triangle-grid sampling with random offset/rotation per lattice vertex; height-aware layer blending by slope/macro; whiteout triplanar normal maps; two macro noise signals for warm/cool grey, rust on steep faces, dirt in crevices/valleys and dusty crests. Up to 27 texture reads per terrain pixel: watch GPU frame time. Owner check `validate_out_of_bounds_scenery`.
+
+### Out-of-bounds cliff face and rock shading (2026-11-18)
+
+- Superseded the same day by the plateau section above; kept for history.
+
+- In-editor check showed the first terrain read as flat fog. Real frames rendered privately (Xvfb + Godot `--rendering-driver opengl3`, scratch only, not a repo test) proved the terrain existed but the fixed 35-degree camera sees only about 2-5 tiles past the north edge, so peaks never enter frame. User chose option 1: keep the camera and make that band a readable cliff, not a camera change.
+- Height profile is now ledge (`out_of_bounds_foothill_height`0.5 over 1 tile) + cliff (`out_of_bounds_cliff_height`6.0, rising from `out_of_bounds_cliff_distance`0.25 over `out_of_bounds_cliff_width`2.0 tiles, varied 70-100% along the edge by noise) + mountains beyond the cliff top (`out_of_bounds_mountain_height`4.0 over `out_of_bounds_rise_distance`10). Steepest step ~78 degrees by design (test bound 3.0 per 0.5).
+- `shaders/out_of_bounds_terrain.gdshader` now shades rock bands of varied tone with soft dark seams (spacing 0.7, warped), spring grass on gentle faces with ragged edges, and grain/relief from the shared `CaveStoneMaterial.detail()` sampled triplanar. Spring preset haze reduced: fog density 0.016 to 0.008, glow 0.5 to 0.35. Camera framing unchanged.
+
+### Procedural out-of-bounds terrain (2026-11-18)
+
+- User reviewed ridges plus trees in the editor and asked to replace the "green needle" ridge tiles with one continuous, smoother, more realistic terrain, no toggle back to the tiles, and no trees/bushes for now (the tree commit was reverted; placement returns later). Shading is a placeholder pending a separate pass.
+- `OutOfBoundsScenery` now builds one heightfield (0.5-unit grid, 16-unit chunks, ~27k triangles, ~20 MeshInstance3D nodes, ~110 ms per floor build) over the west, north and east sides out to `out_of_bounds_extent`22 tiles; nothing south of the map's southern edge. Height = max(floor + `CLEARANCE`, apron ground + (foothills + mountains) x south fade). Foothills (`out_of_bounds_foothill_height`0.8) rise over 3 tiles; mountains (`out_of_bounds_mountain_height`6.0) follow `smoothstep(0, out_of_bounds_rise_distance 12)` and a blend of FBM and ridged FastNoiseLite (`out_of_bounds_feature_size`14, `out_of_bounds_roughness`0.45). The floor is a bilinear field of border-rock tops at cell corners so the surface covers every external rock. Heights fade to the floor over `out_of_bounds_south_fade`10 tiles before the southern edge. Outer edges have skirts to the ground base.
+- Noise seed = `floor_visual_seed` plus a read-only layout key from player spawn and stairs, so floors differ without touching generation RNG. `shaders/out_of_bounds_terrain.gdshader` is a placeholder (muted ground color, darker on steep slopes, lifted border fog shade). Owner check `validate_out_of_bounds_scenery` (map/south exclusion, crack-free chunks, rock coverage, rise, steepest step <=1.2 per 0.5, winding/normals, determinism, settings, toggles, fixtures).
+
+### Spring HD-2D background (2026-11-13)
+
+- User accepted the elemental projectile iteration after manual play; no balance/placeholder changes were requested. This iteration starts the Octopath-style background: groupmate ridge models plus a screen-space post-processing preset. Bridge models from the same archive are not imported yet.
+- Superseded 2026-11-18: the ridge-tile placement described here was replaced by continuous procedural terrain (see the section above). Its `oob_{1,2,3}.obj` files remain in `assets/environment/out_of_bounds/` but are unreferenced; the user has not asked to delete them.
+- `DungeonLightingPreset` has an HD-2D group (glow, exponential depth fog, far blur via `CameraAttributesPractical` on the WorldEnvironment, adjustments, tonemap), defaults off. New preset D `config/lighting/spring_hd2d.tres` is the Demo default (`demo_main.tscn` LightingPresets `selected_preset=3`); `main.tscn`/Limit keep A. F4 cycles four. Volumetric fog stays with SunlightAtmosphere; baseline capture now includes camera attributes.
+- Owners: `validate_out_of_bounds_scenery`, updated `validate_lighting_presets`; full suite60. Headless checks prove placement/settings only; the user judges appearance, ridge density/height, fog/blur strength and frame cost in normal rendering.
+
+## Current baseline and unresolved work
+
+- Starter selection, native Pokémon presentation, shared species/battle state, initial physical/status moves, independent PP, five-turn stat stages, waiting/recovery and repeated enemy spawning are implemented. Current Stunky level is 10; enemy-free respawn grace is 100 completed turns. Demo has two exploration floors and a single-tile Drapion boss on Floor 3, with authored stats and X-Scissor. Preserve these unless requested otherwise; details and superseded values live in the handoff.
+- Native role defaults are Chimchar/Stunky/Drapion, with selectable Piplup/Turtwig. Retired placeholder art and music were intentionally removed; do not restore paths or extraction commands from historical notes. Preserve original Pokémon artwork, XML timing, offsets, nearest filtering and native presentation ownership.
+- **Occlusion remains unfinished.** Reproduce reported corner/southern-wall edge cases and first-activation lag in normal rendering before changing it. Compare first and repeated activation; investigate trigger correctness and frame cost without assuming the cause. Existing fixtures do not certify all corners or sustained 60 FPS.
+- Preserve intended occlusion behavior: only combined camera-to-player sprite blockage greater than 25% on the authoritative current tile activates the circle; a blocked neighbor alone never activates it. Protect ramps/stairs/supports/player floor, retain soft 3×3 nearby terrain lighting and full visible actor sprites, and preserve attack visibility priority/frozen occlusion decisions. Fog remains independent.
+- Latest recorded Godot 4.4.1 regression evidence is 57/57, with documented warnings and a historical music timing flake. Older Checkpoint 4 evidence used 4.7.2. This is historical evidence, not a requirement to rerun everything or certification of GPU appearance, exports or sustained 60 FPS.
+
+## Elemental projectile branch baseline
+
+- Ember, Bubble and Razor Leaf unlock on Floor 3 (configurable), fill the first empty move slot (normally O), and retain PP across floors; fresh runs forget the unlock. Each uses a four-tile straight lane following authoritative traversal, stopping at the first blocker or enemy/boss. Misses consume PP and a turn.
+- Starter types enable existing STAB; type effectiveness remains neutral. Native Shoot clips drive the character presentation; projectile billboards remain placeholders. Appearance, Shoot timing, fog interaction and balance need manual verification.
+- Implementation details and previously reported validation are in the newest projectile section of [docs/CODEX_HANDOFF.md](docs/CODEX_HANDOFF.md). Use the efficiency policy below for new work; historical full-suite runs are not a requirement.
+
+## Architectural ownership
+
+- `DungeonData` owns topology, elevations, ramps, and fog state. Use `Vector2i` positions and shared `can_traverse()` rules, not physics collision, navigation meshes, or a second dungeon representation.
+- `Main` coordinates rounds, occupancy, and floor lifecycle. Keep reusable generation, enemy behavior, health, camera, audio, and UI logic in their existing helpers.
+- Three entry scenes share inherited gameplay. Do not duplicate gameplay scenes/scripts for mode differences. Preserve mode/configuration across restart.
+- Rendering must not mutate gameplay tiles, elevations, spawns, connectivity, or generation RNG. Decorative geometry has no gameplay collision/navigation effects.
+- Keep damage independent of visuals. `CharacterVisual` selects frames; `AttackLeap` owns attack visual transforms. Avoid competing transform animations.
+
+## Preserve gameplay and procedural contracts
+
+- Successful movement and Space attacks consume turns; blocked movement does not. There is no bump attack. Preserve independently shuffled, sequential enemy actions and existing mechanics unless requested otherwise.
+- Check lifecycle/generation tokens after every awaited presentation and before scheduling another action or unlocking input. Cancellation must never revive stale rounds. Floor-introduction locks remain authoritative through the final fade.
+- Stairs must not run an outgoing floor's enemy phase. Preserve HP across floors; reset through the existing fresh-run path.
+- Preserve randomized room placement, ordering, chain connectivity, and same-height L corridors. Do not silently replace them with nearest-neighbor/MST routing, flatten elevations, or enforce diagnostic spacing thresholds.
+- Standard transitions reserve three straight ramp tiles plus a flat buffer at each end. Preserve cardinal bidirectional traversal, side-entry restrictions, compatible combat adjacency, and atomic validation before carving.
+- Use bounded retries and explicitly reported fallbacks. Preserve benchmark, boss arena, and legacy fixture exemptions.
+- Visual randomness must be coordinate-based and independent of generator RNG. Explain intentional same-seed behavior changes and test them.
+
+## Rendering invariants
+
+- Preserve perspective camera angle/framing unless requested. Do not solve occlusion by switching to overhead/orthographic presentation.
+- Distinguish conventional walls, mandatory upper-room foundations, shallow corridor supports, decorative terraces, and cave backing. Removing walls must not remove necessary support.
+- Shorten wall components only, not combined walkable floors. Do not randomly rotate directional assets or ramps.
+- Use authoritative elevation/world-position helpers; preserve sprite feet, ramp clearance, aspect ratios, nearest filtering, and source artwork.
+- Keep fog/discovery separate from selective occlusion. Restore occlusion without overwriting fog materials/state; hidden geometry must not leave unintended shadows.
+- Preserve ramp asset contracts and distinguish ramp stair models from exit staircase visuals.
+
+## Working and validating safely
+
+- Inspect `git status` and relevant diffs first. Substantial uncommitted work may exist. Never reset, clean, overwrite user configurations, or delete assets assuming they are disposable.
+- Scope changes carefully. Do not destructively modify original art or imported source assets. Do not commit, push, publish, or regenerate exports unless requested.
+- Follow the Codex Efficiency and Testing Policy below when choosing verification. Consult `tests/README.md` only for relevant test ownership and commands; suite availability does not require running it.
+- Exit code zero is insufficient: check errors/assertions and require completion/PASS messages. Use deterministic presentation completion/cancellation in tests rather than sleeps.
+- Headless success proves neither GPU appearance nor 60 FPS. For visual changes, report what needs manual verification in Godot; do not launch extensive automated capture runs by default.
+- Separate verified behavior, limitations, and assumptions. Update the handoff when architecture/startup/configuration changes materially.
+
+## Rendering performance contracts
+
+- Keep `CaveGroundSurface`, `CaveRockSlopes` and shared `CaveStoneMaterial` rendering-only. Preserve angular tops, coherent sloping joins, authored stone detail, protected ramps and mandatory foundations.
+- `DungeonLighting` owns reversible presets. `SunlightAtmosphere` owns one reused room-sized beam and floor-lifetime caches. `GroundMist` is automatic and independent of beam/corridor visibility; atmospheric mist is separate from logical fog of war.
+- Preserve texture-keyed sprite sampling, event-driven terrain fog refresh, static geometry/material reuse and dirty atmosphere-mask uploads. Avoid per-frame image readback, decompression, terrain scans or mesh rebuilds. In-place fog edits at an unchanged player tile require explicit refresh.
+- Target 1920×1080 and stable frame times. Sustained 60 FPS remains unverified; do not remove detail or alter gameplay on speculative performance grounds.
+
+## Codex Efficiency and Testing Policy
+
+This project uses Godot 4.4.1 and GDScript.
+
+Our priority is efficient, targeted implementation and verification while preserving existing gameplay behavior.
+
+Repository Exploration
+
+Inspect only files relevant to the requested task and their immediate dependencies.
+
+Avoid repeatedly searching or reading files whose contents are already understood within the current task.
+
+Do not perform full-repository analysis unless required by a cross-system change.
+
+Avoid reading large generated assets, import metadata, or unrelated scene files unnecessarily.
+
+Implementation
+
+Make minimal, targeted changes.
+
+Reuse existing systems rather than introducing duplicate architecture.
+
+Do not perform unrelated refactors or optimizations.
+
+Do not modify unrelated gameplay mechanics or balancing values.
+
+Testing and Verification
+
+Use risk-based testing proportional to the scope of each change.
+
+Level 1 — Small changes:
+For stat adjustments, configuration edits, simple UI changes, and asset references, perform a focused syntax/import check when relevant. Do not run the entire test suite.
+
+Level 2 — Gameplay features:
+For combat mechanics, projectile behavior, PP handling, or AI changes, run relevant focused tests and one Godot headless validation.
+
+Level 3 — Major changes:
+For shared system refactors, dungeon generation changes, or modifications to global turn scheduling, run broader regression tests as necessary.
+
+Testing Restrictions
+
+Do not automatically run every available test after each modification.
+
+Avoid repeated headless launches unless a prior run revealed a relevant error.
+
+Do not create extensive new test suites for small changes.
+
+Do not repeatedly run tests that have already passed unless subsequent code changes affect them.
+
+If a test fails, investigate the relevant failure rather than rerunning everything.
+
+Prefer targeted tests over full-project verification.
+
+For visual changes, explain what requires manual verification in Godot rather than attempting extensive automated visual testing.
+
+Completion
+
+After implementation and focused verification:
+
+Summarize the changes made.
+
+Report the tests performed and their results.
+
+Identify any unverified behavior.
+
+Stop.
+
+Do not continue with additional testing, refactoring, or optimization unless explicitly requested.
+
+# Superseded combat balance notes before accepted-state audit (2026-12-02)
+
+Historical tuning/formula discussion; current config resources take precedence.
+
+# Initial move damage contract — 2026-11-08
+
+Status: implemented initial Normal physical moves and deterministic stat-based
+basic attacks. Stunky is restored to 42 HP; starter stats are unchanged. The
+logarithmic formula below supersedes the earlier linear approximation and its
+proposed 0.6/0.7 multipliers. Stat-changing moves and projectiles remain deferred.
+
+## Current species resources
+
+Read directly from `config/species/{chimchar,piplup,turtwig,stunky,drapion}.tres`.
+These are authored battle stats, not mainline base stats.
+
+| Species | Level | HP | Attack | Defense | Sp. Atk | Sp. Def |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chimchar | 20 | 76 | 39 | 35 | 38 | 38 |
+| Piplup | 20 | 80 | 40 | 36 | 42 | 35 |
+| Turtwig | 20 | 67 | 43 | 41 | 43 | 41 |
+| Stunky | 15 | 42 | 21 | 18 | 20 | 22 |
+| Drapion | 30 | 92 | 50 | 43 | 47 | 43 |
+
+## Confirmed initial moves
+
+| Starter | Move | Type | Category | Power | PP |
+| --- | --- | --- | --- | ---: | ---: |
+| Chimchar | Scratch | Normal | Physical | 6 | 28 |
+| Piplup | Pound | Normal | Physical | 6 | 27 |
+| Turtwig | Tackle | Normal | Physical | 6 | 30 |
+
+Basic attacks remain PP-free and use a neutral power-1 physical result with a
+0.5 multiplier, excluding STAB and effectiveness. Both basics and moves consume
+one turn. Initial moves occupy the existing `move_slot_1`/U binding; I/O/P stay
+empty. Existing Space and movement mappings are unchanged.
+
+## Calculation assumptions and results
+
+User-supplied Explorers-inspired formula (`ln` is the natural logarithm):
+
+`raw = (153/256) * (A + P) - D/2 + 50 * ln(10 * (L + (A-D)/8) + 500) - 311`
+
+Physical uses effective Attack/Defense; special uses effective Sp. Atk/Sp. Def.
+Raw damage is clamped to at least 1 before modifiers. A lower bound of 1 on the
+logarithm argument protects extreme future modifiers from NaN. Damage rounds to
+nearest once after all modifiers, with a minimum of 1 for positive multipliers;
+zero effectiveness returns zero damage. No randomness, critical hits or accuracy
+rolls. Basics multiply the unrounded power-1 raw result by 0.5. Hits to defeat are
+`ceil(42 / damage)` for a fresh Stunky, without healing or other combat effects.
+
+Current neutral results against Stunky:
+
+| Starter | Raw move result | Basic damage | Basic hits | Move damage | Move hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chimchar | 36.28925 | 17 | 3 | 36 | 2 |
+| Piplup | 36.97289 | 17 | 3 | 37 | 2 |
+| Turtwig | 39.02293 | 18 | 3 | 39 | 2 |
+
+This meets the initial pacing targets. Future projectile powers/range still need
+tuning. STAB is 1.5 when a move matches the attacker's species types; these three
+Normal moves receive no STAB. Type effectiveness is a supported calculator
+modifier (neutral by default); a full type-chart lookup is not implemented yet.
+
+## Integration design
+
+`PokemonDamage` is the shared calculator. It reads offense/defense through
+`PokemonBattleState.get_effective_stat()` for both basic and move damage. The
+accessor currently returns the actor's copied stat; future stage multipliers
+belong there. Stage effects are not implemented yet.
+
+Move resources in `config/moves/` own identity, category, power, type, max PP,
+range and targeting pattern. Species data assigns starting moves; actors copy up
+to four move references and own independent remaining PP. The existing HUD is
+updated through `moves_changed`, including power/description tooltips. Adjacent
+hits use `DungeonData.can_traverse()` and Main's existing combat handling.
+Executed misses spend PP and a turn; zero PP, unassigned slots and input locks
+do not. Floors retain PP; fresh runs restore it. Native attack presentation and
+sequential enemy actions are shared with Space. No new effects or input map.
+
+Stunky is level 15 with Scratch (Normal/Physical/power6/PP28). Accepted melee
+attacks choose Scratch with probability 0.95 while usable, otherwise a PP-free
+basic. Exhausted Scratch always falls back to basic without a selection roll.
+Each spawned enemy owns its remaining PP; shared move definitions stay read-only.
+
+| Defender | Scratch damage | Tackle damage (same parameters) | Basic damage |
+| --- | ---: | ---: | ---: |
+| Chimchar | 10 | 10 | 4 |
+| Piplup | 10 | 10 | 3 |
+| Turtwig | 7 | 7 | 2 |
+
+Tackle is shown for comparison only; Stunky is assigned Scratch. Both branches
+use the shared calculator and effective-stat accessor. Enemy movement never
+rolls for a move or spends PP. No PP restoration was added.
+
+Unconfigured legacy actors retain exported
+damage as a compatibility fallback; this preserves Drapion's outgoing charge
+damage18. Drapion has no authored species stats and its defense is still the
+existing placeholder1; incoming stat-based attacks therefore make this boss
+easier to defeat, pending a separate boss-stat balancing pass. No boss stats were
+invented and its HP30/footprint/charge/recharge/victory lifecycle is unchanged.
+
+## Recovery update (2026-11-08)
+
+Production no longer heals on enemy kills. Walking and J waiting restore 1 HP
+after an initial 15 completed peaceful turns, then every five turns in the same
+streak; attacking or damage resets progress and the initial delay.
+J is blocked whenever an enemy is currently revealed by fog, and a reveal
+interrupts held 5x waiting immediately. PP is never restored. See the handoff
+for repeat/cancellation contracts and tests.
+
+Exploration floors retain their initial three enemies. Once cleared, one hundred full
+enemy-free turns spawn one Stunky in a hidden reachable room outside the
+player's room/corridor. The clearing turn is excluded; this repeats after each
+clear. Boss arena and diagnostic fixtures are exempt.
+
+## Status moves and effective stats (2026-11-08)
+
+I assigns Leer (27 PP, adjacent enemy Defense-1), Growl (20 PP, same-room
+enemies Attack-1) and Withdraw (Water, 16 PP, self Defense+1). They cause no
+direct damage and cost one turn/PP even with no target or a capped stage.
+Stages clamp to -10..10. They last five subsequent turns; another status move
+refreshes the affected actor's entire stack timer. Expiry resets all stages and
+logs the return to normal. Floors/new runs clear stages and timers silently.
+Effective stats floor base times the supplied Explorers offensive/defensive
+lookup numerator/256. Base stats and neutral damage results above are unchanged.
+One Leer gives Stunky Defense12; Growl gives Attack16; Withdraw gives Turtwig
+Defense53. All authored physical/special/basic damage uses this shared accessor.
+Drapion still uses its existing fixed18 scripted-charge fallback pending authored
+boss stats; no new boss stats or replacement damage formula were introduced.
+
+## Authored Drapion combat (2026-11-09)
+
+Supersedes the historical HP30/fixed18 fallback above. Drapion is Poison/Dark,
+level30, HP92, Attack50, Defense43, Sp. Atk47, Sp. Def43. At an actual attack
+decision, choose95% Bug/Physical X-Scissor (power40, PP10) or5% neutral basic
+(power1, multiplier0.5). X-Scissor keeps the existing frozen two-tile lane,
+charge and mandatory one-turn recharge, spending PP only on execution whether
+hit or miss. Basic uses the same lane immediately without charge/recharge.
+Exhaustion always selects basic. Both use shared effective stats/formula.
+
+| Starter | Boss basic damage | X-Scissor damage | Player move damage | Hits to defeat HP92 |
+| --- | ---: | ---: | ---: | ---: |
+| Chimchar | 19 | 61 | 22 | 5 |
+| Piplup | 18 | 60 | 22 | 5 |
+| Turtwig | 17 | 57 | 24 | 4 |
+
+These are neutral, unstaged, no-healing values. There is no type-chart lookup
+yet; Bug gives no STAB to Poison/Dark Drapion. A full-health starter survives
+one X-Scissor with15/20/10 HP, but two are lethal. Dodging/recharge windows are
+critical; basics have no telegraph and become the sole attack after10 executed
+X-Scissors. No coefficients, starter/Stunky stats or boss timing were rebalanced.
+
+## Elemental projectile moves (2026-11-13)
+
+Entering Floor 3 (configurable `Main.elemental_move_floor`) teaches the starter
+its `floor_unlock_move` once per run, into slot O. Starters now carry types
+Fire/Water/Grass, so these moves receive STAB1.5; existing Normal moves and
+basics are unaffected. There is still no type chart (effectiveness neutral).
+
+| Starter | Move | Type | Category | Power | PP | Range |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Chimchar | Ember | Fire | Special | 6 | 10 | 4 |
+| Piplup | Bubble | Water | Special | 6 | 10 | 4 |
+| Turtwig | Razor Leaf | Grass | Physical | 8 | 10 | 4 |
+
+All three use one straight projectile pattern: up to four tiles in the facing
+direction following `can_traverse()`, stopping at the first wall/elevation
+change and hitting only the first enemy or boss in the lane. Misses still spend
+PP and a turn.
+
+| Starter | vs Stunky (HP42) | Hits | vs Drapion (HP92) | Hits |
+| --- | ---: | ---: | ---: | ---: |
+| Chimchar Ember | 50 | 1 | 31 | 3 |
+| Piplup Bubble | 54 | 1 | 35 | 3 |
+| Turtwig Razor Leaf | 60 | 1 | 38 | 3 |
+
+Compared with the slot-U moves (36/37/39 vs Stunky, 22/22/24 vs Drapion), the
+unlock is a limited-PP ranged finisher. Powers/PP are configuration; tune after
+manual playtesting.
+
+
+# Superseded lighting preset notes before accepted-state audit (2026-12-02)
+
+Historical resource values/performance evidence; current config resources take precedence.
+
+# Alpha lighting presets
+
+Godot 4.4.1 Forward+. This lighting pass leaves the existing uncommitted terrain work, all environmental geometry, gameplay, camera and material maps unchanged.
+
+## Switching
+
+The shared Main scene contains `LightingPresets`, inherited by Demo and Limit Testing. Its `selected_preset` Inspector setting selects startup A/B/C. **A remains the default.** In development builds, **F4** cycles A -> B -> C and prints the selected name. Hold/repeat does not cycle repeatedly. Disable `debug_switch_enabled` to remove the hotkey. Preset selection persists through R and floor transitions because the controller remains with Main. Programmatic switching: `get_node("LightingPresets").apply_preset(1)`.
+
+Editable resources:
+
+- `config/lighting/baseline.tres`
+- `config/lighting/natural_sunlight.tres`
+- `config/lighting/atmospheric.tres`
+- `config/lighting/spring_hd2d.tres` (D, 2026-11-13)
+
+A captures the actual scene light and environment at startup rather than approximating them with new constants. Every selection restores that capture before applying its overrides. Environment resources are duplicated so editing a live preset cannot change the original scene or another game instance. Switching changes no fog materials, sprite configuration, mesh, camera, visibility cache or gameplay state. The controller has no process callback.
+
+## Settings and assessment
+
+| Setting | A: current baseline | B: natural sunlight | C: atmospheric HD-2D |
+| --- | --- | --- | --- |
+| Primary lights | One directional | Same single directional | Same single directional |
+| Sun direction | Exact scene transform | Euler (-48, -32, 0) degrees | Same as B |
+| Sun RGB | White | (1.00, 0.94, 0.84) | Same as B |
+| Sun energy | 0.90 | 1.00 | 1.00 |
+| Angular distance | 0.50 degrees | 0.50 degrees | 0.75 degrees |
+| Ambient RGB | (1, 1, 1) | (0.78, 0.85, 1.00) | (0.72, 0.80, 0.94) |
+| Ambient energy | 0.25 | 0.30 | 0.27 |
+| Shadow bias / normal bias | 0.03 / 0.20 | 0.025 / 0.12 | Same as B |
+| Directional shadow range | 40 | 40 | 40 |
+| Shadow cascades/atlas/filter quality | Original project settings | Unchanged | Unchanged |
+| SSAO | Off | Off | On: radius 0.65, intensity 0.55, power 1.15, detail 0.35 |
+
+Ambient illumination remains color-based. Reflected environment light remains disabled as in A; direct material highlights remain available. No sky/reflection probe, SSAO global-quality override, SSR, SSIL, SDFGI, VoxelGI, volumetric fog, bloom, exposure, tonemapping, color grading or camera change was added. C changes the angular source size modestly; it does not increase the shadow atlas or number of lights.
+
+The original white ambient and relatively broad top lighting make small ledges look flat. B gives cracks and ledges more directional contrast, warmer exposed stone and cooler readable shadow fill. C adds restrained contact depth with a slightly cooler/darker ambient balance and modest softness. In normal-renderer previews, bright paths and sprite silhouettes remain distinguishable in enclosed elevation-0 rooms, open elevation-1 platforms, ramp approaches and upper bridges. Distant nonbright terrain remains deliberately dim under the existing fog rules; lighting does not replace discovery or selectively fading geometry.
+
+## Material limits
+
+- Imported OBJ/MTL floors and conventional walls mostly use flat material colors with **modeled** cracks, chips and masonry. Their small cracks can receive directional shading and geometric shadows; they are not painted high-resolution texture detail. Half-height wall scaling compresses some of that relief.
+- Cave/cliff materials already reuse 128x128 albedo/normal/roughness maps baked from the authored floor model. Cliff normal strength is 0.3, with restrained high roughness. Continuous ground uses the same stone signal and derivative relief. This existing shared-map prototype is retained rather than duplicating materials for each preset or adding another texture pipeline.
+- Normal maps change surface illumination, not the silhouette or physical shadow volume. Their source resolution/model relief and the shadow map's resolution limit tiny crack detail. Raising shadow intensity cannot fix missing geometry/maps. Better dedicated stone maps remain future art work if the baked relief is insufficient.
+- Characters remain unshaded, nearest filtered, billboarded, alpha-prepass sprites with double-sided shadow casting. Their colors stay independent of sun/ambient tint, while their cast shadows change direction/softness with the light. This preserves readability.
+
+## Validation and benchmark
+
+`validate_lighting_presets.gd` exercises all three inherited game modes: exact baseline/environment round trips, isolated scene resources, one light, no expensive unsupported effects, immediate switching without turns, F4 repeat filtering, restart persistence, and unchanged fog/occlusion/material state, camera, DungeonData and both generation/turn RNG. Existing lighting validation continues to check the original .25 ambient baseline and sprite shadow behavior.
+
+Normal comparison helper:
+
+```powershell
+& $godot --path . --log-file .godot/lighting_presets/benchmark.log --script res://tests/capture_lighting_presets.gd --quit-after 20000
+# Quick images only, not timing evidence:
+& $godot --path . --log-file .godot/lighting_presets/preview.log --script res://tests/capture_lighting_presets.gd -- preview
+```
+
+Fixed seeds 4 and 17, four identical poses each (enclosed lower room, exposed upper platform, ramp approach and shallow upper bridge). Each preset warms 60 frames and samples 120 at actual 1920x1080, Forward+, 100 Hz V-Sync, max_fps=0. All existing sprite/fog/terrain optimizations remain enabled. No concurrent validation runner runs during the timed capture. Geometry is built once per seed and never rebuilt to switch lights.
+
+For seed 4's lower/upper views, a separate 30-frame warmup/90-frame shadow-off sample estimates the total shadow-associated cost. Its delta is **not an isolated GPU shadow-pass timestamp**: it includes changes in filtering, shading and pass scheduling. Exact pass timings require the Godot Visual Profiler. Raw data, measured settings, screenshots and logs live in ignored `.godot/lighting_presets/`.
+
+All **40/40 validation scripts** reported PASS with no script/assertion/parse/shader failures. Headless import registered the new classes; normal GPU captures completed with valid images and a PASS marker. Existing certificate-store/editor-settings/shader-cache save errors remain in the restricted environment. The GPU process exits 1 after cache-save errors despite completing its capture; these are separate from shader compilation or test assertions. Some validation shutdown resource warnings also remain.
+
+Pooled comparison across eight matched views (960 measured frames per preset):
+
+| Preset | Frame mean ms | Frame p95 ms | Frame p99 ms | GPU mean ms | Render CPU mean ms | Mean draw calls | Frames >16.67 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A baseline | 10.005 | 10.735 | 12.313 | 3.949 | 3.265 | 407.9 | 0 / 960 |
+| B natural sunlight | 9.991 | 10.699 | 11.697 | 3.878 | 3.280 | 418.4 | 0 / 960 |
+| C atmospheric | 10.083 | 11.601 | 13.721 | 4.413 | 3.428 | 420.8 | 1 / 960 |
+
+A and B had no sampled frames above 16.67 ms. C had one at 17.178 ms (0.104%). All preset p95/p99 values stayed below 16.67 ms, supporting 60 FPS headroom in these short idle views, not sustained exploration/combat/OBS certification. Timing differences below a few tenths of a millisecond include clock/scheduling noise.
+
+Estimated shadow-associated cost (on minus off), seed 4:
+
+| Preset / view | GPU difference ms | Shadow-associated draw calls |
+| --- | ---: | ---: |
+| A / lower | 1.297 | 213 |
+| B / lower | 0.796 | 208 |
+| C / lower | 1.087 | 209 |
+| A / upper | 0.533 | 67 |
+| B / upper | 1.033 | 70 |
+| C / upper | 0.617 | 70 |
+
+The light angle changes which objects enter shadow cascades, explaining some draw-call variation even though no geometry or light count changes. A/B/C all retain four directional shadow cascades (mode 2) and the 40-unit range. Current project SSAO quality and shadow-filter settings were both recorded as integer 2 and remain unmodified. Tonemapping stays linear (mode 0). C adds about 0.536 ms viewport GPU time over B on average; this combines SSAO and source-size changes and is not a standalone SSAO timestamp.
+
+**Alpha recommendation: B.** It gives visibly stronger crack/ledge contrast with warm sunlight and readable cooler shadows, at essentially baseline GPU cost. Character colors remain clear and the bright-path/dim-terrain contrast survives. C is a useful optional presentation comparison with modest extra cost, but its added contact-depth effect is subtle in these assets, so B preserves more headroom. A remains the startup default for a dependable comparison; select B in the LightingPresets Inspector for an Alpha run, or press F4 once.
+
+
+For interactive pass attribution in Godot 4.4.1: run the shared scene from the editor, open **Debugger > Visual Profiler**, enable profiling, stand at an unchanged tile, use F4, and compare the same render-pass categories after warmup. Share the per-pass GPU/CPU timings (especially shadow and SSAO passes), actual F3 resolution, preset, seed, tile and capture length. Keep the ordinary Profiler open separately for script/turn stalls. These editor timings include editor overhead; the standalone measurements above do not.
+
+## Files
+
+`scenes/main/main.tscn` adds only the controller node/script. New helpers: `scripts/core/dungeon_lighting.gd` and `dungeon_lighting_preset.gd`; three `config/lighting/*.tres` resources; `tests/validate_lighting_presets.gd` and `capture_lighting_presets.gd`; generated script UID companions; this report and the handoff. No renderer, material, generation or gameplay code was edited in this lighting pass.
+
+Godot references: [Environment / SSAO](https://docs.godotengine.org/en/4.4/classes/class_environment.html#class-environment-property-ssao-enabled), [DirectionalLight3D shadow range and cascades](https://docs.godotengine.org/en/4.4/classes/class_directionallight3d.html#class-directionallight3d-property-directional-shadow-max-distance).
+
+## D - Spring HD-2D (2026-11-13)
+
+`config/lighting/spring_hd2d.tres` is the fourth preset and the **Demo scene default** (`LightingPresets.selected_preset = 3` in `demo_main.tscn`); the shared `main.tscn` and Limit Testing keep A. F4 now cycles A -> B -> C -> D. `DungeonLightingPreset` gained an "HD-2D post-processing" group whose defaults are off, so A/B/C behave exactly as before.
+
+| Setting | D value |
+| --- | --- |
+| Sun | (-48, -32, 0) degrees, RGB (1.00, 0.96, 0.86), energy 1.05, angular 0.75 |
+| Ambient | RGB (0.80, 0.90, 0.80), energy 0.38 |
+| SSAO | On, same values as C |
+| Glow | On, intensity 0.35, bloom 0.1, HDR threshold 1.0, soft-light blend |
+| Depth fog | Off since 2026-11-23 (the pale green read as toxic gas). Stored for a later revisit: exponential, light RGB (0.80, 0.88, 0.76), density 0.008, aerial perspective 0.6, no sky/height fog |
+| Far blur | `CameraAttributesPractical` on the WorldEnvironment: far distance 19, transition 14, amount 0.06, near blur off |
+| Adjustments | Brightness 1.02, contrast 1.04, saturation 1.12 |
+| Tonemap | Filmic, exposure 1.0 |
+
+Volumetric fog remains owned by `SunlightAtmosphere`; presets never touch it. The baseline capture now includes `WorldEnvironment.camera_attributes`, restored on every selection. Tune the look in the preset resource: `far_blur_distance` governs how far past the player the background softens, `fog_density` how quickly out-of-bounds ridges fade toward the fog color.

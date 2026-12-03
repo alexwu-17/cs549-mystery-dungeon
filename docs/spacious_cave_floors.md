@@ -1,5 +1,7 @@
 # Spacious rooms and bounded cave backing
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 The standard configuration remains **42×32**, now requesting **6–9 rooms**, widths
 **5–8**, and heights **5–7**. Edit `config/standard_generation.tres` to change these
 ranges. Limit Testing keeps its own Resource and fixed benchmark. Legacy generation

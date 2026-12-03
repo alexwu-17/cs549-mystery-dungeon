@@ -84,7 +84,6 @@ func run() -> void:
 	fixture.add_child(atmosphere)
 	atmosphere.main = fixture
 	atmosphere.mesh_effect = MeshInstance3D.new()
-	atmosphere.mist = FogVolume.new()
 	atmosphere.receiver_tile = FinalFloorFactory.SPIRITOMB_CENTER
 	atmosphere.placement_safe = true
 	atmosphere._room_id = 0
@@ -120,7 +119,6 @@ func run() -> void:
 	style.free()
 	surround.free()
 	atmosphere.mesh_effect.free()
-	atmosphere.mist.free()
 	fixture.free()
 	renderer.free()
 	camera.free()

@@ -1,5 +1,7 @@
 # Rocky terrain joins and restored relief
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 This revision replaces the first narrow-bevel prototype after visual review. Changes remain uncommitted on `Midterm`; gameplay topology, generation, camera and the optimized turn/sprite systems are unchanged.
 
 ## Shape

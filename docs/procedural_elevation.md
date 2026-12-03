@@ -1,5 +1,7 @@
 # Procedural elevation
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 `DungeonData.ELEVATION_HEIGHT` is the single height setting: 3.0 world units
 (previously 1.0). `DungeonData.TILE_SIZE` remains 1.0. A procedural slope rises
 one level across exactly three tiles: atan(3 / 3) = 45 degrees. Changing the

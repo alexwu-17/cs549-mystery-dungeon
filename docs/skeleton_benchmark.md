@@ -1,5 +1,7 @@
 # Simple skeleton stress test
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 Run `scenes/main/limit_testing_main.tscn` with F6.
 
 - The fixed 30x22 map has four flat rooms and narrow connecting corridors.

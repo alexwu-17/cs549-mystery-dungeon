@@ -1,5 +1,7 @@
 # Failing validation tests (2026-12-01)
 
+Historical results for the listed commits, not a test run of the accepted 2026-12-02 baseline. See [CURRENT_STATE](CURRENT_STATE.md); no full suite was rerun during cleanup.
+
 This page lists the validation scripts that fail on `main` and on
 `merge-background-main`, what each failure looks like, why it fails (or why we
 suspect it does) and what to investigate to fix it. It is a hand-off note: no

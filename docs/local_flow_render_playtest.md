@@ -1,5 +1,7 @@
 # Local-flow normal-render playtest
 
+Historical experiment/report. Current production pursuit odds and initial spawn counts are in [CURRENT_STATE](CURRENT_STATE.md); these recorded policies/results were not re-simulated for the accepted-state cleanup.
+
 On 2026-11-24, `tests/profile_local_flow_playtest.gd` ran ten generated Demo floors with seeds 5492026–5492035. It used Godot 4.7.2 Forward+ via Metal on an Apple M1 Pro, with a 1920×1080 root viewport. Godot 4.4.1 was not available. This is an automated normal-render exercise, not a human playthrough or a baseline comparison against BFS.
 
 Each floor had 45 warmup frames followed by 12 seconds of sampled frames. A script chose legal least-visited movement steps, attacked adjacent enemies, and allowed real player/enemy presentation and turn completion; it did not force-complete actions. Five enemies spawned on each floor. To control the workload, the player was Chimchar, enemies were the default Stunky scene (the enemy spawn table was disabled), Ember was installed at full PP, respawning was disabled, and the player was invincible. The exercise produced 467 movement actions and 44 attacks in total. Some enemies remained at the end of the fixed sample, so it did not complete all encounters.

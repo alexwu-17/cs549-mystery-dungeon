@@ -54,7 +54,7 @@ func check_room_lifecycle(main: Node3D, effect: SunlightAtmosphere) -> void:
 		main.player.setup(tile,data,main.dungeon_renderer)
 		main.refresh_fog()
 		effect._update_context()
-		assert(not effect.mesh_effect.visible and not effect.mist.visible)
+		assert(not effect.mesh_effect.visible)
 		break
 	var placements := effect.room_placements
 	for room_id in anchors:
@@ -101,9 +101,9 @@ func validate() -> void:
 	var start_pixel := camera.unproject_position(anchor-effect.direction*effect.beam_length)
 	var end_pixel := camera.unproject_position(anchor)
 	assert(start_pixel.x < end_pixel.x and start_pixel.y < end_pixel.y)
-	for mode in [1,2,0,2,1,0]:
+	for mode in [1,0,1,0]:
 		effect.apply_mode(mode)
-		assert(effect.mesh_effect.visible == (mode == 1) and effect.mist.visible == (mode == 2))
+		assert(effect.mesh_effect.visible == (mode == 1))
 		assert(main.find_children("*","Light3D",true,false).size() == 1)
 		assert(main.find_children("*","CollisionObject3D",true,false).is_empty())
 		assert(effect.mesh_effect.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
@@ -111,13 +111,9 @@ func validate() -> void:
 		assert(effect.direction.is_equal_approx(-sun.global_basis.z.normalized()))
 		assert(Snapshots.snapshot(main.dungeon) == before and TestDungeonFactory.rng.state == rng_state and main.turn_rng.state == turn_state)
 		assert(LightingChecks.visual_values(main) == visuals)
-		if mode == 2:
-			assert(effect.lighting.world.environment.volumetric_fog_enabled and effect.lighting.world.environment.volumetric_fog_density == 0.0)
-		else:
-			assert(LightingChecks.environment_values(effect.lighting.world.environment) == baseline)
-			assert(sun.light_volumetric_fog_energy == fog_energy)
+		assert(LightingChecks.environment_values(effect.lighting.world.environment) == baseline)
+		assert(sun.light_volumetric_fog_energy == fog_energy)
 	effect.apply_mode(SunlightAtmosphere.Mode.MESH)
-	var updates := effect.mask_updates
 	assert(effect.get_node_or_null("AtmosphereControls") == null)
 	assert(not effect.has_method("_unhandled_key_input"))
 	for code in [KEY_L,KEY_F7]:
@@ -129,7 +125,6 @@ func validate() -> void:
 		key.pressed = false
 		root.push_input(key,true)
 	for i in range(5): effect._update_context()
-	assert(effect.mask_updates == updates)
 	# Following the player cannot move the shaft's world anchor.
 	for offset in DungeonData.CARDINALS:
 		var tile: Vector2i = main.player.grid_position+offset
@@ -138,14 +133,14 @@ func validate() -> void:
 		main.refresh_fog()
 		effect._update_context()
 		main.update_presentation()
-		assert(effect.receiver == anchor and effect.mask_updates == updates+1)
+		assert(effect.receiver == anchor)
 		break
 	# Force conceal/reveal without changing logical fog semantics in production.
 	var bright: Dictionary = main.dungeon.bright_tiles.duplicate()
 	main.dungeon.bright_tiles.clear()
 	effect.refresh_visibility()
 	effect.apply_mode(1)
-	assert(not effect.mesh_effect.visible and not effect.mist.visible)
+	assert(not effect.mesh_effect.visible)
 	main.dungeon.bright_tiles = bright
 	effect.refresh_visibility()
 	assert(effect.mesh_effect.visible)
@@ -158,14 +153,12 @@ func validate() -> void:
 		assert(not effect.placement_safe and not effect.mesh_effect.visible)
 		break
 	effect.place_at(effect.receiver_tile)
-	effect.apply_mode(2)
 	for preset in [2,0,1]:
 		effect.lighting.apply_preset(preset)
-		assert(effect.lighting.world.environment.volumetric_fog_enabled)
-		assert(effect.lighting.world.environment.ssao_enabled == (preset == 2))
+		assert(not effect.lighting.world.environment.volumetric_fog_enabled)
 		effect.apply_mode(0)
-		assert(not effect.lighting.world.environment.volumetric_fog_enabled and sun.light_volumetric_fog_energy == fog_energy)
-		effect.apply_mode(2)
+		assert(sun.light_volumetric_fog_energy == fog_energy)
+		effect.apply_mode(1)
 	main.start_new_run()
 	Helper.complete_introduction(main)
 	effect._update_context()
@@ -185,13 +178,11 @@ func validate() -> void:
 		var automatic: SunlightAtmosphere = game.get_node("SunlightAtmosphere")
 		assert(game.find_children("SunlightAtmosphere","",true,false).size() == 1)
 		assert(automatic.selected_mode == SunlightAtmosphere.Mode.MESH and automatic.mesh_effect.visible)
-		assert(automatic.mask_bounds.has_point(automatic.receiver_tile))
-		assert(automatic.mask_image.get_pixelv(automatic.receiver_tile-automatic.mask_bounds.position).r > 0.9)
-		assert(not automatic.mist.visible and automatic.get_node_or_null("AtmosphereControls") == null)
+		assert(automatic.get_node_or_null("AtmosphereControls") == null)
 		game.start_new_run()
 		Helper.complete_introduction(game)
 		automatic._update_context()
 		assert(automatic.selected_mode == SunlightAtmosphere.Mode.MESH and automatic.mesh_effect.visible)
 		game.free()
-	print("PASS: independent reversible prototypes, upper-left sun alignment, no added lights/collision, exact environment restoration, static anchor, dirty mask, concealment, overhang rejection, lighting and floor lifecycle")
+	print("PASS: accepted room mesh shafts, upper-left sun alignment, no added lights/collision, unchanged environment, static anchor, concealment, overhang rejection, lighting and floor lifecycle")
 	quit()

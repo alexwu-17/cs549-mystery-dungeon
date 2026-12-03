@@ -1,5 +1,7 @@
 # Validated environmental geometry
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 The default two-elevation renderer now builds and validates an environmental plan
 before instantiating support/filler meshes, then checks the instances before Main
 reveals the floor. Dungeon generation, gameplay tiles, movement, combat, routing,

@@ -1,5 +1,7 @@
 # Decorative upper terrain prototype
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 The current default uses the validated geometry pipeline described in
 [environment_geometry.md](environment_geometry.md). The comparisons below describe
 the preceding terrace prototype, available with `geometry_validation_enabled = false`.

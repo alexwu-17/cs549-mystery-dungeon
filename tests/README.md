@@ -17,8 +17,8 @@ python tests/run_validations.py --godot "$GODOT_BIN"
 python tests/run_validations.py --godot "$GODOT_BIN" --suite full
 ```
 
-The default `gameplay` group contains 22 checks. `full` discovers every
-`validate_*.gd` script (currently 60). Logs default to `.godot/validation/`;
+The default `gameplay` group is explicitly listed in `run_validations.py`.
+`full` discovers the current `validate_*.gd` scripts; counts change over time. Logs default to `.godot/validation/`;
 `--log-dir` selects another folder. The runner requires a zero exit, a `PASS:`
 message, and no script/parse/assertion errors. It stops failed scripts promptly
 and returns nonzero if any check fails. Engine cleanup/certificate warnings are
@@ -184,3 +184,5 @@ Pursuit comparison report (no production rule changes):
 The first trial on each map uses live fog-limited navigation; all ten follow the same verified walking path. Enemy/attack/turn-order seeds are paired across policies. Combat remains production logic; terrain rendering and presentation waits are omitted. See the report for encounter definitions and sampling limits.
 
 Screen fog: `godot --path . --script tests/validate_screen_fog.gd` checks dark/bright compositing, HUD isolation, live opacity and exact on/off restoration. No depth-aware atmosphere remains.
+
+Atmosphere cleanup: sunlight now has only off/mesh states; off is required by Spiritomb lighting. The unused volumetric comparison shader/node, environment clone and discovery-mask uploads were removed. `validate_sunlight_atmosphere.gd` checks accepted mesh/cache/lifecycle contracts; `validate_arena_material_scope.gd` and `validate_spiritomb_reveal.gd` cover final-floor use.

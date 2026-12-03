@@ -50,7 +50,7 @@ var turn_rng := RandomNumberGenerator.new()
 var resolving_turn: bool = false
 var loading_floor: bool = false
 var last_player_action_usec: int = 0
-## Loading screen (Pikachu looking around, progress bar) while a floor is
+## Loading screen (running Pikachu, progress bar) while a floor is
 ## generated. Headless runs (tests) load in one go unless forced.
 @export var animated_loading: bool = true
 ## The loading screen stays up at least this long, so it never just flashes.
@@ -375,7 +375,7 @@ func load_test_floor() -> void:
 		final_floor_sequence.initialize(self)
 	refresh_fog()
 	loading_floor = false
-	# Atmosphere owns a static height map: initialize it only after all staged
+	# Atmosphere caches beam bounds: initialize it only after all staged
 	# geometry/scenery and the player's new floor context have been installed.
 	var atmosphere := get_node_or_null("SunlightAtmosphere") as SunlightAtmosphere
 	if atmosphere != null:

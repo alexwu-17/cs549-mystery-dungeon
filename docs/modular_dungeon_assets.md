@@ -1,5 +1,7 @@
 # Modular dungeon asset integration
 
+Current Demo overview: [CURRENT_STATE](CURRENT_STATE.md). This system reference includes earlier configurations and developer-fixture paths; source/resources and the current baseline take precedence over historical defaults or status notes below.
+
 Source: MysteryDungeon_Godot_Import_Ready.zip. The seven OBJ/MTL pairs and supplied import notes are preserved in `assets/environment/modular_dungeon/`; no source geometry or material text was changed.
 
 `DungeonRenderer` uses `ModularDungeonVisuals` to share imported mesh surfaces and fog-material variants:
