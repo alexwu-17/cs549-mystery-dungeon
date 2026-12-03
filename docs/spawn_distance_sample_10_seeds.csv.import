@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bbbsab02q3bju"
+
+[deps]
+
+files=["res://docs/spawn_distance_sample_10_seeds.enemy.translation", "res://docs/spawn_distance_sample_10_seeds.spawn.translation", "res://docs/spawn_distance_sample_10_seeds.distinct.translation", "res://docs/spawn_distance_sample_10_seeds.room.translation", "res://docs/spawn_distance_sample_10_seeds.player.translation", "res://docs/spawn_distance_sample_10_seeds.player.translation", "res://docs/spawn_distance_sample_10_seeds.enemy.translation", "res://docs/spawn_distance_sample_10_seeds.enemy.translation", "res://docs/spawn_distance_sample_10_seeds.path.translation"]
+
+source_file="res://docs/spawn_distance_sample_10_seeds.csv"
+dest_files=["res://docs/spawn_distance_sample_10_seeds.enemy.translation", "res://docs/spawn_distance_sample_10_seeds.spawn.translation", "res://docs/spawn_distance_sample_10_seeds.distinct.translation", "res://docs/spawn_distance_sample_10_seeds.room.translation", "res://docs/spawn_distance_sample_10_seeds.player.translation", "res://docs/spawn_distance_sample_10_seeds.player.translation", "res://docs/spawn_distance_sample_10_seeds.enemy.translation", "res://docs/spawn_distance_sample_10_seeds.enemy.translation", "res://docs/spawn_distance_sample_10_seeds.path.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

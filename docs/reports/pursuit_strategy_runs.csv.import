@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bsyee3ae26mma"
+
+[deps]
+
+files=["res://docs/reports/pursuit_strategy_runs.floor.translation", "res://docs/reports/pursuit_strategy_runs.initial.translation", "res://docs/reports/pursuit_strategy_runs.strategy.translation", "res://docs/reports/pursuit_strategy_runs.repetition.translation", "res://docs/reports/pursuit_strategy_runs.turns.translation", "res://docs/reports/pursuit_strategy_runs.enemies.translation", "res://docs/reports/pursuit_strategy_runs.enemies.translation", "res://docs/reports/pursuit_strategy_runs.enemies.translation", "res://docs/reports/pursuit_strategy_runs.multi.translation", "res://docs/reports/pursuit_strategy_runs.simultaneous.translation", "res://docs/reports/pursuit_strategy_runs.hp.translation", "res://docs/reports/pursuit_strategy_runs.damage.translation", "res://docs/reports/pursuit_strategy_runs.reached.translation", "res://docs/reports/pursuit_strategy_runs.died.translation", "res://docs/reports/pursuit_strategy_runs.average.translation", "res://docs/reports/pursuit_strategy_runs.average.translation"]
+
+source_file="res://docs/reports/pursuit_strategy_runs.csv"
+dest_files=["res://docs/reports/pursuit_strategy_runs.floor.translation", "res://docs/reports/pursuit_strategy_runs.initial.translation", "res://docs/reports/pursuit_strategy_runs.strategy.translation", "res://docs/reports/pursuit_strategy_runs.repetition.translation", "res://docs/reports/pursuit_strategy_runs.turns.translation", "res://docs/reports/pursuit_strategy_runs.enemies.translation", "res://docs/reports/pursuit_strategy_runs.enemies.translation", "res://docs/reports/pursuit_strategy_runs.enemies.translation", "res://docs/reports/pursuit_strategy_runs.multi.translation", "res://docs/reports/pursuit_strategy_runs.simultaneous.translation", "res://docs/reports/pursuit_strategy_runs.hp.translation", "res://docs/reports/pursuit_strategy_runs.damage.translation", "res://docs/reports/pursuit_strategy_runs.reached.translation", "res://docs/reports/pursuit_strategy_runs.died.translation", "res://docs/reports/pursuit_strategy_runs.average.translation", "res://docs/reports/pursuit_strategy_runs.average.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
