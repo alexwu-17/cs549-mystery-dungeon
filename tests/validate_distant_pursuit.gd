@@ -16,7 +16,7 @@ func validate() -> void:
 		enemy.movement_rng.seed = 8721
 		var chosen := 0
 		for trial in range(10000):
-			var next := enemy.distant_step(preferred,goal,{},distances,2)
+			var next := enemy.distant_step(preferred,goal,{},distances,3)
 			if next == preferred: chosen += 1
 			else: assert(next in [Vector2i(distance+1,1),Vector2i(distance,0),Vector2i(distance,2)])
 		var expected := 2000 if distance >= 40 else 6000
@@ -26,8 +26,9 @@ func validate() -> void:
 		enemy.grid_position = Vector2i(distance,1)
 		var preferred := Vector2i(distance-1,1)
 		var before := enemy.movement_rng.state
-		assert(enemy.distant_step(preferred,goal,{},distances,1) == preferred)
-		assert(enemy.movement_rng.state == before)
+		for count in [1,2]:
+			assert(enemy.distant_step(preferred,goal,{},distances,count) == preferred)
+			assert(enemy.movement_rng.state == before)
 		if distance <= 25:
 			assert(enemy.distant_step(preferred,goal,{},distances,7) == preferred)
 			assert(enemy.movement_rng.state == before)
@@ -45,10 +46,10 @@ func validate() -> void:
 		seed += 1
 	var blocked := {Vector2i(41,1):true,Vector2i(40,0):true}
 	enemy.movement_rng.seed = seed
-	assert(enemy.distant_step(preferred,goal,blocked,distances,2) == Vector2i(40,2))
+	assert(enemy.distant_step(preferred,goal,blocked,distances,3) == Vector2i(40,2))
 	enemy.movement_rng.seed = seed
 	blocked[Vector2i(40,2)] = true
-	assert(enemy.distant_step(preferred,goal,blocked,distances,2) == enemy.grid_position)
+	assert(enemy.distant_step(preferred,goal,blocked,distances,3) == enemy.grid_position)
 	var renderer := DungeonRenderer.new()
 	renderer.dungeon_data = data
 	root.add_child(renderer)
@@ -56,14 +57,14 @@ func validate() -> void:
 	enemy.reset_battle_state()
 	enemy.attack_policy = null
 	enemy.movement_rng.seed = seed
-	enemy.take_turn(goal,{Vector2i(41,1):true,Vector2i(40,0):true},Callable(),distances,true,2)
+	enemy.take_turn(goal,{Vector2i(41,1):true,Vector2i(40,0):true},Callable(),distances,true,3)
 	assert(enemy.grid_position == Vector2i(40,2))
-	# A lone actor still follows the exact route with absent/stale local flow data.
+	# Two remaining actors still use the exact route with absent/stale flow data.
 	enemy.grid_position = Vector2i(40,1)
 	before = enemy.movement_rng.state
-	enemy.take_turn(goal,{Vector2i(40,1):enemy},Callable(),{},true,1)
+	enemy.take_turn(goal,{Vector2i(40,1):enemy},Callable(),{},true,2)
 	assert(enemy.grid_position == preferred and enemy.movement_rng.state == before)
 	enemy.free()
 	renderer.free()
-	print("PASS: 25/26/39/40 distance boundaries, 60/20 percent optimal, lone-enemy exact path, blockers and movement entry point")
+	print("PASS: 25/26/39/40 distance boundaries, 60/20 percent optimal, one/two-enemy exact path, blockers and movement entry point")
 	quit()

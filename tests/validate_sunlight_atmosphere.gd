@@ -30,7 +30,17 @@ func check_room_lifecycle(main: Node3D, effect: SunlightAtmosphere) -> void:
 		anchors[room_id] = effect.receiver
 		supports[room_id] = effect.supporting_beams.duplicate(true)
 		assert(effect.supporting_beams.size() <= 2)
-		assert(effect.mesh_effect.mesh.surface_get_array_len(0) == 12*(1+effect.supporting_beams.size()))
+		assert(effect.mesh_effect.mesh.surface_get_array_len(0) == 24*(1+effect.supporting_beams.size()))
+		var arrays := effect.mesh_effect.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		# Check the primary and all supporting upper ends from every room tile,
+		# using the normal follow-camera displacement. None can enter the view.
+		var follow_offset: Vector3 = main.presentation_camera.global_position-main.player.global_position
+		for y in range(room.position.y,room.end.y):
+			for x in range(room.position.x,room.end.x):
+				var viewpoint: Vector3 = main.dungeon_renderer.get_entity_world_position(Vector2i(x,y))+follow_offset
+				for index in range(0,vertices.size(),12):
+					assert(viewpoint.distance_to(vertices[index]) > main.presentation_camera.far,"Shaft top must stay beyond the camera range throughout the room")
 		for beam in effect.supporting_beams:
 			assert(room.has_point(beam.tile) and beam.width < effect.effective_width)
 			assert(beam.length < effect.effective_length)
@@ -70,6 +80,7 @@ func check_room_lifecycle(main: Node3D, effect: SunlightAtmosphere) -> void:
 func validate() -> void:
 	TestDungeonFactory.rng.seed = 4
 	var main = load("res://scenes/demos/sunlight_demo.tscn").instantiate()
+	main.animated_loading = false
 	root.add_child(main)
 	Helper.complete_introduction(main)
 	await process_frame
@@ -166,6 +177,7 @@ func validate() -> void:
 	for path in ["main","demo_main","limit_testing_main"]:
 		TestDungeonFactory.rng.seed = 4
 		var game = load("res://scenes/main/%s.tscn"%path).instantiate()
+		game.animated_loading = false
 		root.add_child(game)
 		Helper.complete_introduction(game)
 		await process_frame

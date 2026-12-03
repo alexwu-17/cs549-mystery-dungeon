@@ -16,7 +16,10 @@ const ENCOUNTER_SPAWNS := {
 	Vector2i(0, 2): preload("res://scenes/enemies/feebas.tscn"),
 }
 
-const APPROACH_MIST_MULTIPLIER: float = 5.0
+const SNOW_FOG_MULTIPLIER: float = 1.3
+const APPROACH_FOG_MULTIPLIER: float = 3.0
+const SPIRITOMB_FOG_MULTIPLIER: float = SNOW_FOG_MULTIPLIER * 3.0
+const SEALED_FOG_MULTIPLIER: float = SNOW_FOG_MULTIPLIER * 2.0 * 3.0
 var approach_mist_material: ShaderMaterial
 var original_mist_opacity: float = 0.102
 
@@ -38,11 +41,11 @@ var corridor_camera_position := Vector3.ZERO
 func initialize(owner_main: Node3D) -> void:
 	main = owner_main
 	var atmosphere: SunlightAtmosphere = main.get_node("SunlightAtmosphere")
-	approach_mist_material = atmosphere.ground_mist.material_override
+	approach_mist_material = atmosphere.screen_fog.material
 	var opacity: Variant = approach_mist_material.get_shader_parameter("opacity")
 	if opacity != null:
 		original_mist_opacity = float(opacity)
-	approach_mist_material.set_shader_parameter("opacity", original_mist_opacity * APPROACH_MIST_MULTIPLIER)
+	set_fog_strength(APPROACH_FOG_MULTIPLIER)
 	backdrop = CorridorDreadBackdrop.new()
 	add_child(backdrop)
 	walls = FinalCorridorEnvironment.new()
@@ -163,6 +166,7 @@ func _seal_arena() -> void:
 		if generation != main.transition_generation or round_token != main.round_generation or main.game_over or main.victory:
 			return
 		_release_backdrop()
+		set_fog_strength(SEALED_FOG_MULTIPLIER)
 		main.player.transition_locked = false
 	)
 
@@ -186,7 +190,7 @@ func _begin_encounter() -> void:
 	main.player.transition_locked = true
 	main.floor_introduction.cover_immediately()
 	main.get_node("/root/MusicManager").stop_music(main)
-	_restore_approach_mist()
+	set_fog_strength(0.0)
 	var generation: int = main.transition_generation
 	var round_token: int = main.round_generation
 	var anchor: Vector2i = main.player.grid_position
@@ -229,6 +233,10 @@ func try_begin_spiritomb_reveal() -> bool:
 
 func spiritomb_occupies(tile: Vector2i) -> bool:
 	return is_instance_valid(spiritomb_reveal) and spiritomb_reveal.occupies(tile)
+
+func set_fog_strength(multiplier: float) -> void:
+	if approach_mist_material != null:
+		approach_mist_material.set_shader_parameter("opacity", original_mist_opacity * multiplier)
 
 func _restore_approach_mist() -> void:
 	if approach_mist_material != null:

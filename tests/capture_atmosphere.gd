@@ -8,7 +8,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	await Support.run(self, {"lighting": lighting_run, "sunlight": sunlight_run, "fog": fog_run, "mist": mist_run}, "lighting")
+	await Support.run(self, {"lighting": lighting_run, "sunlight": sunlight_run, "fog": fog_run}, "lighting")
 
 ## Normal Forward+ only: three lighting presets, fixed seeds/poses, 1080p.
 ## Writes local captures and raw samples to ignored .godot/lighting_presets/.
@@ -221,7 +221,6 @@ func fog_run() -> bool:
 	var effect=main.get_node("SunlightAtmosphere")
 	main.hud.hide()
 	main.process_mode=Node.PROCESS_MODE_DISABLED
-	effect.ground_mist.material.set_shader_parameter("preview_time",0.0)
 	var snapshot=Snapshots.snapshot(main.dungeon)
 	var rng=main.turn_rng.state
 	var hidden:Array=[]
@@ -243,50 +242,5 @@ func fog_run() -> bool:
 	for enemy in hidden: assert(not enemy.visible)
 	Support.save_image(on, "res://.godot/sunlight_prototypes/continuous_fog_beam.png")
 	print("PASS: beam crosses dark background pixels=",dark_changed,"; dungeon/fog/RNG unchanged, hidden enemies remain hidden")
-	main.free()
-	return true
-
-func mist_difference(a:Image,b:Image) -> float:
-	var aa=a.get_data()
-	var bb=b.get_data()
-	var total:=0.0
-	for i in range(aa.size()): total+=abs(int(aa[i])-int(bb[i]))
-	return total/aa.size()
-func mist_capture() -> Image:
-	for i in range(3): await process_frame
-	return Support.image(self)
-func mist_run() -> bool:
-	root.size=Vector2i(1920,1080)
-	TestDungeonFactory.rng.seed=4
-	var main=load("res://scenes/demos/sunlight_demo.tscn").instantiate()
-	root.add_child(main)
-	Helper.complete_introduction(main)
-	for i in range(30): await process_frame
-	main.hud.hide()
-	main.process_mode=Node.PROCESS_MODE_DISABLED
-	var ground=main.get_node("SunlightAtmosphere").ground_mist
-	var uploads=ground.uploads
-	ground.material.set_shader_parameter("preview_time",0.0)
-	var a=await mist_capture()
-	var frozen=await mist_capture()
-	assert(mist_difference(a,frozen)==0.0,"Frozen scene must match exactly")
-	ground.material.set_shader_parameter("preview_time",3.0)
-	var b=await mist_capture()
-	var delta=mist_difference(a,b)
-	assert(delta>0.01,"Mist alone must visibly change the frame")
-	Support.save_image(a, "res://.godot/sunlight_prototypes/mist_motion_0.png")
-	Support.save_image(b, "res://.godot/sunlight_prototypes/mist_motion_3.png")
-	ground.material.set_shader_parameter("preview_time",-1.0)
-	var live_a=await mist_capture()
-	# Advance rendered shader time explicitly even when the capture window is
-	# inactive. Merely awaiting process frames need not submit a GPU frame.
-	for i in range(180):
-		await process_frame
-		RenderingServer.force_draw(false, 1.0 / 60.0)
-	var live_b=await mist_capture()
-	var live_delta=mist_difference(live_a,live_b)
-	assert(live_delta>0.01, "Engine-time mist must animate; image delta=%f" % live_delta)
-	assert(ground.uploads==uploads, "Idle mist must not upload its mask")
-	print("PASS: isolated fog animation; frozen delta=0, 3s fog-only delta=",delta," live idle delta=",live_delta," (mean 8-bit channel levels); no mask uploads")
 	main.free()
 	return true

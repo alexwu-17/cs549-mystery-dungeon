@@ -1577,3 +1577,43 @@ Exports: docs/reports/pursuit_strategy_comparison.pdf (7 pages, rendered page pr
 User rejected the flat purple Spiritomb arena and requested the appearance preserved on Final-Gameplay-Systems, scoped to this floor. Compared historical SpiritombRoomStyle and CaveStoneMaterial directly: room tint/ambient/sun settings and the cave-stone generator are unchanged; the later untextured-floor request had explicitly removed albedo/normal/roughness maps from the purple arena. Restored unconditional CaveStoneMaterial.configure on the room-local copied material states, exactly as in the historical style. Keep stone_floor=false so the newer beige limestone treatment cannot replace this mapping. Changes occur only when SpiritombRoomStyle applies to the revealed square boss room; approach, Drapion, summer/winter floors and shared lighting/material defaults are untouched.
 
 Focused Godot4.4.1 normal Forward+ validate_arena_material_scope PASS: restored albedo/normal/roughness maps, 0.6 world-triplanar scale, 0.3 normal strength and 0.92 roughness, limestone disabled; other arena assertions still pass. Captured/inspected .godot/spiritomb-restored-stone.png with the purple room ambient and sun hidden: authored stone recesses/contrast are clearly visible again. validate_spiritomb_reveal also run for room lifecycle. No full suite. Original meshes/textures remain intact; no new assets or shader. Host certificate diagnostic persists.
+
+## Screen atmospheric fog only (2026-12-02)
+
+The depth-aware ground-mist shader, mesh, static height/coverage fields, seasonal height scaling, comparison mode and obsolete regression/capture helpers have been removed. Historical ground-mist entries above are superseded. SunlightAtmosphere.atmospheric_fog_enabled is the live on/off Inspector toggle. ScreenFog is a CanvasLayer 0 colour rectangle using shaders/screen_fog.gdshader, below HUD/loading layers. It samples scene colour once, with no depth, world height, tile/discovery boundary, grain or noise. Existing final-floor opacity multiplier uses this material directly. No per-floor atmosphere baking or per-frame parameter copying remains.
+
+In response to the overlay being too faint, strength now falls continuously from 1.8 times base opacity in dark areas to 0.06 times in bright areas, across luminance 0.15..0.80. Base opacity remains 0.102. Gameplay fog-of-war, sunlight beams and assets are untouched. One canvas draw plus screen copy; actual GPU cost unmeasured.
+
+Focused Godot 4.4.1 checks PASS: Forward+ screen overlay (dark-panel lift 0.113725, bright-panel change 0 at 8-bit readback, unchanged HUD, exact off restoration), animated floor loading, and final encounter/opacity restoration. Known host certificate/cache and loading-test shutdown warnings remain. No full suite.
+
+## Drifting cloud fog tuning (2026-12-02)
+
+User clarified that uniform scene haze is unwanted. Screen fog now uses two broad smooth noise scales drifting together at 2.5% screen-height/second horizontally, with a slight vertical component. Smoothly shaped cloud patches have fully clear gaps and retain luminance attenuation over bright surfaces. Peak strength is 0.75 times the existing opacity/brightness response, exactly half the preceding 1.5 multiplier; average coverage is lower still. No fine grain, depth sampling, terrain baking, new textures or extra draw passes. Existing atmospheric_fog_enabled toggle and final-floor opacity control remain.
+
+Focused Godot 4.4.1 Forward+ validate_screen_fog PASS: cloud peaks below half prior strength, clear gaps, deterministic clouds that move with time alone, unchanged bright panel/HUD, live opacity and exact off restoration. Dark peak red lift 0.082353 versus preceding uniform 0.168627 at 8-bit readback. GPU frame cost unmeasured; no full suite.
+
+## Winter cloud strength and final-two pursuit (2026-12-02)
+
+SunlightAtmosphere sets screen fog seasonal_opacity_scale to 1.3 only when renderer floor_number is 3 or 4 and its season is WINTER; all other floors explicitly reset to 1.0 at floor-context refresh. This leaves base opacity/final-floor control intact. Horizontal cloud shape, drift and toggle unchanged.
+
+Skeleton.take_turn and distant_step now bypass randomized distance penalties when living_enemy_count is known and <=2 (negative unknown-count sentinel retains previous behavior). The exact occupancy-aware route is used even with stale/absent local flow data. Three or more enemies retain existing distance odds. Historical report-only simulation policies remain unchanged.
+
+Focused Godot 4.4.1 validate_distant_pursuit PASS: one/two enemies take optimal steps without movement RNG draws, three-enemy 20/60 percent optimal boundaries and blocker/waiting behavior preserved. Forward+ validate_screen_fog PASS, including measured 1.3 seasonal opacity ratio, horizontal drifting patches, bright/HUD preservation and exact off restoration. No full suite.
+
+## Floor 6 phase-specific cloud opacity (2026-12-02)
+
+FinalFloorSequence no longer applies the legacy 5x approach multiplier. Initial corridor uses the forest baseline (1.0x); camera-return completion after sealing the diamond raises opacity to 2x the snowy baseline (2.6x forest). Stepping on the center battle marker sets opacity to zero for the four-enemy encounter. SpiritombReveal restores snow-baseline opacity (1.3x forest) while preparing the square arena under blackout. All use the existing horizontal cloud shader and respect the global enable toggle. Cancellation/teardown restores captured base opacity so subsequent floors do not inherit a phase override. Seasonal scale remains 1 on floor 6; its phase values already include the snow multiplier.
+
+Focused final-encounter and Spiritomb-reveal tests include assertions for approach, sealed room, battle-off and Spiritomb snow opacity; no full suite.
+
+## Floor 6 fog tripled (2026-12-02)
+
+User requested much stronger floor 6 clouds. FinalFloorSequence phase multipliers are now corridor 3.0x forest baseline, sealed diamond room 7.8x (three times the previous 2.6x), and Spiritomb 3.9x (three times the previous 1.3x). Center-marker initiation still sets opacity to zero throughout the four-enemy battle. Existing luminance suppression keeps bright lights clearer than dark scenery; cloud shape/clear gaps and other floors are unchanged. Cancellation still restores the captured baseline.
+
+## Faster cloud drift and upward-continuous sunlight (2026-12-02)
+
+Screen fog now advects left-to-right at 0.0625 screen heights/second, 2.5 times the preceding 0.025. Cloud shape, phase/season opacity and luminance response are unchanged.
+
+SunlightAtmosphere extends each default mesh shaft and supporting shaft upward with two constant-width ribbon quads in the existing shared surface/material. Original lower taper/receiver and floor-end fade remain; the upper fade is removed and streaks match across the extension join. Top endpoints are beyond a sphere enclosing the camera far-plane corners plus current target distance, full map span and margin, so ordinary gameplay camera movement anywhere in the room cannot expose a top edge. Existing room entry/exit gates, anchors, clearance placement and final-floor beam suppression remain. No new lights, nodes or draw calls; four additional triangles per shaft. Archived volumetric comparison is unchanged.
+
+Godot 4.4.1 validate_sunlight_atmosphere PASS headless and normal Forward+ including every-room-tile upper-end distance checks for primary/supporting beams, room exit concealment, cached anchors, gameplay/RNG invariance, overhang rejection and lighting lifecycle. Normal test explicitly disables animated loading to avoid checking partially loaded rooms. validate_screen_fog PASS normal Forward+ with increased drift. Known host certificate/cache and shutdown diagnostics remain; no full suite or frame-time benchmark.

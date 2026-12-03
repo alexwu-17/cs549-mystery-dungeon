@@ -104,6 +104,7 @@ func _begin_black() -> void:
 	room_style = SpiritombRoomStyle.new()
 	add_child(room_style)
 	room_style.apply(main, sequence.walls)
+	sequence.set_fog_strength(FinalFloorSequence.SPIRITOMB_FOG_MULTIPLIER)
 	main.player.facing = Vector2i.UP
 	main.player.setup(main.dungeon.player_spawn, main.dungeon, main.dungeon_renderer)
 	spiritomb = main._spawn_regular_enemy(FinalFloorFactory.SPIRITOMB_SPAWN, SPIRITOMB)

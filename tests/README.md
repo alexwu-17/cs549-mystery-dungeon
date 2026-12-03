@@ -119,7 +119,7 @@ to run every scenario in that group. Existing image output folders are retained.
 | `capture_characters.gd` | `pokemon_sprites` -> `sprites`; `pokemon_native_motion` -> `motion`; `drapion_swing` -> `boss`; `enemy_defeat` -> `defeat` |
 | `capture_ramps.gd` | `ramp_attacks` -> `attacks`; `front_ramp_sprites` -> `poses` |
 | `capture_environment.gd` | `environment_geometry` -> `foundations`; `cave_background` -> `backing`; `continuous_terrain` -> `terrain`; `wall_styles` -> `walls`; `upper_floor_variation` -> `rotation` |
-| `capture_atmosphere.gd` | `lighting_presets` -> `lighting`; `sunlight_atmosphere` -> `sunlight`; `sunlight_fog` -> `fog`; `ground_mist` -> `mist` |
+| `capture_atmosphere.gd` | `lighting_presets` -> `lighting`; `sunlight_atmosphere` -> `sunlight`; `sunlight_fog` -> `fog` |
 | `capture_visibility.gd` | `pokemon_visibility` -> `pokemon` |
 
 Existing diagnostic options `--exits`, `--edge`, `--before` and `--preview` remain
@@ -154,9 +154,7 @@ Floor material: `godot --headless --path . --script tests/validate_floor_materia
 
 Pixel environment: `godot --headless --path . --script tests/validate_pixel_environment.gd` checks the single-toggle off/on/off rollback, complete foliage/stone placement hashes, geometry, gameplay RNG, floor preservation, winter shader bindings and bridge vertex colors. Omit `--headless` and add `--disable-vsync` for integrated tree/cliff/bridge A/B captures and static viewport GPU timings at gameplay camera settings. `capture_pixel_environment.gd` renders three isolated representative assets with natural lighting and the approved floor as an inspection ground. Outputs go to `.godot/pixel-*.png`; these timings are not whole-game FPS measurements. Disable DungeonRenderer.pixel_environment_enabled and reload the floor to restore the preceding appearance.
 
-Ground mist coverage: `godot --path . --script tests/validate_ground_mist_coverage.gd` requires normal rendering for the regression. It reproduces tile-shaped holes caused by alpha-terrain sorting, verifies the fixed draw order restores mist, and checks depth-prepass/transparent sprite heads, unchanged discovery data and no idle mask uploads. Writes amplified/frozen inspection frames to `.godot/mist-sort-*.png`. Headless mode checks only normal/pixel fading-material priorities.
 
-Continuous floor atmosphere: `godot --headless --path . --script tests/validate_ground_mist.gd` checks the static two-triangle layer, floor-wide coverage independent of discovery, height/ramp fields and unchanged dungeon/RNG. `validate_ground_mist_coverage.gd` normal-render regression also checks lower/upper floors and sprite compositing; its headless mode covers only material ordering. GroundMist.refresh no longer uploads a discovery mask: only the sunlight/actor visibility masks depend on discovery.
 
 Stair stone finish: `godot --headless --path . --script tests/validate_stair_stone_finish.gd` checks small support-rock envelopes/clearance, exact original sampled tread heights and bounds, cache/rollback/unsealed path, darker cobbles, four-direction binding, fog/fade and unchanged dungeon/RNG. `godot --path . --disable-vsync --script tests/capture_stair_stone_finish.gd` captures isolated four-direction A/B and winter views at gameplay camera settings, reports GPU samples, and draws the fading shader. Toggle DungeonRenderer.stair_stone_finish_enabled and reload to restore original stairs.
 
@@ -167,11 +165,10 @@ Loose bridge rail grain: `godot --headless --path . --script tests/validate_loos
 
 Arena material and bridge fog checks (Godot 4.4.1):
 - `--path . --script tests/validate_arena_material_scope.gd`: Floor 5 surround mapping, untextured Floor 6 approach surfaces, historical cave-stone Spiritomb surfaces and boss-room-only shaft suppression. Normal runs capture `.godot/arena-material-{5,6}.png`.
-- `--path . --script tests/validate_bridge_fog_states.gd`: 850 bridge material bindings across movement/fog/fade transitions, winter lighting and GroundMist. Normal runs capture `.godot/bridge-fog-states.png`.
+- `--path . --script tests/validate_bridge_fog_states.gd`: 850 bridge material bindings across movement/fog/fade transitions, winter lighting and screen fog. Normal runs capture `.godot/bridge-fog-states.png`.
 Both support `--headless` for material assertions; normal Forward+ verifies rendering. These are focused checks, not a full suite.
 
 
-`validate_mist_loading_context.gd` reproduces old/partial renderer height-field caching during animated floor loads, then checks delayed initialization, adjacent bridge heights, one upload per completed floor and forest-only lowland mist scaling. Supports `--headless`. `validate_loading_screen.gd` additionally checks every walkable baked height after actual animated initial/stair loads.
 
 
 `validate_loading_pikachu.gd` checks running GIF atlas timing/frame regions and loading caption/nearest filtering. Run normally for GPU assertions that every eye highlight is white, exterior remains transparent and fade modulation is preserved; captures `.godot/loading-running-{0,1,2,3}.png`. Supports headless for basic bindings.
@@ -185,3 +182,5 @@ Pursuit comparison report (no production rule changes):
 2. `--headless --path . --script tests/simulations/export_pursuit_maps.gd` exports ground-truth terrain for after-run diagrams only.
 3. `python tools/build_pursuit_report.py` (matplotlib + numpy) audits paths/rosters/results and builds PDF, HTML, charts, CSV and summary JSON in `docs/reports/`.
 The first trial on each map uses live fog-limited navigation; all ten follow the same verified walking path. Enemy/attack/turn-order seeds are paired across policies. Combat remains production logic; terrain rendering and presentation waits are omitted. See the report for encounter definitions and sampling limits.
+
+Screen fog: `godot --path . --script tests/validate_screen_fog.gd` checks dark/bright compositing, HUD isolation, live opacity and exact on/off restoration. No depth-aware atmosphere remains.

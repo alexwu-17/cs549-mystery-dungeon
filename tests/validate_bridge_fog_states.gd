@@ -39,10 +39,8 @@ func run() -> void:
 	fixture.dungeon = data
 	fixture.dungeon_renderer = renderer
 	root.add_child(fixture)
-	var mist := GroundMist.new()
+	var mist := preload("res://scripts/effects/screen_fog.gd").new()
 	fixture.add_child(mist)
-	mist.build(fixture,Rect2i(-9,-5,18,10))
-	mist.material.set_shader_parameter("preview_time",0.0)
 	var bindings := 0
 	for x in [-3,0,3,0,-3]:
 		var tile := Vector2i(x,0)

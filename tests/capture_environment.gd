@@ -314,7 +314,6 @@ func rotation_run() -> bool:
 	main.refresh_fog()
 	for i in range(15): await process_frame
 	main.hud.hide()
-	main.get_node("SunlightAtmosphere").ground_mist.material.set_shader_parameter("preview_time",0.0)
 	var before=Snapshots.snapshot(main.dungeon)
 	var nodes:=0
 	var draws_before:=0.0

@@ -4,8 +4,13 @@ extends Node3D
 enum Mode { ORIGINAL, MESH, VOLUMETRIC }
 const MESH_SHADER = preload("res://shaders/sunlight_mesh.gdshader")
 const FOG_SHADER = preload("res://shaders/sunlight_mist.gdshader")
-const GROUND_MIST = preload("res://scripts/effects/ground_mist.gd")
-var ground_mist: MeshInstance3D
+const SCREEN_FOG = preload("res://scripts/effects/screen_fog.gd")
+var screen_fog: CanvasLayer
+## Cosmetic overlay only. Gameplay fog-of-war and beams remain independent.
+@export var atmospheric_fog_enabled: bool = true:
+	set(value):
+		atmospheric_fog_enabled = value
+		if is_instance_valid(screen_fog): screen_fog.visible = value
 var selected_mode: int = Mode.MESH
 @export_range(1.0,10.0,0.1) var beam_length: float = 6.0
 @export_range(0.3,3.0,0.1) var beam_width: float = 1.6
@@ -16,8 +21,6 @@ var selected_mode: int = Mode.MESH
 @export_range(0.0,0.1,0.005) var mist_density: float = 0.055
 @export_range(0.0,64.0,0.1) var scattering_energy: float = 40.8
 @export var auto_place_demo: bool = true
-## Preserve forest color in the lowlands; 1 restores the previous mist strength.
-@export_range(0.0,1.0,0.05) var forest_lowland_mist_scale: float = 0.5
 @export var anchor_tile := Vector2i.ZERO
 var main: Node3D
 var lighting: DungeonLighting
@@ -50,8 +53,9 @@ var _sun_cells: Dictionary = {}
 var supporting_beams: Array[Dictionary] = []
 
 func _ready() -> void:
-	ground_mist = GROUND_MIST.new()
-	add_child(ground_mist)
+	screen_fog = SCREEN_FOG.new()
+	add_child(screen_fog)
+	screen_fog.visible = atmospheric_fog_enabled
 	mesh_effect = MeshInstance3D.new()
 	mesh_effect.name = "SunlightMesh"
 	mesh_effect.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -90,6 +94,9 @@ func _update_context() -> void:
 	if main.dungeon_renderer.dungeon_data != data: return
 	if data.get_instance_id() != _floor_id:
 		_floor_id = data.get_instance_id()
+		var renderer: DungeonRenderer = main.dungeon_renderer
+		var winter := renderer.floor_number in [3, 4] and renderer.floor_season() == OutOfBoundsFoliage.Season.WINTER
+		screen_fog.material.set_shader_parameter("seasonal_opacity_scale", 1.3 if winter else 1.0)
 		_room_cache.clear()
 		_room_id = -99999
 		_index_sun_bounds()
@@ -101,10 +108,6 @@ func _update_context() -> void:
 		if GameModeConfig.is_final_floor(main.game_mode, main.floor_number) and not main.use_elevation_test:
 			bounds = bounds.merge(data.map_bounds)
 		mask_bounds = bounds.grow(2) if bounds.has_area() else Rect2i(data.player_spawn-Vector2i(12,12),Vector2i(24,24))
-		var renderer: DungeonRenderer = main.dungeon_renderer
-		var forest := renderer.floor_number in [1,2] and renderer.floor_season() == OutOfBoundsFoliage.Season.SUMMER_SPRING
-		ground_mist.material.set_shader_parameter("lowland_opacity_scale",forest_lowland_mist_scale if forest else 1.0)
-		ground_mist.build(main,mask_bounds)
 		mask_image = Image.create(mask_bounds.size.x,mask_bounds.size.y,false,Image.FORMAT_L8)
 		mask_texture = ImageTexture.create_from_image(mask_image)
 		for material in [mist_material]:
@@ -211,13 +214,29 @@ func rebuild(check_clearance: bool = true) -> void:
 
 func _append_shaft(tool: SurfaceTool, target: Vector3, width: float, length: float, across: Vector3, strength: float) -> void:
 	var start := target-direction*length
+	# End beyond the camera's far plane even after traversing the whole map.
+	# Preserve the existing lower taper, extending its narrow upper edge with
+	# a straight strip in the same mesh/material (no extra draw or node).
+	var camera: Camera3D = main.presentation_camera
+	var map_span := Vector2(main.dungeon.map_bounds.size).length()*DungeonData.TILE_SIZE
+	var viewport_size := camera.get_viewport().get_visible_rect().size
+	var aspect := maxf(viewport_size.x/maxf(viewport_size.y,1.0),viewport_size.y/maxf(viewport_size.x,1.0))
+	# Include the far-plane corners, not only its centre distance. Taking the
+	# larger aspect is conservative for either camera keep-aspect setting.
+	var half_fov := tan(deg_to_rad(camera.fov*0.5))
+	var view_radius := camera.far*sqrt(1.0+half_fov*half_fov*(1.0+aspect*aspect))
+	var extended_length := maxf(length,view_radius+camera.global_position.distance_to(target)+map_span+8.0)
+	var upper := target-direction*extended_length
 	for angle in [-0.22,0.22]:
 		var side := across.rotated(direction,angle)
 		var a := start-side*width*0.3
 		var b := start+side*width*0.3
 		var c := target+side*width*0.65
 		var d := target-side*width*0.65
-		for pair in [[a,Vector2(0,0)],[b,Vector2(1,0)],[c,Vector2(1,1)],[a,Vector2(0,0)],[c,Vector2(1,1)],[d,Vector2(0,1)]]:
+		var upper_a := upper-side*width*0.3
+		var upper_b := upper+side*width*0.3
+		for pair in [[upper_a,Vector2(0,-1)],[upper_b,Vector2(1,-1)],[b,Vector2(1,0)],[upper_a,Vector2(0,-1)],[b,Vector2(1,0)],[a,Vector2(0,0)],
+			[a,Vector2(0,0)],[b,Vector2(1,0)],[c,Vector2(1,1)],[a,Vector2(0,0)],[c,Vector2(1,1)],[d,Vector2(0,1)]]:
 			tool.set_color(Color(1,1,1,strength))
 			tool.set_uv(pair[1])
 			tool.add_vertex(pair[0])
@@ -294,7 +313,6 @@ func refresh_visibility() -> void:
 	if mask_image == null: return
 	mask_image.fill(Color.BLACK)
 	var data: DungeonData = main.dungeon
-	ground_mist.refresh(data)
 	for tile: Vector2i in data.bright_tiles:
 		if mask_bounds.has_point(tile): mask_image.set_pixelv(tile-mask_bounds.position,Color.WHITE)
 		for offset in DungeonData.CARDINALS:

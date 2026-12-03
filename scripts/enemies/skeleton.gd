@@ -102,10 +102,10 @@ func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occup
 		attack_leap.play(facing)
 		attack_requested.emit(attack_damage)
 		return
-	# The last enemy follows an exact occupancy-aware path, even if the optional
+	# The last two enemies follow exact occupancy-aware paths, even if the optional
 	# local flow field still contains distances from an earlier player position.
 	var next: Vector2i
-	if living_enemy_count == 1:
+	if living_enemy_count >= 0 and living_enemy_count <= 2:
 		next = next_step_toward(player_position,occupied)
 	elif local_flow:
 		next = local_flow_step(player_position,occupied,flow_distances)
@@ -183,7 +183,7 @@ func receive_damage(amount: int) -> void:
 
 func distant_step(preferred: Vector2i, goal: Vector2i, occupied: Dictionary, distances: Dictionary, living_enemy_count: int = -1) -> Vector2i:
 	# Distance is measured from the enemy's current tile along terrain paths.
-	if living_enemy_count == 1 or preferred == grid_position:
+	if (living_enemy_count >= 0 and living_enemy_count <= 2) or preferred == grid_position:
 		return preferred
 	var distance := int(distances.get(grid_position,int(distances[preferred])+1 if distances.has(preferred) else -1))
 	if distance <= CLOSE_STEP_THRESHOLD: return preferred

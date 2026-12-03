@@ -106,9 +106,6 @@ func signature(renderer: DungeonRenderer) -> Dictionary:
 
 func check_mist_context(main: Node3D) -> void:
 	var atmosphere: SunlightAtmosphere = main.get_node("SunlightAtmosphere")
-	var mist: GroundMist = atmosphere.ground_mist
 	assert(atmosphere._floor_id == main.dungeon.get_instance_id())
-	for tile: Vector2i in main.dungeon.tiles:
-		if not main.dungeon.is_walkable(tile): continue
-		var baked_height := mist.surface.get_pixelv(tile-mist.bounds.position).r
-		assert(is_equal_approx(baked_height,main.dungeon_renderer.get_entity_world_position(tile).y),"Mist used stale floor heights during staged loading")
+	assert(is_instance_valid(atmosphere.screen_fog))
+	assert(atmosphere.screen_fog.visible == atmosphere.atmospheric_fog_enabled)

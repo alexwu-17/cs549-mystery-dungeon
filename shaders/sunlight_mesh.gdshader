@@ -16,8 +16,10 @@ void fragment() {
 	// background without changing its fog material or revealing hidden actors.
 	float x = abs(UV.x*2.0-1.0);
 	float feather = pow(max(0.0,1.0-x*x),2.5);
-	float ends = smoothstep(0.0,0.16,UV.y)*(1.0-smoothstep(0.75,1.0,UV.y));
-	float streak = 0.78+0.22*cos(UV.x*17.0+UV.y*0.5);
+	// The shaft continues above the entire visible room. Only its floor end
+	// fades; UV.y <= 0 is the constant-width upward continuation.
+	float ends = 1.0-smoothstep(0.75,1.0,UV.y);
+	float streak = 0.78+0.22*cos(UV.x*17.0+max(UV.y,0.0)*0.5);
 	ALBEDO = beam_color*intensity;
 	ALPHA = opacity*feather*ends*streak*intersection*COLOR.a;
 }

@@ -30,6 +30,7 @@ func validate() -> void:
 	sequence.encounter_transition.pause()
 	sequence.encounter_transition.custom_step(2.0)
 	assert(main.enemies.size() == 4)
+	assert(is_zero_approx(main.get_node("SunlightAtmosphere").screen_fog.material.get_shader_parameter("opacity")))
 	main.player.battle_state.species = null
 	main.player.attack_damage = 10000
 	var music = root.get_node("MusicManager")
@@ -61,6 +62,7 @@ func validate() -> void:
 	await process_frame
 	await process_frame
 	assert(reveal.arena_ready)
+	assert(is_equal_approx(main.get_node("SunlightAtmosphere").screen_fog.material.get_shader_parameter("opacity"), 0.102 * 1.3 * 3.0))
 	reveal.animation.pause()
 	assert(reveal.phase == &"black" and reveal.black.visible and reveal.cry.playing)
 	assert(main.dungeon.tiles.size() == 81 and main.player.grid_position == arena.player_spawn)
