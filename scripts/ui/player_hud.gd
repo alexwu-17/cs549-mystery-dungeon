@@ -17,6 +17,8 @@ func set_victory(enemy_name: String = "Boss") -> void:
 	$Screen/GameOver/Center/Text/Title.text = "Demo Complete"
 	$Screen/GameOver/Center/Text/Title.add_theme_color_override("font_color", Color(0.2, 1, 0.3))
 	$Screen/GameOver/Center/Text/Hint.text = "You defeated {enemy}!\nPress R to restart the demo.".format({"enemy": enemy_name})
+	if enemy_name == "Spiritomb":
+		$Screen/GameOver/Center/Text/Hint.text += "\nPress C to play the credits."
 
 @onready var hp_bar: ProgressBar = $Screen/TopBar/Row/HPBar
 @onready var hp_label: Label = $Screen/TopBar/Row/HPLabel

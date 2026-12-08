@@ -22,6 +22,8 @@ var pending_scratch_impacts: Dictionary = {}
 @export var tutorial_music: AudioStream = preload("res://assets/audio/music/ibuki_tutorial_theme.ogg")
 signal tutorial_finished
 signal starter_selection_requested
+signal credits_requested
+var spiritomb_victory_ready: bool = false
 var starter_selection_pending := false
 var tutorial_controller: Node
 @export var game_mode: GameModeConfig.Mode = GameModeConfig.Mode.INFINITE
@@ -173,6 +175,12 @@ func acknowledge_move() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_C or event.physical_keycode == KEY_C):
+		if spiritomb_victory_ready and victory and not starter_selection_pending and credits_requested.has_connections():
+			starter_selection_pending = true
+			credits_requested.emit.call_deferred()
+			get_viewport().set_input_as_handled()
+			return
 	if _loading_screen_active and event.is_action_pressed("restart"):
 		# A restart mid-load would start a second load on top of this one.
 		get_viewport().set_input_as_handled()
@@ -196,6 +204,7 @@ func _request_starter_selection() -> bool:
 
 
 func start_new_run() -> void:
+	spiritomb_victory_ready = false
 	if is_instance_valid(next_floor_preparation): next_floor_preparation.cancel()
 	if is_instance_valid(tutorial_controller):
 		tutorial_controller.free()
@@ -788,6 +797,7 @@ func _finish_spiritomb_battle(enemy: Skeleton) -> void:
 		await enemy.character_visual.defeat_finished
 	if token != round_generation or not victory or game_over: return
 	hud.set_victory("Spiritomb")
+	spiritomb_victory_ready = true
 
 
 func _on_player_died() -> void:

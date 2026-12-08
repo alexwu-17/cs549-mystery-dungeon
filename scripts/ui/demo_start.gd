@@ -3,6 +3,7 @@ extends Control
 const GAMEPLAY = preload("res://scenes/main/demo_main.tscn")
 const Library = preload("res://scripts/effects/pokemon_sprite_library.gd")
 const Portrait = preload("res://scripts/ui/starter_portrait.gd")
+const CREDITS = preload("res://scenes/ui/credits.tscn")
 const SPECIES = [preload("res://config/species/chimchar.tres"), preload("res://config/species/piplup.tres"), preload("res://config/species/turtwig.tres")]
 const PROFILES = [preload("res://config/pokemon_chimchar.tres"), preload("res://config/pokemon_piplup.tres"), preload("res://config/pokemon_turtwig.tres")]
 ## Selection-screen track; leave empty for a silent menu.
@@ -15,6 +16,7 @@ var choosing: bool = false
 var choices: Array[Button] = []
 var portraits: Array[Control] = []
 var focused_index: int = 0
+var credits: Control
 
 
 func _ready() -> void:
@@ -58,6 +60,39 @@ func show_tutorial_choice() -> void:
 	options.add_child(yes)
 	options.add_child(_button("No", show_selection))
 	yes.grab_focus()
+
+
+func show_credits() -> void:
+	if is_instance_valid(credits) or is_instance_valid(gameplay) or is_instance_valid(tutorial):
+		return
+	choosing = false
+	$MenuMusic.stop()
+	menu.hide()
+	credits = CREDITS.instantiate()
+	credits.finished.connect(_finish_credits)
+	add_child(credits)
+
+
+func _finish_credits() -> void:
+	if not is_instance_valid(credits):
+		return
+	remove_child(credits)
+	credits.queue_free()
+	credits = null
+	show_tutorial_choice()
+	if menu_music != null:
+		$MenuMusic.play()
+
+
+func _play_victory_credits() -> void:
+	if not is_instance_valid(gameplay):
+		return
+	remove_child(gameplay)
+	gameplay.queue_free()
+	gameplay = null
+	$Background.show()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	show_credits()
 
 
 func show_tutorial() -> void:
@@ -169,6 +204,7 @@ func start_starter(index: int) -> void:
 	var scene: PackedScene = load(requested) if requested != "" else GAMEPLAY
 	gameplay = scene.instantiate()
 	gameplay.starter_selection_requested.connect(_return_to_selection)
+	gameplay.credits_requested.connect(_play_victory_credits)
 	gameplay.get_node("Player").species_data = SPECIES[index]
 	gameplay.get_node("Player/VisualController").profile = PROFILES[index]
 	menu.hide()

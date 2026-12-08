@@ -1,0 +1,245 @@
+[gd_scene load_steps=29 format=3 uid="uid://c8mpg1x85au33"]
+
+[ext_resource type="Script" uid="uid://dbm0as8bodc38" path="res://scripts/ui/credits.gd" id="1"]
+[ext_resource type="AudioStream" uid="uid://bh0xpfw58w0da" path="res://assets/credits/liyue_credits.ogg" id="2"]
+[ext_resource type="Texture2D" uid="uid://ckmjbnepsx66v" path="res://assets/credits/slides/mockup_image.png" id="slide_0"]
+[ext_resource type="Texture2D" uid="uid://cnpakmoi2pcgq" path="res://assets/credits/slides/idea_presentation_mockup.png" id="slide_1"]
+[ext_resource type="Texture2D" uid="uid://ccm8v3pyup01k" path="res://assets/credits/slides/idea_presentation_mockup_boss.png" id="slide_2"]
+[ext_resource type="Texture2D" uid="uid://b0s2cik8220ny" path="res://assets/credits/slides/first_3d_dungeon.png" id="slide_3"]
+[ext_resource type="Texture2D" uid="uid://bsr47vjil7cnx" path="res://assets/credits/slides/first_3d_gameplay.png" id="slide_4"]
+[ext_resource type="Texture2D" uid="uid://ce8w8scjvof2c" path="res://assets/credits/slides/mvp_minotaur.png" id="slide_5"]
+[ext_resource type="Texture2D" uid="uid://bdqd0bbybsqoi" path="res://assets/credits/slides/blender_assets_1.png" id="slide_6"]
+[ext_resource type="Texture2D" uid="uid://mslubkalaecj" path="res://assets/credits/slides/blender_assets_2.png" id="slide_7"]
+[ext_resource type="Texture2D" uid="uid://cwo55mrfdkhlj" path="res://assets/credits/slides/integrating_3d_assets.png" id="slide_8"]
+[ext_resource type="Texture2D" uid="uid://vqqulodaksof" path="res://assets/credits/slides/initial_occlusion.png" id="slide_9"]
+[ext_resource type="Texture2D" uid="uid://d6eqgvcbfopm" path="res://assets/credits/slides/better_upper_terrain.png" id="slide_10"]
+[ext_resource type="Texture2D" uid="uid://6ddi3h87y2dh" path="res://assets/credits/slides/refined_upper_terrain.png" id="slide_11"]
+[ext_resource type="Texture2D" uid="uid://dvqlq31b3h6qk" path="res://assets/credits/slides/assignment_4_MT_demo.png" id="slide_12"]
+[ext_resource type="Texture2D" uid="uid://vwbo5uvgaia3" path="res://assets/credits/slides/assignment_5_select.png" id="slide_13"]
+[ext_resource type="Texture2D" uid="uid://iq4dj07cwccf" path="res://assets/credits/slides/assignment_5_boss.png" id="slide_14"]
+[ext_resource type="Texture2D" uid="uid://cuu8vk68cf6ua" path="res://assets/credits/slides/assignment_6_demo.png" id="slide_15"]
+[ext_resource type="Texture2D" uid="uid://xgm6v0gplflf" path="res://assets/credits/slides/assignment_6_dungeon_projectile.png" id="slide_16"]
+[ext_resource type="Texture2D" uid="uid://bk2tdlyq8lvpr" path="res://assets/credits/slides/assignment_6_bonus.png" id="slide_17"]
+[ext_resource type="Texture2D" uid="uid://b0nufg6ev6egg" path="res://assets/credits/slides/assignment_6_bonus_boss.png" id="slide_18"]
+[ext_resource type="Texture2D" uid="uid://bxc5bornhi2md" path="res://assets/credits/slides/assignment_6_preemptive_boss.png" id="slide_19"]
+[ext_resource type="Texture2D" uid="uid://bcmij4mluxjou" path="res://assets/credits/slides/final_1.png" id="slide_20"]
+[ext_resource type="Texture2D" uid="uid://by7ix4paulunp" path="res://assets/credits/slides/final_2.png" id="slide_21"]
+[ext_resource type="Texture2D" uid="uid://rybr8dnd4o0j" path="res://assets/credits/slides/final_3.png" id="slide_22"]
+
+[sub_resource type="Animation" id="Animation_reset"]
+length = 0.001
+
+[sub_resource type="Animation" id="Animation_sequence"]
+resource_name = "sequence"
+length = 121.18
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Content/BackgroundImages:texture")
+tracks/0/interp = 0
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 4.83391, 9.66783, 14.5017, 19.3357, 24.1696, 29.0035, 33.8374, 38.6713, 43.5052, 48.3391, 53.173, 58.007, 62.8409, 67.6748, 72.5087, 77.3426, 82.1765, 87.0104, 91.8443, 96.6783, 101.512, 106.346, 111.18),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [ExtResource("slide_0"), ExtResource("slide_1"), ExtResource("slide_2"), ExtResource("slide_3"), ExtResource("slide_4"), ExtResource("slide_5"), ExtResource("slide_6"), ExtResource("slide_7"), ExtResource("slide_8"), ExtResource("slide_9"), ExtResource("slide_10"), ExtResource("slide_11"), ExtResource("slide_12"), ExtResource("slide_13"), ExtResource("slide_14"), ExtResource("slide_15"), ExtResource("slide_16"), ExtResource("slide_17"), ExtResource("slide_18"), ExtResource("slide_19"), ExtResource("slide_20"), ExtResource("slide_21"), ExtResource("slide_22"), null]
+}
+
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"sequence": SubResource("Animation_sequence")
+}
+
+[node name="Credits" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+credits_text = "[center]
+[font_size=48][b]Mystery Dungeon[/b][/font_size]
+
+[font_size=32][b]Group[/b][/font_size]
+
+Alexander Wu
+Arthur Levitsky
+Andrew Michael
+Shashwati Jha
+
+[font_size=32][b]Gameplay & Design[/b][/font_size]
+
+Alexander Wu
+Andrew Michael
+
+[font_size=32][b]Graphics[/b][/font_size]
+
+[font_size=22][b]Blender Asset Artist[/b][/font_size]
+Arthur Levtisky
+
+[font_size=22][b]Environmental Design[/b][/font_size]
+Andrew Michael
+Shashwati Jha
+
+[font_size=22][b]Dungeon Visuals & Asset Integration[/b][/font_size]
+Alexander Wu
+Andrew Michael
+Shashwati Jha
+
+[font_size=22][b]Lighting and Overlay Effects:[/b][/font_size]
+Shashwati Jha
+
+[font_size=32][b]Additional Asset Credits[/b][/font_size]
+
+[font_size=22][b]Pokémon Sprites[/b][/font_size]
+Spike Chunsoft
+PMD Sprite Repository
+sprites.pmdcollab.org
+
+[font_size=22][b]Nature Assets[/b][/font_size]
+Ultimate Nature Pack
+Quaternius
+
+[font_size=32][b]Third-Party Tools[/b][/font_size]
+
+[font_size=22][b]PixelFX[/b][/font_size]
+Patch & Hugo Duprez
+MIT License
+
+[font_size=32][b]Music[/b][/font_size]
+
+[font_size=22][b]Craggy Coast - Orchestral Remix[/b][/font_size]
+Original: Hideki Sakamoto
+Arrangement: David Karsten (drazorleaf)
+
+[font_size=22][b]Boss Battle! - Orchestral Remix[/b][/font_size]
+Original: Pokémon Mystery Dungeon
+Arrangement: David Karsten (drazorleaf)
+
+[font_size=22][b]Welcome to the World of Pokémon![/b][/font_size]
+Pokémon Mystery Dungeon: Explorers of Sky
+Soundtrack: noisycroak / Chunsoft
+
+[font_size=22][b]Sharp Eyes (Piano Melo Version)[/b][/font_size]
+Street Fighter III: 2nd Impact
+Hideki Okugawa
+
+[font_size=22][b]Champion Cynthia[/b][/font_size]
+Pokémon Diamond / Pearl / Platinum
+Go Ichinose
+
+[font_size=22][b]Battle! (Champion Cynthia)[/b][/font_size]
+Pokémon Diamond / Pearl / Platinum
+Junichi Masuda
+
+[font_size=22][b]Liyue[/b][/font_size]
+Yu-Peng Chen
+HOYO-MiX
+
+[font_size=32][b]Sound Effects[/b][/font_size]
+
+[font_size=22][b]Pokémon Level Up[/b][/font_size]
+Pokémon Diamond / Pearl
+Sound Effects: Satoshi Nohara
+
+[font_size=22][b]Spiritomb Cry[/b][/font_size]
+Pokémon Diamond / Pearl / Platinum
+Pokémon Cry Design: Go Ichinose
+
+[font_size=32][b]Special Thanks[/b][/font_size]
+
+Arthur's Friends
+Danrui Li
+Sen Zhang
+
+
+
+"
+
+[node name="Black" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Content" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BackgroundImages" type="TextureRect" parent="Content"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="RichTextLabel" parent="Content"]
+layout_mode = 0
+offset_right = 1920.0
+mouse_filter = 2
+theme_override_font_sizes/bold_italics_font_size = 36
+theme_override_font_sizes/italics_font_size = 36
+theme_override_font_sizes/normal_font_size = 36
+theme_override_font_sizes/bold_font_size = 36
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="SpriteParade" type="Control" parent="Content"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -160.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2")
+
+[node name="ThankYou" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 48
+text = "Thank You for Playing!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Timeline" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("Library")
+}
+
+[node name="FadeToBlack" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
