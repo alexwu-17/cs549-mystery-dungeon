@@ -13,6 +13,6 @@ starting_moves = Array[ExtResource("move_script")]([ExtResource("move")])
 level = 10
 maximum_hp = 34
 attack = 19
-special_attack = 19
+special_attack = 23
 defense = 12
 special_defense = 12

@@ -18,6 +18,12 @@ static var last_quality_report: Dictionary = {}
 static var last_quality_attempts: Array[Dictionary] = []
 static var last_layout_quality: Dictionary = {}
 static var _default_config: DungeonGenerationConfig
+## Optional, read-only presentation observer. Ordinary generation leaves this unset.
+static var generation_observer: Callable
+
+static func _observe_generation(event: String, dungeon: DungeonData, extra: Dictionary = {}) -> void:
+	if generation_observer.is_valid(): generation_observer.call(event, dungeon, extra)
+
 
 
 static func get_default_config() -> DungeonGenerationConfig:
@@ -126,11 +132,13 @@ static func create_test_dungeon(placement_attempts: int = -1, map_size: Vector2i
 			dungeon.generation_attempts = attempt + 1
 			dungeon.routing_attempts = routing_attempts
 			finish_spawns(dungeon, map_size, skeletons,distinct_rooms)
+			_observe_generation("accepted", dungeon, {"attempt": attempt + 1})
 			last_statistics = {"layouts": attempt + 1, "routes": routing_attempts, "fallback": false, "size": map_size}
 			last_quality_report = last_layout_quality
 			if not last_quality_report.is_empty(): last_quality_report["outcome"] = "accepted"
 			record_quality_statistics()
 			return dungeon
+		_observe_generation("rejected_layout", dungeon, {"attempt": attempt + 1})
 	push_warning("Elevation generation exhausted %d layouts at %s; using known-valid elevated fallback." % [limit, map_size])
 	push_warning("Generation fallback uses two 4x4 rooms and an east-uphill ramp, irrespective of requested room counts/dimensions.")
 	var fallback := create_fallback_dungeon()
@@ -151,12 +159,16 @@ static func try_layout(placement_attempts: int, size: Vector2i, config: DungeonG
 	var dungeon := DungeonData.new()
 	var desired_rooms := rng.randi_range(5 if config == null else config.minimum_rooms, 7 if config == null else config.maximum_rooms)
 	dungeon.map_bounds = Rect2i(Vector2i.ZERO, size)
+	_observe_generation("layout_start", dungeon, {"desired": desired_rooms})
 	for attempt in range(placement_attempts):
 		var w := rng.randi_range(4 if config == null else config.minimum_room_size.x, 7 if config == null else config.maximum_room_size.x)
 		var h := rng.randi_range(4 if config == null else config.minimum_room_size.y, 6 if config == null else config.maximum_room_size.y)
 		var room := Rect2i(rng.randi_range(1, size.x - w - 2), rng.randi_range(1, size.y - h - 2), w, h)
 		if not dungeon.rooms.any(func(other: Rect2i) -> bool: return other.grow(1).intersects(room)):
 			dungeon.rooms.append(room)
+			_observe_generation("room_accepted", dungeon, {"candidate": room, "attempt": attempt + 1})
+		else:
+			_observe_generation("room_rejected", dungeon, {"candidate": room, "attempt": attempt + 1})
 		if dungeon.rooms.size() >= desired_rooms:
 			break
 	if dungeon.rooms.size() < 2:
@@ -164,6 +176,7 @@ static func try_layout(placement_attempts: int, size: Vector2i, config: DungeonG
 	if config != null and config.require_minimum_rooms and dungeon.rooms.size() < config.minimum_rooms:
 		return dungeon
 	dungeon.room_elevations = assign_heights(dungeon.rooms.size(), config)
+	_observe_generation("elevations", dungeon)
 	last_layout_quality = evaluate_quality(dungeon, config)
 	if not last_layout_quality.is_empty(): last_layout_quality["stage"] = "before_rasterization"
 	for id in range(dungeon.rooms.size()):
@@ -172,6 +185,7 @@ static func try_layout(placement_attempts: int, size: Vector2i, config: DungeonG
 			for x in range(room.position.x, room.end.x):
 				dungeon.set_tile(Vector2i(x, y), TileType.FLOOR, dungeon.room_elevations[id])
 	dungeon.player_spawn = dungeon.rooms[0].get_center()
+	_observe_generation("rooms_carved", dungeon)
 	for id in range(1, dungeon.rooms.size()):
 		var a := dungeon.rooms[id - 1].get_center()
 		var b := dungeon.rooms[id].get_center()
@@ -184,9 +198,11 @@ static func try_layout(placement_attempts: int, size: Vector2i, config: DungeonG
 			var forbidden := Vector2i.DOWN if config.restrict_camera_hidden_ramps else Vector2i.ZERO
 			success = Router.elevated_connection(a if ha < hb else b, b if ha < hb else a, mini(ha, hb), dungeon, size, rng, forbidden) >= 0
 		if not success:
+			_observe_generation("connection_failed", dungeon, {"from": id - 1, "to": id})
 			dungeon.connections.clear()
 			return dungeon
 		dungeon.connections.append(Vector2i(id - 1, id))
+		_observe_generation("connection", dungeon, {"from": id - 1, "to": id})
 	return dungeon
 
 

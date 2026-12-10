@@ -17,5 +17,5 @@ level = 20
 maximum_hp = 90
 attack = 39
 special_attack = 45
-defense = 33
-special_defense = 35
+defense = 38
+special_defense = 38
