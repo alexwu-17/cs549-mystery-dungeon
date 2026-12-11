@@ -1,6 +1,6 @@
 # Presentation demonstrations
 
-The current pathfinding recording is `videos/pathfinding-alternating.mp4` (2026-12-10); `videos/pathfinding.mp4` preserves the previous pursuit policy. The generation recording is `videos/generation.mp4`. The MP4s are silent, 1920×1080 H.264 videos. The 3D generation recording uses Godot Compatibility and its trees and background differ visibly from Forward+ gameplay.
+The current pathfinding recording is `videos/pathfinding.mp4` (2026-12-10). The generation recording is `videos/generation.mp4`. The MP4s are silent, 1920×1080 H.264 videos. The 3D generation recording uses Godot Compatibility and its trees and background differ visibly from Forward+ gameplay.
 
 ## Pathfinding
 
@@ -20,7 +20,7 @@ To reproduce the alternating recording (Godot Movie Maker, followed by FFmpeg):
 
 ```powershell
 godot --path . --rendering-method gl_compatibility --resolution 1920x1080 --write-movie .godot/pathfinding-alternating.avi --fixed-fps 30 res://scenes/demos/pathfinding_presentation.tscn -- --record-demo
-ffmpeg -i .godot/pathfinding-alternating.avi -an -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart presentation/videos/pathfinding-alternating.mp4
+ffmpeg -i .godot/pathfinding-alternating.avi -an -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart presentation/videos/pathfinding.mp4
 ```
 
 The 2026-12-10 capture uses installed Godot 4.7.2 Compatibility. The final state is held for two seconds after reaching the stairs. It is a schematic simulation, not a gameplay performance measurement.

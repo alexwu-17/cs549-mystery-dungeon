@@ -1,6 +1,6 @@
 # Enemy pathfinding
 
-Current accepted implementation, finalized 2026-12-03. Standard pursuit uses targeted local distance refresh with cached distant values. Gameplay has no pathfinding strategy toggles. Original and exact-route comparison implementations exist only in offline test fixtures.
+The targeted local distance refresh was finalized on 2026-12-03; the alternating enemy-phase pursuit policy was added on 2026-12-10. Standard pursuit uses cached distant values. Gameplay has no pathfinding strategy toggles. Original and exact-route comparison implementations exist only in offline test fixtures.
 
 ## Shared distances and local refresh
 
@@ -32,7 +32,7 @@ As of 2026-12-10, a shared floor-local enemy-phase counter alternates probabilit
 
 On a failed probability roll below distance 40, the enemy stays in place without drawing a wandering alternative. At distance 40 and above, failed rolls still choose a valid wandering alternative or wait if none exists.
 
-With two or fewer known living enemies, movement instead uses exact occupancy-aware BFS and bypasses those random pursuit penalties. The negative unknown-count sentinel does not enable this override. The no-field BFS fallback remains for standalone fixtures and callers without a shared field.
+With two or fewer known living enemies, movement instead uses exact occupancy-aware BFS and bypasses those random pursuit penalties. Main still requests the shared field when regular enemies exist; the two-enemy rule changes movement selection, not field construction. The negative unknown-count sentinel does not enable this override. The no-field BFS fallback remains for standalone fixtures and callers without a shared field.
 
 ## Why refresh the departing strip?
 
@@ -40,9 +40,9 @@ The original local policy left tiles immediately outside the new 5x5 square with
 
 A rejected prototype erased that strip but restricted its replacement search to the local region. A reachable tile behind a detour could lose its number, causing an enemy to wait for a full rebuild. That implementation is removed. The accepted version follows the real route before replacing the distance. Its concrete regression test restores first contact from turn 58 to turn 19, matching the original method in that case.
 
-## Final evidence and presentation wording
+## Local-refresh evidence and presentation wording
 
-The [final 30-map comparison](targeted_final_30_comparison.md) covers five enemies on each standard map, with stationary, every-fourth-phase and every-phase moving-target workloads. Controlled first-contact tests use identical player-route prefixes and stop at contact to maintain legal occupancy.
+The [final 30-map comparison](targeted_final_30_comparison.md) compares the original and targeted local-refresh methods, not the later alternating-phase policy. It covers five enemies on each standard map, with stationary, every-fourth-phase and every-phase moving-target workloads. Controlled first-contact tests use identical player-route prefixes and stop at contact to maintain legal occupancy. The later policy changes distance thresholds, probability rolls and phase-based selection while retaining the same local-refresh and bounded-search mechanisms. These changes add little decision work per enemy, so the earlier comparison remains relevant to the cost and behavior of the local-refresh mechanism. However, the new policy was not measured in that comparison: different movement decisions can change encounter trajectories and subsequent workload, so the earlier timing and first-contact results are not measurements of the new policy.
 
 - Stationary: all 30 maps tied.
 - Movement every fourth phase: all 30 maps tied.
