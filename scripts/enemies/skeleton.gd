@@ -17,10 +17,6 @@ var active_projectile_plan: Dictionary = {}
 @export var attack_policy: EnemyAttackPolicy
 var attack_rng := RandomNumberGenerator.new()
 var movement_rng := RandomNumberGenerator.new()
-const DISTANT_STEP_THRESHOLD := 40
-const CLOSE_STEP_THRESHOLD := 25
-const DISTANT_PREFERRED_CHANCE := 0.2
-const MIDRANGE_PREFERRED_CHANCE := 0.6
 var active_attack_move: PokemonMoveData
 var battle_state: PokemonBattleState = PokemonBattleState.new()
 var health: EntityHealth:
@@ -66,7 +62,7 @@ func setup(start: Vector2i, data: DungeonData, renderer: DungeonRenderer) -> voi
 	position = dungeon_renderer.get_entity_world_position(grid_position)
 
 
-func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occupied: Callable = Callable(), flow_distances: Dictionary = {}, living_enemy_count: int = -1) -> void:
+func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occupied: Callable = Callable(), flow_distances: Dictionary = {}, living_enemy_count: int = -1, force_preferred: bool = false) -> void:
 	if health.current == 0:
 		return
 	var difference := player_position - grid_position
@@ -111,7 +107,7 @@ func take_turn(player_position: Vector2i, occupied: Dictionary, projectile_occup
 		next = local_flow_step(player_position,occupied,flow_distances)
 	else:
 		next = next_step_toward(player_position,occupied)
-	next = distant_step(next, player_position, occupied, flow_distances,living_enemy_count)
+	next = distant_step(next, player_position, occupied, flow_distances,living_enemy_count,force_preferred)
 	if next == grid_position or next == player_position or occupied.has(next) or (movement_bounds.has_area() and not movement_bounds.has_point(next)):
 		return
 	print("SKELETON MOVE: ", grid_position, " -> ", next)
@@ -179,15 +175,25 @@ func receive_damage(amount: int) -> void:
 		damage_tween.tween_property($EnemyMesh, "modulate", Color.WHITE, 0.15)
 
 
-func distant_step(preferred: Vector2i, goal: Vector2i, occupied: Dictionary, distances: Dictionary, living_enemy_count: int = -1) -> Vector2i:
+static func preferred_move_chance(distance: int) -> float:
+	if distance < 25: return 1.0
+	if distance < 40: return 0.8
+	if distance < 50: return 0.7
+	if distance < 60: return 0.6
+	return 0.5
+
+
+func distant_step(preferred: Vector2i, goal: Vector2i, occupied: Dictionary, distances: Dictionary, living_enemy_count: int = -1, force_preferred: bool = false) -> Vector2i:
 	# Distance is measured from the enemy's current tile along terrain paths.
-	if (living_enemy_count >= 0 and living_enemy_count <= 2) or preferred == grid_position:
+	if force_preferred or (living_enemy_count >= 0 and living_enemy_count <= 2) or preferred == grid_position:
 		return preferred
 	var distance := int(distances.get(grid_position,int(distances[preferred])+1 if distances.has(preferred) else -1))
-	if distance <= CLOSE_STEP_THRESHOLD: return preferred
-	var preferred_chance := DISTANT_PREFERRED_CHANCE if distance >= DISTANT_STEP_THRESHOLD else MIDRANGE_PREFERRED_CHANCE
+	var preferred_chance := preferred_move_chance(distance)
+	if preferred_chance >= 1.0: return preferred
 	if movement_rng.randf() < preferred_chance:
 		return preferred
+	# Nearby failed rolls pause pursuit instead of undoing progress.
+	if distance < 40: return grid_position
 	var alternatives: Array[Vector2i] = []
 	var current_distance := int(distances.get(grid_position, -1))
 	for direction: Vector2i in DIRECTIONS:

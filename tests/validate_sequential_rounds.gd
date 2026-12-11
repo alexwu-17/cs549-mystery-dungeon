@@ -9,6 +9,8 @@ func _initialize() -> void:
 func validate() -> void:
 	var main = load("res://scenes/main/main.tscn").instantiate()
 	load("res://tests/round_test_helper.gd").use_legacy_battle_stats(main)
+	main.animated_loading = false
+	main.next_floor_preparation_enabled = false
 	main.use_elevation_test = true
 	root.add_child(main)
 	load("res://tests/round_test_helper.gd").complete_introduction(main)
@@ -32,6 +34,7 @@ func validate() -> void:
 		acted.append(actor))
 	var orders: Dictionary = {}
 	for seed_value in range(1, 7):
+		assert(main.enemy_phase_count == seed_value - 1)
 		acted.clear()
 		main.turn_rng.seed = seed_value
 		var expected_rng := RandomNumberGenerator.new()
@@ -57,6 +60,7 @@ func validate() -> void:
 		first.attack_leap.finish()
 		assert(acted.size() == 2)
 		Helper.complete(main)
+		assert(main.enemy_phase_count == seed_value)
 		assert(acted.size() == 3 and main.player.health.current == hp - 6)
 		assert(main.turn_rng.state == expected_rng.state)
 		assert(not main.resolving_turn and not main.player.round_locked)
@@ -92,6 +96,7 @@ func validate() -> void:
 	var old_token: int = main.round_generation
 	main.load_test_floor()
 	load("res://tests/round_test_helper.gd").complete_introduction(main)
+	assert(main.enemy_phase_count == 0)
 	assert(main.round_generation > old_token and not main.resolving_turn)
 	assert(not main.player.round_locked and not main.player.attack_leap.active)
 	main.player.basic_attack()

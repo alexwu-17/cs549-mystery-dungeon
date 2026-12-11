@@ -20,13 +20,17 @@ With more than two living enemies, each enemy searches at most 64 nearby tiles f
 
 Enemies act sequentially in shuffled order. Occupancy is updated after each action, so later enemies use the current positions of earlier enemies. Occupancy is checked during movement selection, separately from the terrain distance field.
 
-The existing distance-based pursuit policy remains:
+As of 2026-12-10, a shared floor-local enemy-phase counter alternates probability pursuit (odd phases) and guaranteed preferred pursuit (even phases). It resets on floor load; cancelled actions before the enemy phase do not advance it. Guaranteed phases reuse the existing bounded preferred step without extra searches or movement RNG draws. Attacks retain their existing priority. The probability phases use:
 
 | Recorded terrain distance | Chance of choosing the preferred step |
 | --- | ---: |
-| Up to 25 | 100% |
-| 26-39 | 60% |
-| 40 or more | 20% |
+| Below 25 | 100% |
+| 25-39 | 80% |
+| 40-49 | 70% |
+| 50-59 | 60% |
+| 60 or more | 50% |
+
+On a failed probability roll below distance 40, the enemy stays in place without drawing a wandering alternative. At distance 40 and above, failed rolls still choose a valid wandering alternative or wait if none exists.
 
 With two or fewer known living enemies, movement instead uses exact occupancy-aware BFS and bypasses those random pursuit penalties. The negative unknown-count sentinel does not enable this override. The no-field BFS fallback remains for standalone fixtures and callers without a shared field.
 

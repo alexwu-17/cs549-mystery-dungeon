@@ -1,5 +1,5 @@
 extends Control
-## Recording fixture: uses the production spawn, distance refresh, and movement routines.
+## Recording fixture: production spawn draw with one authored relocation; production pursuit.
 const Factory = preload("res://scripts/dungeon/test_dungeon_factory.gd")
 const LocalFlow = preload("res://scripts/enemies/enemy_local_flow.gd")
 const CELL := 20.0
@@ -55,7 +55,21 @@ func reset_demo() -> void:
 	data.player_spawn = player
 	Factory.rng.seed = 549
 	Factory.finish_spawns(data, data.map_bounds.size, 5, 4)
-	# Keep the production enemy draw, then place this fixture's goal in room 6.
+	# Presentation-only staging: move the additional room-2 enemy into room 3.
+	# Keep all production RNG draws and the other four starting positions intact.
+	var room_two_count := 0
+	var relocated := false
+	var presentation_spawn := Vector2i(42,8)
+	for i in range(data.enemy_spawns.size()):
+		if data.get_room_id(data.enemy_spawns[i]) != 1: continue
+		room_two_count += 1
+		if room_two_count <= 1: continue
+		assert(not relocated and data.is_walkable(presentation_spawn) and not data.enemy_spawns.has(presentation_spawn))
+		assert(data.get_room_id(presentation_spawn) == 2)
+		data.enemy_spawns[i] = presentation_spawn
+		relocated = true
+	assert(relocated, "Seed-549 presentation expected one additional room-2 enemy")
+	# Place this fixture's goal in room 6.
 	data.set_tile(data.stairs_position, DungeonData.TileType.FLOOR)
 	stairs = Vector2i(6,18)
 	if data.enemy_spawns.has(stairs): stairs = Vector2i(6,19)
@@ -165,7 +179,7 @@ func advance() -> void:
 			var step: Vector2i
 			if enemies.size() <= 2: step = enemy.next_step_toward(player, occupied)
 			else: step = enemy.local_flow_step(player, occupied, distances)
-			step = enemy.distant_step(step, player, occupied, distances, enemies.size())
+			step = enemy.distant_step(step, player, occupied, distances, enemies.size(), (phase + 1) % 2 == 0)
 			if step != player and not occupied.has(step) and step != enemy.grid_position:
 				enemy.local_previous_tile = enemy.grid_position
 				enemy.local_has_previous = true
@@ -184,6 +198,7 @@ func advance() -> void:
 	started = true
 	queue_redraw()
 	if player == stairs:
+		print("PASS: pathfinding presentation reached stairs; turns=", phase, " defeats=", defeats, " respawns=", respawns)
 		finished = true
 		paused = true
 		battle_note = "Player reached the stairs in room 6"
@@ -229,12 +244,17 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size), Color("101827"))
 	draw_string(font, Vector2(420,145), "PATHFINDING  |  %d ENEMIES" % enemies.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color.WHITE)
 	draw_string(font, Vector2(420,172), "Turn %d  •  %s  •  defeated %d  •  respawns %d" % [phase, "PAUSED" if paused else "PLAYING", defeats, respawns], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("c5d4e8"))
-	draw_string(font, Vector2(420,197), battle_note + "   |   " + note, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("9fb1c8"))
+	draw_string(font, Vector2(420,197), battle_note + "   |   " + ("Next: guaranteed pursuit" if phase % 2 == 1 else "Next: probability pursuit"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("9fb1c8"))
 	for tile: Vector2i in data.tiles:
 		var pos := OFFSET + Vector2(tile) * CELL
 		var value: int = distances.get(tile,-1)
 		var col := Color("253d4d")
-		if enemies.size() > 2: col = Color("253d4d") if value < 26 else (Color("6a5833") if value < 40 else Color("704242"))
+		if enemies.size() > 2:
+			if value < 25: col = Color("253d4d")
+			elif value < 40: col = Color("4b5935")
+			elif value < 50: col = Color("6a5833")
+			elif value < 60: col = Color("705039")
+			else: col = Color("704242")
 		draw_rect(Rect2(pos, Vector2(CELL-1,CELL-1)), col)
 		if enemies.size() > 2 and value >= 0:
 			draw_string(font, pos + Vector2(2,14), str(value), HORIZONTAL_ALIGNMENT_LEFT, CELL-2, 12, Color("dfe8e8"))
@@ -262,5 +282,5 @@ func _draw() -> void:
 	draw_circle(center, 9, Color("81e6b4"))
 	draw_string(font, center + Vector2(-4,5), "P", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("10221b"))
 	var footer := OFFSET.y + 23*CELL + 20
-	draw_string(font, Vector2(420,footer), "Blue 0–25  |  Gold 26–39  |  Red 40+  •  cached terrain distances" if enemies.size() > 2 else "Exact occupancy-aware BFS paths  •  player has infinite health", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
-	draw_string(font, Vector2(420,footer+22), "Four distinct-room spawns + one random  •  2 hits to defeat  •  empty turns: %d / %d" % [repopulation.empty_turns, respawn_delay], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("c5d4e8"))
+	draw_string(font, Vector2(420,footer), "<25: 100%  |  25-39: 80%  |  40-49: 70%  |  50-59: 60%  |  60+: 50%" if enemies.size() > 2 else "Exact occupancy-aware BFS paths  •  player has infinite health", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	draw_string(font, Vector2(420,footer+22), "Failed roll: wait below 40, wander at 40+  •  2 hits to defeat  •  empty turns: %d / %d" % [repopulation.empty_turns, respawn_delay], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("c5d4e8"))

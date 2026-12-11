@@ -48,6 +48,7 @@ var boss: Minotaur
 signal enemy_action_started(enemy: Node3D)
 signal round_finished
 var round_generation: int = 0
+var enemy_phase_count: int = 0 # Floor-local: even phases bypass pursuit randomness.
 var turn_rng := RandomNumberGenerator.new()
 var resolving_turn: bool = false
 var loading_floor: bool = false
@@ -283,6 +284,7 @@ func _bridge_junction(data: DungeonData) -> Vector2i:
 
 
 func load_test_floor() -> void:
+	enemy_phase_count = 0
 	if is_instance_valid(stairs_prompt): stairs_prompt.free()
 	stairs_prompt = null
 	if is_instance_valid(final_floor_sequence):
@@ -929,6 +931,8 @@ func run_enemy_turn(peaceful: bool = false) -> void:
 	await player.complete_action()
 	if token != round_generation:
 		return
+	enemy_phase_count += 1
+	var force_preferred := enemy_phase_count % 2 == 0
 	var order: Array[Node3D] = []
 	for enemy in enemies:
 		if is_instance_valid(enemy) and enemy.health.current > 0:
@@ -962,7 +966,7 @@ func run_enemy_turn(peaceful: bool = false) -> void:
 		if actor is Skeleton:
 			var previous: Vector2i = actor.grid_position
 			if not is_instance_valid(tutorial_controller) or tutorial_controller.enemy_can_act():
-				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances, enemy_occupancy.size())
+				actor.take_turn(player.grid_position, enemy_occupancy, func(tile: Vector2i): return tile == player.grid_position or is_enemy_occupied(tile), flow_distances, enemy_occupancy.size(), force_preferred)
 			if token != round_generation:
 				return
 			enemy_occupancy.erase(previous)
