@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PokemonSpeciesData" format=3 uid="uid://bcn5crhmb3ea8"]
+[gd_resource type="Resource" script_class="PokemonSpeciesData" load_steps=5 format=3 uid="uid://bcn5crhmb3ea8"]
 
 [ext_resource type="Resource" path="res://config/moves/shadow_ball.tres" id="ball"]
 [ext_resource type="Script" uid="uid://clf585ioq8m6l" path="res://scripts/combat/pokemon_move_data.gd" id="move_script"]

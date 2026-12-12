@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PokemonMoveData" format=3 uid="uid://byy71txc6o2ix"]
+[gd_resource type="Resource" script_class="PokemonMoveData" load_steps=2 format=3 uid="uid://byy71txc6o2ix"]
 
 [ext_resource type="Script" uid="uid://clf585ioq8m6l" path="res://scripts/combat/pokemon_move_data.gd" id="1"]
 

@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://b7cqo4g87duu1" path="res://scenes/main/main.tscn" id="1"]
 [ext_resource type="AudioStream" uid="uid://cehscmmhssqyt" path="res://assets/audio/music/cynthia_piano.ogg" id="2_piano"]
 
-[node name="DemoMain" unique_id=1807869604 instance=ExtResource("1")]
+[node name="DemoMain" instance=ExtResource("1")]
 floor_subtitles = {
 5: "Cavern Depths",
 6: "???"

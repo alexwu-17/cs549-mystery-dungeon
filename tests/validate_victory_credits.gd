@@ -14,6 +14,7 @@ func validate() -> void:
 		assert(not child is Button or child.text != "Credits")
 	entry.show_selection()
 	entry.start_starter(0)
+	assert(entry.get_node("MenuMusic").stream == null)
 	var main = entry.gameplay
 	Helper.complete_introduction(main)
 	var key := InputEventKey.new()
@@ -40,7 +41,11 @@ func validate() -> void:
 	assert(not entry.menu.visible)
 	entry.credits._finish()
 	assert(entry.credits == null and entry.menu.visible)
+	var menu_music: AudioStreamPlayer = entry.get_node("MenuMusic")
+	assert(menu_music.stream == entry.menu_music and menu_music.playing)
+	entry.show_selection()
+	assert(entry.choosing and menu_music.playing)
 	entry.free()
 	await process_frame
-	print("PASS: No menu Credits button; C gated to Spiritomb victory; actual key opens credits and restores menu")
+	print("PASS: No menu Credits button; C gated to Spiritomb victory; actual key opens credits and restores menu music through starter selection")
 	quit()

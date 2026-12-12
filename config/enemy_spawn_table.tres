@@ -1,6 +1,6 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" load_steps=2 format=3 uid="uid://cksagt6fle442"]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy_spawn_table.gd" id="1"]
+[ext_resource type="Script" uid="uid://dc5nymp777iln" path="res://scripts/enemies/enemy_spawn_table.gd" id="1"]
 
 [resource]
 script = ExtResource("1")

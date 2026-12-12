@@ -1,9 +1,8 @@
-[gd_resource type="Resource" script_class="PokemonSpeciesData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="PokemonSpeciesData" load_steps=4 format=3 uid="uid://c5d1jt1wlx5ux"]
 
-[ext_resource type="Script" path="res://scripts/combat/pokemon_species_data.gd" id="1"]
-
-[ext_resource type="Script" path="res://scripts/combat/pokemon_move_data.gd" id="move_script"]
+[ext_resource type="Script" uid="uid://cxlqm507earwp" path="res://scripts/combat/pokemon_species_data.gd" id="1"]
 [ext_resource type="Resource" path="res://config/moves/dragon_breath.tres" id="move"]
+[ext_resource type="Script" uid="uid://clf585ioq8m6l" path="res://scripts/combat/pokemon_move_data.gd" id="move_script"]
 
 [resource]
 script = ExtResource("1")

@@ -15,5 +15,3 @@ dest_files=["res://docs/spawn_distance_sample_10_seeds.enemy.translation", "res:
 
 compress=1
 delimiter=0
-unescape_keys=false
-unescape_translations=true

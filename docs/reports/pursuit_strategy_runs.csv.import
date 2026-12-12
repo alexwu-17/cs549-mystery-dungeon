@@ -15,5 +15,3 @@ dest_files=["res://docs/reports/pursuit_strategy_runs.floor.translation", "res:/
 
 compress=1
 delimiter=0
-unescape_keys=false
-unescape_translations=true

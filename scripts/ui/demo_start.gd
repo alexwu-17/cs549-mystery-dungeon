@@ -81,6 +81,7 @@ func _finish_credits() -> void:
 	credits = null
 	show_tutorial_choice()
 	if menu_music != null:
+		$MenuMusic.stream = menu_music
 		$MenuMusic.play()
 
 
